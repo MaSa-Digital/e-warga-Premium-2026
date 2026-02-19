@@ -3,18 +3,38 @@ export interface FamilyMember {
   nik: string;
   nama: string;
   peran: 'Kepala Keluarga' | 'Istri' | 'Anak' | 'Anggota';
+  jenisKelamin: 'Laki-Laki' | 'Perempuan';
+  agama: string;
+  tempatLahir: string;
+  tanggalLahir: string;
+  pendidikan: string;
+  pekerjaan: string;
+  statusPerkawinan: string;
+  noWhatsapp: string;
 }
 
 export interface Resident {
   id: string;
   noKK: string;
-  kepalaKeluarga: string;
-  members: FamilyMember[];
-  noWhatsapp: string;
+  statusKK: string;
+  statusRumah: string;
+  
+  // Address
   alamat: string;
   blok: string;
   noRumah: string;
-  gang: string;
+  rt: string;
+  rw: string;
+  kelurahan: string;
+  kecamatan: string;
+  kota: string;
+  provinsi: string;
+  gang?: string; // Optional, kept for backward compatibility if needed
+
+  // Derived/Primary Contact
+  kepalaKeluarga: string;
+  members: FamilyMember[];
+  noWhatsapp: string;
   statusDues: 'Lunas' | 'Menunggak';
 }
 
@@ -34,6 +54,7 @@ export interface Announcement {
   content: string;
   date: string;
   category: 'Urgent' | 'Info' | 'Kegiatan';
+  showOnDashboard: boolean;
 }
 
 export interface Activity {
@@ -57,6 +78,11 @@ export interface Transaction {
   description: string;
   amount: number;
   type: 'Masuk' | 'Keluar';
+  category: string;
+  unitPrice?: number;
+  quantity?: number;
+  paymentMethod: 'Tunai' | 'Transfer';
+  notes?: string;
 }
 
 export interface KasGangRecord extends Transaction {
@@ -67,7 +93,19 @@ export interface WasteDeposit {
   id: string;
   residentId: string;
   date: string;
-  wasteType: 'Plastik' | 'Kertas' | 'Logam' | 'Minyak Jelantah';
-  weight: number; // in kg or liters
+  transactionType: 'Pemasukan' | 'Pengeluaran';
+  paymentMethod: 'Tunai' | 'Transfer';
+  wasteType: string;
+  description: string;
+  weight: number; // in kg
+  pricePerKg: number;
   totalValue: number;
+}
+
+export interface GarbageSchedule {
+  id: string;
+  date: string;
+  time: string;
+  gang: string[];
+  notes: string;
 }

@@ -1,16 +1,146 @@
 
 import React, { useState } from 'react';
 import { sheetService } from '../services/sheetService';
-import { Resident } from '../types';
+import { Resident, FamilyMember } from '../types';
 
 const ResidentList: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>(sheetService.getResidents());
   const [searchTerm, setSearchTerm] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Form States
+  const [residentData, setResidentData] = useState<Partial<Resident>>({
+    noKK: '',
+    statusKK: 'Sukaraya',
+    statusRumah: 'Milik Sendiri',
+    alamat: 'Perum. Puri Nirwana Residences',
+    blok: '',
+    noRumah: '',
+    rt: '011',
+    rw: '008',
+    kelurahan: 'Sukaraya',
+    kecamatan: 'Karang Bahagia',
+    kota: 'Bekasi',
+    provinsi: 'Jawa Barat',
+    statusDues: 'Lunas'
+  });
+
+  const [headData, setHeadData] = useState<Partial<FamilyMember>>({
+    nik: '',
+    nama: '',
+    peran: 'Kepala Keluarga',
+    jenisKelamin: 'Laki-Laki',
+    agama: 'Islam',
+    tempatLahir: '',
+    tanggalLahir: '',
+    pendidikan: 'SLTA',
+    pekerjaan: 'Karyawan Swasta',
+    statusPerkawinan: 'Kawin',
+    noWhatsapp: ''
+  });
+
+  const [additionalMembers, setAdditionalMembers] = useState<FamilyMember[]>([]);
+  
+  // Member Form State
+  const [isMemberFormOpen, setIsMemberFormOpen] = useState(false);
+  const [memberFormType, setMemberFormType] = useState<'Istri' | 'Anak'>('Istri');
+  const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
 
   const filteredResidents = residents.filter(r => 
     r.kepalaKeluarga.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.blok.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleResidentChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setResidentData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleHeadChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setHeadData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const openMemberForm = (type: 'Istri' | 'Anak') => {
+    setMemberFormType(type);
+    setNewMember({
+      nik: '',
+      nama: '',
+      peran: type,
+      jenisKelamin: type === 'Istri' ? 'Perempuan' : 'Laki-Laki',
+      agama: 'Islam',
+      tempatLahir: '',
+      tanggalLahir: '',
+      pendidikan: 'SD',
+      pekerjaan: type === 'Istri' ? 'Ibu Rumah Tangga' : 'Belum/Tidak Bekerja',
+      statusPerkawinan: type === 'Istri' ? 'Kawin' : 'Belum Kawin',
+      noWhatsapp: ''
+    });
+    setIsMemberFormOpen(true);
+  };
+
+  const handleMemberChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setNewMember(prev => ({ ...prev, [name]: value }));
+  };
+
+  const saveMember = () => {
+    if (newMember.nama && newMember.nik) {
+      setAdditionalMembers([...additionalMembers, newMember as FamilyMember]);
+      setIsMemberFormOpen(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const fullHeadData = headData as FamilyMember;
+    const allMembers = [fullHeadData, ...additionalMembers];
+
+    const newResident: Resident = {
+      id: Date.now().toString(),
+      ...residentData as Resident,
+      kepalaKeluarga: headData.nama || '',
+      noWhatsapp: headData.noWhatsapp || '',
+      members: allMembers,
+      gang: '' // Default empty if not used
+    };
+
+    sheetService.addResident(newResident);
+    setResidents(sheetService.getResidents());
+    setIsModalOpen(false);
+    
+    // Reset forms
+    setResidentData({
+      noKK: '',
+      statusKK: 'Sukaraya',
+      statusRumah: 'Milik Sendiri',
+      alamat: 'Perum. Puri Nirwana Residences',
+      blok: '',
+      noRumah: '',
+      rt: '011',
+      rw: '008',
+      kelurahan: 'Sukaraya',
+      kecamatan: 'Karang Bahagia',
+      kota: 'Bekasi',
+      provinsi: 'Jawa Barat',
+      statusDues: 'Lunas'
+    });
+    setHeadData({
+      nik: '',
+      nama: '',
+      peran: 'Kepala Keluarga',
+      jenisKelamin: 'Laki-Laki',
+      agama: 'Islam',
+      tempatLahir: '',
+      tanggalLahir: '',
+      pendidikan: 'SLTA',
+      pekerjaan: 'Karyawan Swasta',
+      statusPerkawinan: 'Kawin',
+      noWhatsapp: ''
+    });
+    setAdditionalMembers([]);
+  };
 
   return (
     <div className="space-y-6">
@@ -19,7 +149,10 @@ const ResidentList: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Data Warga</h1>
           <p className="text-slate-500 text-sm">Kelola data keluarga, alamat, dan kontak warga.</p>
         </div>
-        <button className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md">
+        <button 
+          onClick={() => setIsModalOpen(true)}
+          className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+        >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
@@ -64,7 +197,7 @@ const ResidentList: React.FC = () => {
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-sm text-slate-700">{r.alamat}</div>
-                    <div className="text-xs text-slate-400">Blok {r.blok} No {r.noRumah} • Gg. {r.gang}</div>
+                    <div className="text-xs text-slate-400">Blok {r.blok} No {r.noRumah} • RT {r.rt}/RW {r.rw}</div>
                   </td>
                   <td className="px-6 py-4">
                     <a href={`https://wa.me/${r.noWhatsapp}`} className="inline-flex items-center text-emerald-600 hover:text-emerald-700 text-sm font-medium">
@@ -104,6 +237,310 @@ const ResidentList: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Main Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+              <h2 className="text-xl font-bold text-slate-900">Tambah Keluarga Baru</h2>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto p-6">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Data Kartu Keluarga */}
+              <section>
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 pb-2 border-b border-slate-100">Data Kartu Keluarga</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Nomor KK</label>
+                    <input type="text" name="noKK" required value={residentData.noKK} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" placeholder="3201..." />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status KK</label>
+                    <input type="text" name="statusKK" value={residentData.statusKK} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status Rumah</label>
+                    <select name="statusRumah" value={residentData.statusRumah} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Milik Sendiri">Milik Sendiri</option>
+                      <option value="Kontrak">Kontrak</option>
+                      <option value="Sewa">Sewa</option>
+                      <option value="Menumpang">Menumpang</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              {/* Data Kepala Keluarga */}
+              <section>
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 pb-2 border-b border-slate-100">Data Kepala Keluarga</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">NIK</label>
+                    <input type="text" name="nik" required value={headData.nik} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Nama Lengkap</label>
+                    <input type="text" name="nama" required value={headData.nama} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Jenis Kelamin</label>
+                    <select name="jenisKelamin" value={headData.jenisKelamin} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Laki-Laki">Laki-Laki</option>
+                      <option value="Perempuan">Perempuan</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Agama</label>
+                    <select name="agama" value={headData.agama} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Islam">Islam</option>
+                      <option value="Kristen">Kristen</option>
+                      <option value="Katolik">Katolik</option>
+                      <option value="Hindu">Hindu</option>
+                      <option value="Buddha">Buddha</option>
+                      <option value="Konghucu">Konghucu</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Tempat Lahir</label>
+                    <input type="text" name="tempatLahir" value={headData.tempatLahir} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Tanggal Lahir</label>
+                    <input type="date" name="tanggalLahir" value={headData.tanggalLahir} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Pendidikan</label>
+                    <select name="pendidikan" value={headData.pendidikan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="SD">SD</option>
+                      <option value="SLTP">SLTP</option>
+                      <option value="SLTA">SLTA</option>
+                      <option value="D3">D3</option>
+                      <option value="S1">S1</option>
+                      <option value="S2">S2</option>
+                      <option value="S3">S3</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Pekerjaan</label>
+                    <select name="pekerjaan" value={headData.pekerjaan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Karyawan Swasta">Karyawan Swasta</option>
+                      <option value="PNS">PNS</option>
+                      <option value="Wiraswasta">Wiraswasta</option>
+                      <option value="Buruh">Buruh</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status Perkawinan</label>
+                    <select name="statusPerkawinan" value={headData.statusPerkawinan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Kawin">Kawin</option>
+                      <option value="Belum Kawin">Belum Kawin</option>
+                      <option value="Cerai Hidup">Cerai Hidup</option>
+                      <option value="Cerai Mati">Cerai Mati</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">WhatsApp</label>
+                    <input type="tel" name="noWhatsapp" value={headData.noWhatsapp} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                  </div>
+                </div>
+              </section>
+
+              {/* Anggota Keluarga Tambahan */}
+              <section>
+                <div className="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Anggota Keluarga Lainnya</h3>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => openMemberForm('Istri')} className="px-3 py-1.5 bg-pink-50 text-pink-600 text-xs font-bold rounded-lg hover:bg-pink-100 transition-colors">
+                      + Tambah Istri
+                    </button>
+                    <button type="button" onClick={() => openMemberForm('Anak')} className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-bold rounded-lg hover:bg-blue-100 transition-colors">
+                      + Tambah Anak
+                    </button>
+                  </div>
+                </div>
+                
+                {additionalMembers.length > 0 ? (
+                  <div className="space-y-2">
+                    {additionalMembers.map((m, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{m.nama}</p>
+                          <p className="text-xs text-slate-500">{m.peran} • {m.nik}</p>
+                        </div>
+                        <span className="text-xs font-medium text-slate-400">{m.jenisKelamin}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400 italic text-center py-4">Belum ada anggota keluarga tambahan.</p>
+                )}
+              </section>
+
+              {/* Data Alamat */}
+              <section>
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 pb-2 border-b border-slate-100">Data Alamat</h3>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Alamat</label>
+                    <input type="text" name="alamat" value={residentData.alamat} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Blok (Huruf)</label>
+                      <input type="text" name="blok" required value={residentData.blok} onChange={(e) => {
+                        const val = e.target.value.replace(/[^a-zA-Z]/g, '');
+                        setResidentData({...residentData, blok: val});
+                      }} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">No. Rumah (Angka)</label>
+                      <input type="text" name="noRumah" required value={residentData.noRumah} onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '');
+                        setResidentData({...residentData, noRumah: val});
+                      }} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">RT</label>
+                      <input type="text" name="rt" value={residentData.rt} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">RW</label>
+                      <input type="text" name="rw" value={residentData.rw} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Kelurahan</label>
+                      <input type="text" name="kelurahan" value={residentData.kelurahan} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Kecamatan</label>
+                      <input type="text" name="kecamatan" value={residentData.kecamatan} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Kota/Kabupaten</label>
+                      <input type="text" name="kota" value={residentData.kota} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Provinsi</label>
+                      <input type="text" name="provinsi" value={residentData.provinsi} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors">Batal</button>
+                <button type="submit" className="px-5 py-2.5 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">Simpan Data</button>
+              </div>
+            </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Member Form Modal */}
+      {isMemberFormOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+            <div className="p-6 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-900">Tambah Data {memberFormType}</h3>
+            </div>
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">NIK</label>
+                <input type="text" name="nik" value={newMember.nik} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">Nama Lengkap</label>
+                <input type="text" name="nama" value={newMember.nama} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">Jenis Kelamin</label>
+                {memberFormType === 'Istri' ? (
+                  <input type="text" value="Perempuan" readOnly className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" />
+                ) : (
+                  <select name="jenisKelamin" value={newMember.jenisKelamin} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                    <option value="Laki-Laki">Laki-Laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                )}
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">Agama</label>
+                <select name="agama" value={newMember.agama} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                  <option value="Islam">Islam</option>
+                  <option value="Kristen">Kristen</option>
+                  <option value="Katolik">Katolik</option>
+                  <option value="Hindu">Hindu</option>
+                  <option value="Buddha">Buddha</option>
+                  <option value="Konghucu">Konghucu</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500">Tempat Lahir</label>
+                  <input type="text" name="tempatLahir" value={newMember.tempatLahir} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500">Tanggal Lahir</label>
+                  <input type="date" name="tanggalLahir" value={newMember.tanggalLahir} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">Pendidikan</label>
+                <select name="pendidikan" value={newMember.pendidikan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                  <option value="SD">SD</option>
+                  <option value="SLTP">SLTP</option>
+                  <option value="SLTA">SLTA</option>
+                  <option value="D3">D3</option>
+                  <option value="S1">S1</option>
+                  <option value="S2">S2</option>
+                  <option value="S3">S3</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">Pekerjaan</label>
+                {memberFormType === 'Istri' ? (
+                  <input type="text" name="pekerjaan" value={newMember.pekerjaan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                ) : (
+                  <select name="pekerjaan" value={newMember.pekerjaan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                    <option value="Belum/Tidak Bekerja">Belum/Tidak Bekerja</option>
+                    <option value="Pelajar/Mahasiswa">Pelajar/Mahasiswa</option>
+                    <option value="Karyawan Swasta">Karyawan Swasta</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                )}
+              </div>
+              {memberFormType === 'Istri' && (
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500">Status Perkawinan</label>
+                  <input type="text" value="Kawin" readOnly className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" />
+                </div>
+              )}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">WhatsApp</label>
+                <input type="tel" name="noWhatsapp" value={newMember.noWhatsapp} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+              </div>
+            </div>
+            <div className="p-6 border-t border-slate-100 flex justify-end gap-3">
+              <button onClick={() => setIsMemberFormOpen(false)} className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl">Batal</button>
+              <button onClick={saveMember} className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800">Simpan</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

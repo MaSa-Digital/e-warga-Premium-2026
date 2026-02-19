@@ -5,9 +5,11 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import ResidentList from './pages/ResidentList';
 import DuesManagement from './pages/DuesManagement';
-import TrashSchedulePage from './pages/TrashSchedulePage';
+import JadwalSampahPage from './pages/JadwalSampahPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import ActivitiesPage from './pages/ActivitiesPage';
+import LetterManagementPage from './pages/LetterManagementPage';
+import SettingsPage from './pages/SettingsPage';
 import KasRTPage from './pages/KasRTPage';
 import KasGangPage from './pages/KasGangPage';
 import BankSampahPage from './pages/BankSampahPage';
@@ -23,9 +25,11 @@ const App: React.FC = () => {
           <Route path="/kas-rt" element={<KasRTPage />} />
           <Route path="/kas-gang" element={<KasGangPage />} />
           <Route path="/bank-sampah" element={<BankSampahPage />} />
-          <Route path="/sampah" element={<TrashSchedulePage />} />
+          <Route path="/sampah" element={<JadwalSampahPage />} />
           <Route path="/pengumuman" element={<AnnouncementsPage />} />
           <Route path="/kegiatan" element={<ActivitiesPage />} />
+          <Route path="/surat" element={<LetterManagementPage />} />
+          <Route path="/pengaturan" element={<SettingsPage />} />
         </Routes>
       </Layout>
     </HashRouter>

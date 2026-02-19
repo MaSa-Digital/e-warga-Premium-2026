@@ -5,7 +5,7 @@ import { sheetService } from '../services/sheetService';
 const Dashboard: React.FC = () => {
   const residents = sheetService.getResidents();
   const dues = sheetService.getDues();
-  const announcements = sheetService.getAnnouncements();
+  const announcements = sheetService.getAnnouncements().filter(a => a.showOnDashboard);
 
   const stats = [
     { label: 'Total Warga', value: residents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500' },

@@ -21,6 +21,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash },
     { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell },
     { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar },
+    { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText },
+    { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog },
   ];
 
   return (
@@ -39,12 +41,22 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         <div className="flex flex-col h-full">
-          <div className="p-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center font-bold text-slate-900">EW</div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">E-Warga</h1>
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-widest">Premium System</p>
+          <div className="p-6 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center font-bold text-slate-900">EW</div>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight">E-Warga</h1>
+                <p className="text-xs text-slate-400 font-medium uppercase tracking-widest">Premium System</p>
+              </div>
             </div>
+            <button 
+              onClick={() => setIsSidebarOpen(false)}
+              className="lg:hidden p-1 text-slate-400 hover:text-white transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
 
           <nav className="flex-1 px-4 space-y-1 mt-4 overflow-y-auto custom-scrollbar">
