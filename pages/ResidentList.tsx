@@ -1,10 +1,11 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Resident, FamilyMember } from '../types';
 
 const ResidentList: React.FC = () => {
-  const [residents, setResidents] = useState<Resident[]>(sheetService.getResidents());
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   
@@ -39,6 +40,20 @@ const ResidentList: React.FC = () => {
     noWhatsapp: ''
   });
 
+  useEffect(() => {
+    const fetchResidents = async () => {
+      try {
+        const data = await sheetService.getResidents();
+        setResidents(data);
+      } catch (error) {
+        console.error('Error fetching residents:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchResidents();
+  }, []);
+
   const [additionalMembers, setAdditionalMembers] = useState<FamilyMember[]>([]);
   
   // Member Form State
@@ -47,8 +62,8 @@ const ResidentList: React.FC = () => {
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
 
   const filteredResidents = residents.filter(r => 
-    r.kepalaKeluarga.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.blok.toLowerCase().includes(searchTerm.toLowerCase())
+    (r.kepalaKeluarga || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (r.blok || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleResidentChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -91,7 +106,7 @@ const ResidentList: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const fullHeadData = headData as FamilyMember;
@@ -106,41 +121,54 @@ const ResidentList: React.FC = () => {
       gang: '' // Default empty if not used
     };
 
-    sheetService.addResident(newResident);
-    setResidents(sheetService.getResidents());
-    setIsModalOpen(false);
-    
-    // Reset forms
-    setResidentData({
-      noKK: '',
-      statusKK: 'Sukaraya',
-      statusRumah: 'Milik Sendiri',
-      alamat: 'Perum. Puri Nirwana Residences',
-      blok: '',
-      noRumah: '',
-      rt: '011',
-      rw: '008',
-      kelurahan: 'Sukaraya',
-      kecamatan: 'Karang Bahagia',
-      kota: 'Bekasi',
-      provinsi: 'Jawa Barat',
-      statusDues: 'Lunas'
-    });
-    setHeadData({
-      nik: '',
-      nama: '',
-      peran: 'Kepala Keluarga',
-      jenisKelamin: 'Laki-Laki',
-      agama: 'Islam',
-      tempatLahir: '',
-      tanggalLahir: '',
-      pendidikan: 'SLTA',
-      pekerjaan: 'Karyawan Swasta',
-      statusPerkawinan: 'Kawin',
-      noWhatsapp: ''
-    });
-    setAdditionalMembers([]);
+    try {
+      await sheetService.addResident(newResident);
+      const data = await sheetService.getResidents();
+      setResidents(data);
+      setIsModalOpen(false);
+      
+      // Reset forms
+      setResidentData({
+        noKK: '',
+        statusKK: 'Sukaraya',
+        statusRumah: 'Milik Sendiri',
+        alamat: 'Perum. Puri Nirwana Residences',
+        blok: '',
+        noRumah: '',
+        rt: '011',
+        rw: '008',
+        kelurahan: 'Sukaraya',
+        kecamatan: 'Karang Bahagia',
+        kota: 'Bekasi',
+        provinsi: 'Jawa Barat',
+        statusDues: 'Lunas'
+      });
+      setHeadData({
+        nik: '',
+        nama: '',
+        peran: 'Kepala Keluarga',
+        jenisKelamin: 'Laki-Laki',
+        agama: 'Islam',
+        tempatLahir: '',
+        tanggalLahir: '',
+        pendidikan: 'SLTA',
+        pekerjaan: 'Karyawan Swasta',
+        statusPerkawinan: 'Kawin',
+        noWhatsapp: ''
+      });
+      setAdditionalMembers([]);
+    } catch (error) {
+      console.error('Error saving resident:', error);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-slate-900 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

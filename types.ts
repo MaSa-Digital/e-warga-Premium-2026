@@ -41,11 +41,12 @@ export interface Resident {
 export interface DueRecord {
   id: string;
   residentId: string;
-  tipe: 'Bulanan' | 'Gang' | 'Sampah';
-  bulan: string; // YYYY-MM
-  jumlah: number;
+  type: 'Bulanan' | 'Gang' | 'Sampah';
+  month: number;
+  year: number;
+  amount: number;
   status: 'Lunas' | 'Belum';
-  tanggalBayar?: string;
+  date: string;
 }
 
 export interface Announcement {
@@ -108,4 +109,15 @@ export interface GarbageSchedule {
   time: string;
   gang: string[];
   notes: string;
+}
+
+export interface Letter {
+  id: string;
+  residentId: string;
+  residentName: string;
+  type: 'Pengantar KTP' | 'Pengantar KK' | 'Keterangan Domisili' | 'Keterangan Tidak Mampu' | 'Lainnya';
+  date: string;
+  status: 'Pending' | 'Disetujui' | 'Ditolak';
+  notes: string;
+  referenceNumber: string;
 }

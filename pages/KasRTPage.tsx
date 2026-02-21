@@ -1,10 +1,11 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Transaction } from '../types';
 
 const KasRTPage: React.FC = () => {
-  const [transactions, setTransactions] = useState<Transaction[]>(sheetService.getKasRT());
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -28,6 +29,20 @@ const KasRTPage: React.FC = () => {
     unitPrice: 0,
     notes: ''
   });
+
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      try {
+        const data = await sheetService.getKasRT();
+        setTransactions(data);
+      } catch (error) {
+        console.error('Error fetching transactions:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTransactions();
+  }, []);
 
   const categories = ['Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Lainnya'];
 
@@ -111,10 +126,15 @@ const KasRTPage: React.FC = () => {
     );
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
-      sheetService.deleteKasRT(id);
-      setTransactions(sheetService.getKasRT());
+      try {
+        await sheetService.deleteKasRT(id);
+        const data = await sheetService.getKasRT();
+        setTransactions(data);
+      } catch (error) {
+        console.error('Error deleting transaction:', error);
+      }
     }
   };
 
@@ -140,7 +160,7 @@ const KasRTPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const transactionData: Transaction = {
@@ -156,29 +176,42 @@ const KasRTPage: React.FC = () => {
       notes: newTransaction.notes || ''
     };
 
-    if (editingId) {
-      sheetService.updateKasRT(transactionData);
-    } else {
-      sheetService.addKasRT(transactionData);
-    }
+    try {
+      if (editingId) {
+        await sheetService.updateKasRT(transactionData);
+      } else {
+        await sheetService.addKasRT(transactionData);
+      }
 
-    setTransactions(sheetService.getKasRT());
-    setIsModalOpen(false);
-    setEditingId(null);
-    
-    // Reset Form
-    setNewTransaction({
-      date: new Date().toISOString().split('T')[0],
-      description: '',
-      amount: 0,
-      type: 'Masuk',
-      category: 'Kas',
-      paymentMethod: 'Tunai',
-      quantity: 1,
-      unitPrice: 0,
-      notes: ''
-    });
+      const data = await sheetService.getKasRT();
+      setTransactions(data);
+      setIsModalOpen(false);
+      setEditingId(null);
+      
+      // Reset Form
+      setNewTransaction({
+        date: new Date().toISOString().split('T')[0],
+        description: '',
+        amount: 0,
+        type: 'Masuk',
+        category: 'Kas',
+        paymentMethod: 'Tunai',
+        quantity: 1,
+        unitPrice: 0,
+        notes: ''
+      });
+    } catch (error) {
+      console.error('Error saving transaction:', error);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

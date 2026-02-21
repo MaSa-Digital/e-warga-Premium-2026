@@ -1,11 +1,33 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
+import { Resident, DueRecord, Announcement } from '../types';
 
 const Dashboard: React.FC = () => {
-  const residents = sheetService.getResidents();
-  const dues = sheetService.getDues();
-  const announcements = sheetService.getAnnouncements().filter(a => a.showOnDashboard);
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [dues, setDues] = useState<DueRecord[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [resData, duesData, annData] = await Promise.all([
+          sheetService.getResidents(),
+          sheetService.getDues(),
+          sheetService.getAnnouncements()
+        ]);
+        setResidents(resData);
+        setDues(duesData);
+        setAnnouncements(annData.filter(a => a.showOnDashboard));
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
   const stats = [
     { label: 'Total Warga', value: residents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500' },
@@ -13,6 +35,14 @@ const Dashboard: React.FC = () => {
     { label: 'Pengumuman Aktif', value: announcements.length, sub: '7 hari terakhir', color: 'bg-amber-500' },
     { label: 'Warga Menunggak', value: '3', sub: 'Butuh follow up', color: 'bg-rose-500' },
   ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-fadeIn">

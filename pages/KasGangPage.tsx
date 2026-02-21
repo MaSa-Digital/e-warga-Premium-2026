@@ -1,11 +1,35 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
+import { KasGangRecord } from '../types';
 
 const KasGangPage: React.FC = () => {
-  const gangRecords = sheetService.getKasGang();
+  const [gangRecords, setGangRecords] = useState<KasGangRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   
   const gangs = ['Mawar', 'Melati', 'Kenanga', 'Anggrek'];
+
+  useEffect(() => {
+    const fetchRecords = async () => {
+      try {
+        const data = await sheetService.getKasGang();
+        setGangRecords(data);
+      } catch (error) {
+        console.error('Error fetching gang records:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchRecords();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

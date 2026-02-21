@@ -1,11 +1,12 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { generateAnnouncement } from '../services/geminiService';
 import { Announcement } from '../types';
 
 const AnnouncementsPage: React.FC = () => {
-  const [announcements, setAnnouncements] = useState<Announcement[]>(sheetService.getAnnouncements());
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [topic, setTopic] = useState('');
   const [showOnDashboard, setShowOnDashboard] = useState(true);
@@ -19,25 +20,45 @@ const AnnouncementsPage: React.FC = () => {
     showOnDashboard: true
   });
 
+  useEffect(() => {
+    const fetchAnnouncements = async () => {
+      try {
+        const data = await sheetService.getAnnouncements();
+        setAnnouncements(data);
+      } catch (error) {
+        console.error('Error fetching announcements:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAnnouncements();
+  }, []);
+
   const handleSmartGenerate = async () => {
     if (!topic) return;
     setIsGenerating(true);
-    const content = await generateAnnouncement(topic);
-    const newAnn: Announcement = {
-      id: Date.now().toString(),
-      title: topic,
-      content: content,
-      date: new Date().toISOString().split('T')[0],
-      category: 'Info',
-      showOnDashboard: showOnDashboard
-    };
-    sheetService.addAnnouncement(newAnn);
-    setAnnouncements(sheetService.getAnnouncements());
-    setTopic('');
-    setIsGenerating(false);
+    try {
+      const content = await generateAnnouncement(topic);
+      const newAnn: Announcement = {
+        id: Date.now().toString(),
+        title: topic,
+        content: content,
+        date: new Date().toISOString().split('T')[0],
+        category: 'Info',
+        showOnDashboard: showOnDashboard
+      };
+      await sheetService.addAnnouncement(newAnn);
+      const data = await sheetService.getAnnouncements();
+      setAnnouncements(data);
+      setTopic('');
+    } catch (error) {
+      console.error('Error generating announcement:', error);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+  const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const ann: Announcement = {
       id: Date.now().toString(),
@@ -47,17 +68,27 @@ const AnnouncementsPage: React.FC = () => {
       category: (newAnnouncement.category as 'Urgent' | 'Info' | 'Kegiatan') || 'Info',
       showOnDashboard: newAnnouncement.showOnDashboard || false
     };
-    sheetService.addAnnouncement(ann);
-    setAnnouncements(sheetService.getAnnouncements());
+    await sheetService.addAnnouncement(ann);
+    const data = await sheetService.getAnnouncements();
+    setAnnouncements(data);
     setIsManualMode(false);
     setNewAnnouncement({ title: '', content: '', category: 'Info', showOnDashboard: true });
   };
 
-  const toggleDashboardVisibility = (ann: Announcement) => {
+  const toggleDashboardVisibility = async (ann: Announcement) => {
     const updatedAnn = { ...ann, showOnDashboard: !ann.showOnDashboard };
-    sheetService.updateAnnouncement(updatedAnn);
-    setAnnouncements(sheetService.getAnnouncements());
+    await sheetService.updateAnnouncement(updatedAnn);
+    const data = await sheetService.getAnnouncements();
+    setAnnouncements(data);
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">

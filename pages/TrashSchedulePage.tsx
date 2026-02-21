@@ -1,9 +1,35 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
+import { TrashSchedule } from '../types';
 
 const TrashSchedulePage: React.FC = () => {
-  const schedule = sheetService.getTrashSchedule();
+  const [schedule, setSchedule] = useState<TrashSchedule[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchSchedule = async () => {
+      try {
+        // Note: getTrashSchedule is currently synchronous in sheetService
+        // I'll make it async-friendly just in case it changes later
+        const data = await sheetService.getTrashSchedule();
+        setSchedule(data);
+      } catch (error) {
+        console.error('Error fetching trash schedule:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchSchedule();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">

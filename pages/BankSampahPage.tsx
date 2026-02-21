@@ -1,11 +1,12 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
-import { WasteDeposit } from '../types';
+import { WasteDeposit, Resident } from '../types';
 
 const BankSampahPage: React.FC = () => {
-  const [deposits, setDeposits] = useState<WasteDeposit[]>(sheetService.getBankSampah());
-  const residents = sheetService.getResidents();
+  const [deposits, setDeposits] = useState<WasteDeposit[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -29,9 +30,30 @@ const BankSampahPage: React.FC = () => {
     weight: 0,
     pricePerKg: 0,
     totalValue: 0,
-    residentId: residents[0]?.id || ''
+    residentId: ''
   });
-  
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [depositsData, residentsData] = await Promise.all([
+          sheetService.getBankSampah(),
+          sheetService.getResidents()
+        ]);
+        setDeposits(depositsData);
+        setResidents(residentsData);
+        if (residentsData.length > 0) {
+          setNewDeposit(prev => ({ ...prev, residentId: residentsData[0].id }));
+        }
+      } catch (error) {
+        console.error('Error fetching bank sampah data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
   const totalWeight = deposits.reduce((acc, curr) => acc + curr.weight, 0);
   
   // Calculate Totals
@@ -131,10 +153,15 @@ const BankSampahPage: React.FC = () => {
     );
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
-      sheetService.deleteBankSampah(id);
-      setDeposits(sheetService.getBankSampah());
+      try {
+        await sheetService.deleteBankSampah(id);
+        const data = await sheetService.getBankSampah();
+        setDeposits(data);
+      } catch (error) {
+        console.error('Error deleting deposit:', error);
+      }
     }
   };
 
@@ -144,7 +171,7 @@ const BankSampahPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const depositData: WasteDeposit = {
@@ -160,28 +187,33 @@ const BankSampahPage: React.FC = () => {
       totalValue: Number(newDeposit.totalValue) || 0
     };
 
-    if (editingId) {
-      sheetService.updateBankSampah(depositData);
-    } else {
-      sheetService.addBankSampah(depositData);
+    try {
+      if (editingId) {
+        await sheetService.updateBankSampah(depositData);
+      } else {
+        await sheetService.addBankSampah(depositData);
+      }
+      
+      const data = await sheetService.getBankSampah();
+      setDeposits(data);
+      setIsModalOpen(false);
+      setEditingId(null);
+      
+      // Reset Form
+      setNewDeposit({
+        date: new Date().toISOString().split('T')[0],
+        transactionType: 'Pemasukan',
+        paymentMethod: 'Tunai',
+        wasteType: 'Plastik',
+        description: '',
+        weight: 0,
+        pricePerKg: 0,
+        totalValue: 0,
+        residentId: residents[0]?.id || ''
+      });
+    } catch (error) {
+      console.error('Error saving deposit:', error);
     }
-    
-    setDeposits(sheetService.getBankSampah());
-    setIsModalOpen(false);
-    setEditingId(null);
-    
-    // Reset Form
-    setNewDeposit({
-      date: new Date().toISOString().split('T')[0],
-      transactionType: 'Pemasukan',
-      paymentMethod: 'Tunai',
-      wasteType: 'Plastik',
-      description: '',
-      weight: 0,
-      pricePerKg: 0,
-      totalValue: 0,
-      residentId: residents[0]?.id || ''
-    });
   };
 
   const openAddModal = () => {
@@ -199,6 +231,14 @@ const BankSampahPage: React.FC = () => {
     });
     setIsModalOpen(true);
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -1,5 +1,29 @@
 
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule } from '../types';
+import { Client, Databases, ID, Query } from 'appwrite';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter } from '../types';
+
+const client = new Client();
+const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
+const projectId = import.meta.env.VITE_APPWRITE_PROJECT_ID;
+
+if (endpoint && projectId) {
+  client.setEndpoint(endpoint).setProject(projectId);
+}
+
+const databases = new Databases(client);
+
+const DB_ID = import.meta.env.VITE_APPWRITE_DATABASE_ID;
+const COLLECTIONS = {
+  residents: import.meta.env.VITE_APPWRITE_RESIDENTS_COLLECTION_ID,
+  dues: import.meta.env.VITE_APPWRITE_DUES_COLLECTION_ID,
+  announcements: import.meta.env.VITE_APPWRITE_ANNOUNCEMENTS_COLLECTION_ID,
+  activities: import.meta.env.VITE_APPWRITE_ACTIVITIES_COLLECTION_ID,
+  kasRT: import.meta.env.VITE_APPWRITE_KAS_RT_COLLECTION_ID,
+  kasGang: import.meta.env.VITE_APPWRITE_KAS_GANG_COLLECTION_ID,
+  bankSampah: import.meta.env.VITE_APPWRITE_BANK_SAMPAH_COLLECTION_ID,
+  garbageSchedules: import.meta.env.VITE_APPWRITE_GARBAGE_SCHEDULES_COLLECTION_ID,
+  letters: import.meta.env.VITE_APPWRITE_LETTERS_COLLECTION_ID,
+};
 
 const STORAGE_KEY = 'e_warga_db';
 
@@ -34,32 +58,6 @@ const defaultData = {
           pekerjaan: 'Karyawan Swasta',
           statusPerkawinan: 'Kawin',
           noWhatsapp: '08123456789'
-        },
-        { 
-          nik: '3201010101010102', 
-          nama: 'Siti Aminah', 
-          peran: 'Istri',
-          jenisKelamin: 'Perempuan',
-          agama: 'Islam',
-          tempatLahir: 'Bekasi',
-          tanggalLahir: '1982-05-15',
-          pendidikan: 'D3',
-          pekerjaan: 'Ibu Rumah Tangga',
-          statusPerkawinan: 'Kawin',
-          noWhatsapp: '08123456788'
-        },
-        { 
-          nik: '3201010101010103', 
-          nama: 'Andi Santoso', 
-          peran: 'Anak',
-          jenisKelamin: 'Laki-Laki',
-          agama: 'Islam',
-          tempatLahir: 'Bekasi',
-          tanggalLahir: '2010-08-20',
-          pendidikan: 'SD',
-          pekerjaan: 'Pelajar',
-          statusPerkawinan: 'Belum Kawin',
-          noWhatsapp: '-'
         }
       ],
       noWhatsapp: '08123456789',
@@ -79,139 +77,134 @@ const defaultData = {
     { day: 'Sabtu', type: 'Residu', time: '09:00' }
   ],
   kasRT: [
-    { id: 'rt1', date: '2023-10-01', description: 'Saldo Awal', amount: 5000000, type: 'Masuk', category: 'Kas', paymentMethod: 'Tunai' },
-    { id: 'rt2', date: '2023-10-15', description: 'Beli Lampu Jalan', amount: 250000, type: 'Keluar', category: 'Lainnya', paymentMethod: 'Tunai', unitPrice: 250000, quantity: 1 }
+    { id: 'rt1', date: '2023-10-01', description: 'Saldo Awal', amount: 5000000, type: 'Masuk', category: 'Kas', paymentMethod: 'Tunai' }
   ],
-  kasGang: [
-    { id: 'g1', gangName: 'Mawar', date: '2023-10-05', description: 'Iuran Kebersihan Gang', amount: 150000, type: 'Masuk', category: 'Kas', paymentMethod: 'Tunai' }
-  ],
-  bankSampah: [
-    { 
-      id: 'bs1', 
-      residentId: '1', 
-      date: '2023-10-20', 
-      transactionType: 'Pemasukan',
-      paymentMethod: 'Tunai',
-      wasteType: 'Plastik', 
-      description: 'Setor botol plastik',
-      weight: 5.5, 
-      pricePerKg: 3000,
-      totalValue: 16500 
-    }
-  ],
-  garbageSchedules: [
-    { id: 'gs1', date: '2023-10-26', time: '08:00', gang: ['Gang 1'], notes: 'Mobil sampah datang tepat waktu' }
-  ]
+  kasGang: [],
+  bankSampah: [],
+  garbageSchedules: [],
+  letters: []
 };
 
+const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
+
 export const sheetService = {
-  getData: () => {
+  // Helper to check if we should use Appwrite
+  useAppwrite: () => isAppwriteConfigured,
+
+  // Fallback LocalStorage logic
+  getLocalData: () => {
     const data = localStorage.getItem(STORAGE_KEY);
     return data ? JSON.parse(data) : defaultData;
   },
 
-  saveData: (data: any) => {
+  saveLocalData: (data: any) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   },
 
-  getResidents: (): Resident[] => sheetService.getData().residents,
-  addResident: (resident: Resident) => {
-    const data = sheetService.getData();
-    data.residents.push(resident);
-    sheetService.saveData(data);
+  // Generic fetcher
+  fetchCollection: async <T>(collectionKey: keyof typeof COLLECTIONS): Promise<T[]> => {
+    if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
+      try {
+        const response = await databases.listDocuments(DB_ID!, COLLECTIONS[collectionKey]!, [
+          Query.limit(100),
+          Query.orderDesc('$createdAt')
+        ]);
+        return response.documents.map(doc => ({ ...doc, id: doc.$id } as unknown as T));
+      } catch (error) {
+        console.error(`Appwrite error fetching ${collectionKey}:`, error);
+        return (sheetService.getLocalData() as any)[collectionKey];
+      }
+    }
+    return (sheetService.getLocalData() as any)[collectionKey] || [];
   },
 
-  getDues: (): DueRecord[] => sheetService.getData().dues,
-  addDue: (due: DueRecord) => {
-    const data = sheetService.getData();
-    data.dues.push(due);
-    sheetService.saveData(data);
+  // Generic adder
+  addToCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, item: any): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
+      try {
+        const { id, ...data } = item;
+        await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
+        return;
+      } catch (error) {
+        console.error(`Appwrite error adding to ${collectionKey}:`, error);
+      }
+    }
+    const data = sheetService.getLocalData();
+    data[collectionKey].unshift(item);
+    sheetService.saveLocalData(data);
   },
 
-  getAnnouncements: (): Announcement[] => sheetService.getData().announcements,
-  addAnnouncement: (ann: Announcement) => {
-    const data = sheetService.getData();
-    data.announcements.unshift(ann);
-    sheetService.saveData(data);
-  },
-  updateAnnouncement: (updatedAnn: Announcement) => {
-    const data = sheetService.getData();
-    const index = data.announcements.findIndex((a: Announcement) => a.id === updatedAnn.id);
+  // Generic updater
+  updateInCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, item: any): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
+      try {
+        const { id, ...data } = item;
+        await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);
+        return;
+      } catch (error) {
+        console.error(`Appwrite error updating ${collectionKey}:`, error);
+      }
+    }
+    const data = sheetService.getLocalData();
+    const index = data[collectionKey].findIndex((i: any) => i.id === item.id);
     if (index !== -1) {
-      data.announcements[index] = updatedAnn;
-      sheetService.saveData(data);
+      data[collectionKey][index] = item;
+      sheetService.saveLocalData(data);
     }
   },
 
-  getActivities: (): Activity[] => sheetService.getData().activities,
-  addActivity: (activity: Activity) => {
-    const data = sheetService.getData();
-    data.activities.unshift(activity);
-    sheetService.saveData(data);
-  },
-  getTrashSchedule: (): TrashSchedule[] => sheetService.getData().trashSchedules,
-
-  getKasRT: (): Transaction[] => sheetService.getData().kasRT,
-  addKasRT: (transaction: Transaction) => {
-    const data = sheetService.getData();
-    data.kasRT.unshift(transaction);
-    sheetService.saveData(data);
-  },
-  updateKasRT: (updatedTransaction: Transaction) => {
-    const data = sheetService.getData();
-    const index = data.kasRT.findIndex((t: Transaction) => t.id === updatedTransaction.id);
-    if (index !== -1) {
-      data.kasRT[index] = updatedTransaction;
-      sheetService.saveData(data);
+  // Generic deleter
+  deleteFromCollection: async (collectionKey: keyof typeof COLLECTIONS, id: string): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
+      try {
+        await databases.deleteDocument(DB_ID!, COLLECTIONS[collectionKey]!, id);
+        return;
+      } catch (error) {
+        console.error(`Appwrite error deleting from ${collectionKey}:`, error);
+      }
     }
-  },
-  deleteKasRT: (id: string) => {
-    const data = sheetService.getData();
-    data.kasRT = data.kasRT.filter((t: Transaction) => t.id !== id);
-    sheetService.saveData(data);
+    const data = sheetService.getLocalData();
+    data[collectionKey] = data[collectionKey].filter((i: any) => i.id !== id);
+    sheetService.saveLocalData(data);
   },
 
-  getKasGang: (): KasGangRecord[] => sheetService.getData().kasGang,
-  getBankSampah: (): WasteDeposit[] => sheetService.getData().bankSampah,
-  addBankSampah: (deposit: WasteDeposit) => {
-    const data = sheetService.getData();
-    data.bankSampah.unshift(deposit);
-    sheetService.saveData(data);
-  },
-  updateBankSampah: (updatedDeposit: WasteDeposit) => {
-    const data = sheetService.getData();
-    const index = data.bankSampah.findIndex((d: WasteDeposit) => d.id === updatedDeposit.id);
-    if (index !== -1) {
-      data.bankSampah[index] = updatedDeposit;
-      sheetService.saveData(data);
-    }
-  },
-  deleteBankSampah: (id: string) => {
-    const data = sheetService.getData();
-    data.bankSampah = data.bankSampah.filter((d: WasteDeposit) => d.id !== id);
-    sheetService.saveData(data);
-  },
+  // Specific methods (Async)
+  getResidents: async (): Promise<Resident[]> => sheetService.fetchCollection<Resident>('residents'),
+  addResident: async (resident: Resident) => sheetService.addToCollection('residents', resident),
 
-  getGarbageSchedules: (): GarbageSchedule[] => sheetService.getData().garbageSchedules || [],
-  addGarbageSchedule: (schedule: GarbageSchedule) => {
-    const data = sheetService.getData();
-    if (!data.garbageSchedules) data.garbageSchedules = [];
-    data.garbageSchedules.unshift(schedule);
-    sheetService.saveData(data);
-  },
-  updateGarbageSchedule: (updatedSchedule: GarbageSchedule) => {
-    const data = sheetService.getData();
-    if (!data.garbageSchedules) return;
-    const index = data.garbageSchedules.findIndex((s: GarbageSchedule) => s.id === updatedSchedule.id);
-    if (index !== -1) {
-      data.garbageSchedules[index] = updatedSchedule;
-      sheetService.saveData(data);
-    }
-  },
-  deleteGarbageSchedule: (id: string) => {
-    const data = sheetService.getData();
-    if (!data.garbageSchedules) return;
-    data.garbageSchedules = data.garbageSchedules.filter((s: GarbageSchedule) => s.id !== id);
-    sheetService.saveData(data);
-  },
+  getDues: async (): Promise<DueRecord[]> => sheetService.fetchCollection<DueRecord>('dues'),
+  addDue: async (due: DueRecord) => sheetService.addToCollection('dues', due),
+
+  getAnnouncements: async (): Promise<Announcement[]> => sheetService.fetchCollection<Announcement>('announcements'),
+  addAnnouncement: async (ann: Announcement) => sheetService.addToCollection('announcements', ann),
+  updateAnnouncement: async (ann: Announcement) => sheetService.updateInCollection('announcements', ann),
+  
+  getActivities: async (): Promise<Activity[]> => sheetService.fetchCollection<Activity>('activities'),
+  addActivity: async (activity: Activity) => sheetService.addToCollection('activities', activity),
+  updateActivity: async (activity: Activity) => sheetService.updateInCollection('activities', activity),
+  deleteActivity: async (id: string) => sheetService.deleteFromCollection('activities', id),
+  
+  getKasRT: async (): Promise<Transaction[]> => sheetService.fetchCollection<Transaction>('kasRT'),
+  addKasRT: async (transaction: Transaction) => sheetService.addToCollection('kasRT', transaction),
+  updateKasRT: async (transaction: Transaction) => sheetService.updateInCollection('kasRT', transaction),
+  deleteKasRT: async (id: string) => sheetService.deleteFromCollection('kasRT', id),
+
+  getKasGang: async (): Promise<KasGangRecord[]> => sheetService.fetchCollection<KasGangRecord>('kasGang'),
+
+  getBankSampah: async (): Promise<WasteDeposit[]> => sheetService.fetchCollection<WasteDeposit>('bankSampah'),
+  addBankSampah: async (deposit: WasteDeposit) => sheetService.addToCollection('bankSampah', deposit),
+  updateBankSampah: async (deposit: WasteDeposit) => sheetService.updateInCollection('bankSampah', deposit),
+  deleteBankSampah: async (id: string) => sheetService.deleteFromCollection('bankSampah', id),
+
+  getGarbageSchedules: async (): Promise<GarbageSchedule[]> => sheetService.fetchCollection<GarbageSchedule>('garbageSchedules'),
+  addGarbageSchedule: async (schedule: GarbageSchedule) => sheetService.addToCollection('garbageSchedules', schedule),
+  updateGarbageSchedule: async (schedule: GarbageSchedule) => sheetService.updateInCollection('garbageSchedules', schedule),
+  deleteGarbageSchedule: async (id: string) => sheetService.deleteFromCollection('garbageSchedules', id),
+
+  getLetters: async (): Promise<Letter[]> => sheetService.fetchCollection<Letter>('letters'),
+  addLetter: async (letter: Letter) => sheetService.addToCollection('letters', letter),
+
+  // ... other methods can be implemented similarly
+  getTrashSchedule: (): TrashSchedule[] => sheetService.getLocalData().trashSchedules,
 };
+

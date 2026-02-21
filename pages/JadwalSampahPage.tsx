@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { GarbageSchedule } from '../types';
 
 const JadwalSampahPage: React.FC = () => {
-  const [schedules, setSchedules] = useState<GarbageSchedule[]>(sheetService.getGarbageSchedules());
+  const [schedules, setSchedules] = useState<GarbageSchedule[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -20,6 +21,20 @@ const JadwalSampahPage: React.FC = () => {
     gang: [],
     notes: ''
   });
+
+  useEffect(() => {
+    const fetchSchedules = async () => {
+      try {
+        const data = await sheetService.getGarbageSchedules();
+        setSchedules(data);
+      } catch (error) {
+        console.error('Error fetching schedules:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchSchedules();
+  }, []);
 
   const gangOptions = ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'];
 
@@ -72,10 +87,15 @@ const JadwalSampahPage: React.FC = () => {
     );
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Apakah Anda yakin ingin menghapus jadwal ini?')) {
-      sheetService.deleteGarbageSchedule(id);
-      setSchedules(sheetService.getGarbageSchedules());
+      try {
+        await sheetService.deleteGarbageSchedule(id);
+        const data = await sheetService.getGarbageSchedules();
+        setSchedules(data);
+      } catch (error) {
+        console.error('Error deleting schedule:', error);
+      }
     }
   };
 
@@ -96,7 +116,7 @@ const JadwalSampahPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const scheduleData: GarbageSchedule = {
@@ -107,24 +127,37 @@ const JadwalSampahPage: React.FC = () => {
       notes: newSchedule.notes || ''
     };
 
-    if (editingId) {
-      sheetService.updateGarbageSchedule(scheduleData);
-    } else {
-      sheetService.addGarbageSchedule(scheduleData);
-    }
+    try {
+      if (editingId) {
+        await sheetService.updateGarbageSchedule(scheduleData);
+      } else {
+        await sheetService.addGarbageSchedule(scheduleData);
+      }
 
-    setSchedules(sheetService.getGarbageSchedules());
-    setIsModalOpen(false);
-    setEditingId(null);
-    
-    // Reset Form
-    setNewSchedule({
-      date: new Date().toISOString().split('T')[0],
-      time: '',
-      gang: [],
-      notes: ''
-    });
+      const data = await sheetService.getGarbageSchedules();
+      setSchedules(data);
+      setIsModalOpen(false);
+      setEditingId(null);
+      
+      // Reset Form
+      setNewSchedule({
+        date: new Date().toISOString().split('T')[0],
+        time: '',
+        gang: [],
+        notes: ''
+      });
+    } catch (error) {
+      console.error('Error saving schedule:', error);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

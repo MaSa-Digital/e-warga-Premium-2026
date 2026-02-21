@@ -1,7 +1,79 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { sheetService } from '../services/sheetService';
+import { Resident, DueRecord } from '../types';
 
 const DuesManagement: React.FC = () => {
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [dues, setDues] = useState<DueRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [newDue, setNewDue] = useState<Partial<DueRecord>>({
+    residentId: '',
+    type: 'Bulanan',
+    amount: 50000,
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
+    status: 'Lunas',
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [resData, duesData] = await Promise.all([
+          sheetService.getResidents(),
+          sheetService.getDues()
+        ]);
+        setResidents(resData);
+        setDues(duesData);
+        if (resData.length > 0) {
+          setNewDue(prev => ({ ...prev, residentId: resData[0].id }));
+        }
+      } catch (error) {
+        console.error('Error fetching dues data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDue.residentId) return;
+
+    const dueData: DueRecord = {
+      id: Date.now().toString(),
+      residentId: newDue.residentId,
+      type: (newDue.type as 'Bulanan' | 'Gang' | 'Sampah') || 'Bulanan',
+      amount: newDue.amount || 0,
+      month: newDue.month || 1,
+      year: newDue.year || 2023,
+      status: 'Lunas',
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    try {
+      await sheetService.addDue(dueData);
+      const data = await sheetService.getDues();
+      setDues(data);
+    } catch (error) {
+      console.error('Error saving due:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  const getResidentName = (id: string) => {
+    return residents.find(r => r.id === id)?.kepalaKeluarga || 'Warga';
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -14,7 +86,7 @@ const DuesManagement: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-             <h3 className="font-bold">Daftar Pembayaran Oktober 2023</h3>
+             <h3 className="font-bold">Daftar Pembayaran</h3>
              <div className="flex gap-2">
                <select className="text-xs font-semibold px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none">
                  <option>Semua Tipe</option>
@@ -35,18 +107,19 @@ const DuesManagement: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  <tr className="hover:bg-slate-50">
-                    <td className="px-6 py-4 text-sm font-medium text-slate-700">Budi Santoso</td>
-                    <td className="px-6 py-4 text-xs">Bulanan</td>
-                    <td className="px-6 py-4 text-xs font-semibold">Rp 50.000</td>
-                    <td className="px-6 py-4"><span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded uppercase">Lunas</span></td>
-                  </tr>
-                   <tr className="hover:bg-slate-50">
-                    <td className="px-6 py-4 text-sm font-medium text-slate-700">Andika Wijaya</td>
-                    <td className="px-6 py-4 text-xs">Iuran Gang</td>
-                    <td className="px-6 py-4 text-xs font-semibold">Rp 15.000</td>
-                    <td className="px-6 py-4"><span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded uppercase">Menunggak</span></td>
-                  </tr>
+                  {dues.map(due => (
+                    <tr key={due.id} className="hover:bg-slate-50">
+                      <td className="px-6 py-4 text-sm font-medium text-slate-700">{getResidentName(due.residentId)}</td>
+                      <td className="px-6 py-4 text-xs">{due.type}</td>
+                      <td className="px-6 py-4 text-xs font-semibold">Rp {due.amount.toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4"><span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded uppercase">{due.status}</span></td>
+                    </tr>
+                  ))}
+                  {dues.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-8 text-center text-slate-500 text-sm">Belum ada data pembayaran.</td>
+                    </tr>
+                  )}
                 </tbody>
              </table>
            </div>
@@ -54,36 +127,39 @@ const DuesManagement: React.FC = () => {
 
         <div className="space-y-6">
           <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-6 text-white shadow-xl">
-             <h3 className="text-sm font-medium text-slate-400 mb-1">Total Saldo Kas RW</h3>
-             <p className="text-3xl font-bold mb-4">Rp 24.580.000</p>
-             <div className="flex items-center gap-4 text-xs">
-                <div className="flex-1 bg-white/10 p-3 rounded-xl border border-white/5">
-                   <p className="text-slate-400 mb-1">Masuk (Bln Ini)</p>
-                   <p className="font-bold text-emerald-400">+5.200k</p>
-                </div>
-                <div className="flex-1 bg-white/10 p-3 rounded-xl border border-white/5">
-                   <p className="text-slate-400 mb-1">Keluar (Bln Ini)</p>
-                   <p className="font-bold text-rose-400">-1.450k</p>
-                </div>
-             </div>
+             <h3 className="text-sm font-medium text-slate-400 mb-1">Total Saldo Kas</h3>
+             <p className="text-3xl font-bold mb-4">Rp {dues.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}</p>
           </div>
 
           <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
              <h4 className="font-bold text-slate-900 mb-4">Input Pembayaran Baru</h4>
-             <form className="space-y-4">
+             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Warga</label>
-                  <select className="w-full text-sm p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 outline-none">
-                    <option>Pilih Warga</option>
-                    <option>Budi Santoso (B4/12)</option>
+                  <select 
+                    className="w-full text-sm p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    value={newDue.residentId}
+                    onChange={e => setNewDue({...newDue, residentId: e.target.value})}
+                  >
+                    <option value="">Pilih Warga</option>
+                    {residents.map(r => (
+                      <option key={r.id} value={r.id}>{r.kepalaKeluarga} ({r.blok}/{r.noRumah})</option>
+                    ))}
                   </select>
                 </div>
                 <div>
                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Tipe</label>
                    <div className="grid grid-cols-3 gap-2">
-                      <button type="button" className="text-[10px] font-bold border border-slate-200 p-2 rounded-lg hover:bg-slate-50">Bulanan</button>
-                      <button type="button" className="text-[10px] font-bold border border-slate-200 p-2 rounded-lg hover:bg-slate-50">Gang</button>
-                      <button type="button" className="text-[10px] font-bold border border-slate-200 p-2 rounded-lg hover:bg-slate-50">Sampah</button>
+                      {['Bulanan', 'Gang', 'Sampah'].map(type => (
+                        <button 
+                          key={type}
+                          type="button" 
+                          onClick={() => setNewDue({...newDue, type: type as any})}
+                          className={`text-[10px] font-bold border p-2 rounded-lg transition-colors ${newDue.type === type ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 hover:bg-slate-50'}`}
+                        >
+                          {type}
+                        </button>
+                      ))}
                    </div>
                 </div>
                 <button className="w-full py-3 bg-amber-500 text-slate-900 font-bold rounded-xl text-sm shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition-all">
