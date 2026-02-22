@@ -8,6 +8,7 @@ const DuesManagement: React.FC = () => {
   const [dues, setDues] = useState<DueRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('Semua Tipe');
+  const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newDue, setNewDue] = useState<Partial<DueRecord>>({
     residentId: '',
@@ -138,9 +139,12 @@ const DuesManagement: React.FC = () => {
     return residents.find(r => r.id === id)?.kepalaKeluarga || 'Warga';
   };
 
-  const filteredDues = dues.filter(due => 
-    filterType === 'Semua Tipe' || due.type === filterType
-  );
+  const filteredDues = dues.filter(due => {
+    const matchesType = filterType === 'Semua Tipe' || due.type === filterType;
+    const residentName = getResidentName(due.residentId).toLowerCase();
+    const matchesSearch = residentName.includes(searchTerm.toLowerCase());
+    return matchesType && matchesSearch;
+  });
 
   return (
     <div className="space-y-6">
@@ -153,11 +157,23 @@ const DuesManagement: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-           <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+           <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
              <h3 className="font-bold">Daftar Pembayaran</h3>
-             <div className="flex gap-2">
+             <div className="flex flex-1 max-w-md gap-2">
+               <div className="relative flex-1">
+                 <input 
+                   type="text" 
+                   placeholder="Cari nama warga..." 
+                   className="w-full pl-9 pr-4 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-amber-500/20 outline-none"
+                   value={searchTerm}
+                   onChange={(e) => setSearchTerm(e.target.value)}
+                 />
+                 <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 absolute left-3 top-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                 </svg>
+               </div>
                <select 
-                className="text-xs font-semibold px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none"
+                className="text-xs font-semibold px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none bg-white"
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
                >
@@ -172,6 +188,7 @@ const DuesManagement: React.FC = () => {
              <table className="w-full text-left">
                 <thead>
                   <tr className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-6 py-3">Tanggal</th>
                     <th className="px-6 py-3">Warga</th>
                     <th className="px-6 py-3">Tipe Iuran</th>
                     <th className="px-6 py-3">Jumlah</th>
@@ -182,6 +199,9 @@ const DuesManagement: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {filteredDues.map(due => (
                     <tr key={due.id} className="hover:bg-slate-50">
+                      <td className="px-6 py-4 text-xs text-slate-500 font-medium">
+                        {new Date(due.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </td>
                       <td className="px-6 py-4 text-sm font-medium text-slate-700">{getResidentName(due.residentId)}</td>
                       <td className="px-6 py-4 text-xs">{due.type}</td>
                       <td className="px-6 py-4 text-xs font-semibold">Rp {due.amount.toLocaleString('id-ID')}</td>

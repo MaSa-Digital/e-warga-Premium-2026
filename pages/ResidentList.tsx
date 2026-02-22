@@ -229,6 +229,18 @@ const ResidentList: React.FC = () => {
     }
   };
 
+  const calculateAge = (birthDate: string) => {
+    if (!birthDate) return 0;
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -412,8 +424,8 @@ const ResidentList: React.FC = () => {
                       </div>
                       <div className="grid grid-cols-2 gap-y-2 gap-x-4 mt-3 pt-3 border-t border-slate-100">
                         <div>
-                          <p className="text-[9px] text-slate-400 uppercase font-bold">TTL</p>
-                          <p className="text-xs text-slate-700">{m.tempatLahir}, {m.tanggalLahir}</p>
+                          <p className="text-[9px] text-slate-400 uppercase font-bold">TTL / Usia</p>
+                          <p className="text-xs text-slate-700">{m.tempatLahir}, {m.tanggalLahir} ({calculateAge(m.tanggalLahir)} Thn)</p>
                         </div>
                         <div>
                           <p className="text-[9px] text-slate-400 uppercase font-bold">Pekerjaan</p>
