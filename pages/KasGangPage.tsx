@@ -6,24 +6,86 @@ import { KasGangRecord } from '../types';
 const KasGangPage: React.FC = () => {
   const [gangRecords, setGangRecords] = useState<KasGangRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [newRecord, setNewRecord] = useState<Partial<KasGangRecord>>({
+    gangName: 'Mawar',
+    date: new Date().toISOString().split('T')[0],
+    description: '',
+    amount: 0,
+    type: 'Masuk',
+    category: 'Iuran Bulanan',
+    paymentMethod: 'Tunai'
+  });
   
   const gangs = ['Mawar', 'Melati', 'Kenanga', 'Anggrek'];
 
   useEffect(() => {
-    const fetchRecords = async () => {
-      try {
-        const data = await sheetService.getKasGang();
-        setGangRecords(data);
-      } catch (error) {
-        console.error('Error fetching gang records:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchRecords();
   }, []);
 
-  if (loading) {
+  const fetchRecords = async () => {
+    setLoading(true);
+    try {
+      const data = await sheetService.getKasGang();
+      setGangRecords(data);
+    } catch (error) {
+      console.error('Error fetching gang records:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setNewRecord({
+      gangName: 'Mawar',
+      date: new Date().toISOString().split('T')[0],
+      description: '',
+      amount: 0,
+      type: 'Masuk',
+      category: 'Iuran Bulanan',
+      paymentMethod: 'Tunai'
+    });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (record: KasGangRecord) => {
+    setEditingId(record.id);
+    setNewRecord(record);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+      try {
+        await sheetService.deleteKasGang(id);
+        fetchRecords();
+      } catch (error) {
+        console.error('Error deleting record:', error);
+      }
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingId) {
+        await sheetService.updateKasGang({ ...newRecord, id: editingId } as KasGangRecord);
+      } else {
+        await sheetService.addKasGang({
+          ...newRecord,
+          id: Date.now().toString()
+        } as KasGangRecord);
+      }
+      setIsModalOpen(false);
+      fetchRecords();
+    } catch (error) {
+      console.error('Error saving record:', error);
+    }
+  };
+
+  if (loading && gangRecords.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
@@ -40,7 +102,12 @@ const KasGangPage: React.FC = () => {
         </div>
         <div className="flex gap-2">
            <button className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50">Cetak Laporan</button>
-           <button className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/20">Tambah Iuran Gang</button>
+           <button 
+            onClick={openAddModal}
+            className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/20"
+           >
+            Tambah Iuran Gang
+           </button>
         </div>
       </div>
 
@@ -85,6 +152,7 @@ const KasGangPage: React.FC = () => {
                   <th className="px-6 py-3">Tanggal</th>
                   <th className="px-6 py-3">Keterangan</th>
                   <th className="px-6 py-3 text-right">Jumlah</th>
+                  <th className="px-6 py-3 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
@@ -96,12 +164,118 @@ const KasGangPage: React.FC = () => {
                     <td className={`px-6 py-4 text-right font-bold ${r.type === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {r.type === 'Masuk' ? '+' : '-'}Rp {r.amount.toLocaleString('id-ID')}
                     </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <button 
+                          onClick={() => openEditModal(r)}
+                          className="p-1.5 text-slate-400 hover:text-emerald-600 transition-colors"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(r.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
            </table>
         </div>
       </div>
+
+      {/* Modal Form */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-bold text-slate-900">{editingId ? 'Edit Transaksi' : 'Tambah Transaksi Gang'}</h3>
+              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Gang</label>
+                  <select 
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    value={newRecord.gangName}
+                    onChange={e => setNewRecord({...newRecord, gangName: e.target.value})}
+                    required
+                  >
+                    {gangs.map(g => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Tipe</label>
+                  <select 
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    value={newRecord.type}
+                    onChange={e => setNewRecord({...newRecord, type: e.target.value as any})}
+                    required
+                  >
+                    <option value="Masuk">Pemasukan</option>
+                    <option value="Keluar">Pengeluaran</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Tanggal</label>
+                <input 
+                  type="date"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  value={newRecord.date}
+                  onChange={e => setNewRecord({...newRecord, date: e.target.value})}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Keterangan</label>
+                <input 
+                  type="text"
+                  placeholder="Contoh: Iuran Bulanan Warga"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  value={newRecord.description}
+                  onChange={e => setNewRecord({...newRecord, description: e.target.value})}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Jumlah (Rp)</label>
+                <input 
+                  type="number"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  value={newRecord.amount}
+                  onChange={e => setNewRecord({...newRecord, amount: parseInt(e.target.value)})}
+                  required
+                />
+              </div>
+
+              <div className="pt-4">
+                <button 
+                  type="submit"
+                  className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 hover:bg-emerald-700 transition-all"
+                >
+                  {editingId ? 'Simpan Perubahan' : 'Tambah Transaksi'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

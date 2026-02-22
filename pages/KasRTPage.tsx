@@ -144,6 +144,19 @@ const KasRTPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} transaksi terpilih?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => sheetService.deleteKasRT(id)));
+        const data = await sheetService.getKasRT();
+        setTransactions(data);
+        setSelectedIds([]);
+      } catch (error) {
+        console.error('Error deleting multiple transactions:', error);
+      }
+    }
+  };
+
   const openAddModal = () => {
     setEditingId(null);
     setNewTransaction({
@@ -220,15 +233,25 @@ const KasRTPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Kas RT</h1>
           <p className="text-slate-500 text-sm">Laporan keuangan operasional Rukun Tetangga.</p>
         </div>
-        <button 
-          onClick={openAddModal}
-          className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          Catat Transaksi
-        </button>
+        <div className="flex gap-2">
+          {selectedIds.length > 0 && (
+            <button 
+              onClick={handleBulkDelete}
+              className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all border border-rose-200"
+            >
+              Hapus ({selectedIds.length})
+            </button>
+          )}
+          <button 
+            onClick={openAddModal}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Catat Transaksi
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

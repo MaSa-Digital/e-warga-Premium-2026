@@ -109,7 +109,17 @@ export const sheetService = {
           Query.limit(100),
           Query.orderDesc('$createdAt')
         ]);
-        return response.documents.map(doc => ({ ...doc, id: doc.$id } as unknown as T));
+        return response.documents.map(doc => {
+          const item = { ...doc, id: doc.$id } as any;
+          // Parse complex fields back from JSON string
+          if (item.members && typeof item.members === 'string') {
+            try { item.members = JSON.parse(item.members); } catch (e) { item.members = []; }
+          }
+          if (item.gang && collectionKey === 'garbageSchedules' && typeof item.gang === 'string') {
+            try { item.gang = JSON.parse(item.gang); } catch (e) { item.gang = []; }
+          }
+          return item as unknown as T;
+        });
       } catch (error) {
         console.error(`Appwrite error fetching ${collectionKey}:`, error);
         return (sheetService.getLocalData() as any)[collectionKey];
@@ -123,6 +133,15 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
+        
+        // Stringify complex fields for Appwrite Text columns
+        if (data.members && typeof data.members !== 'string') {
+          data.members = JSON.stringify(data.members);
+        }
+        if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
+          data.gang = JSON.stringify(data.gang);
+        }
+
         await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
         return;
       } catch (error) {
@@ -139,6 +158,15 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
+
+        // Stringify complex fields for Appwrite Text columns
+        if (data.members && typeof data.members !== 'string') {
+          data.members = JSON.stringify(data.members);
+        }
+        if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
+          data.gang = JSON.stringify(data.gang);
+        }
+
         await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);
         return;
       } catch (error) {
@@ -171,13 +199,18 @@ export const sheetService = {
   // Specific methods (Async)
   getResidents: async (): Promise<Resident[]> => sheetService.fetchCollection<Resident>('residents'),
   addResident: async (resident: Resident) => sheetService.addToCollection('residents', resident),
+  updateResident: async (resident: Resident) => sheetService.updateInCollection('residents', resident),
+  deleteResident: async (id: string) => sheetService.deleteFromCollection('residents', id),
 
   getDues: async (): Promise<DueRecord[]> => sheetService.fetchCollection<DueRecord>('dues'),
   addDue: async (due: DueRecord) => sheetService.addToCollection('dues', due),
+  updateDue: async (due: DueRecord) => sheetService.updateInCollection('dues', due),
+  deleteDue: async (id: string) => sheetService.deleteFromCollection('dues', id),
 
   getAnnouncements: async (): Promise<Announcement[]> => sheetService.fetchCollection<Announcement>('announcements'),
   addAnnouncement: async (ann: Announcement) => sheetService.addToCollection('announcements', ann),
   updateAnnouncement: async (ann: Announcement) => sheetService.updateInCollection('announcements', ann),
+  deleteAnnouncement: async (id: string) => sheetService.deleteFromCollection('announcements', id),
   
   getActivities: async (): Promise<Activity[]> => sheetService.fetchCollection<Activity>('activities'),
   addActivity: async (activity: Activity) => sheetService.addToCollection('activities', activity),
@@ -190,6 +223,9 @@ export const sheetService = {
   deleteKasRT: async (id: string) => sheetService.deleteFromCollection('kasRT', id),
 
   getKasGang: async (): Promise<KasGangRecord[]> => sheetService.fetchCollection<KasGangRecord>('kasGang'),
+  addKasGang: async (record: KasGangRecord) => sheetService.addToCollection('kasGang', record),
+  updateKasGang: async (record: KasGangRecord) => sheetService.updateInCollection('kasGang', record),
+  deleteKasGang: async (id: string) => sheetService.deleteFromCollection('kasGang', id),
 
   getBankSampah: async (): Promise<WasteDeposit[]> => sheetService.fetchCollection<WasteDeposit>('bankSampah'),
   addBankSampah: async (deposit: WasteDeposit) => sheetService.addToCollection('bankSampah', deposit),
@@ -203,8 +239,17 @@ export const sheetService = {
 
   getLetters: async (): Promise<Letter[]> => sheetService.fetchCollection<Letter>('letters'),
   addLetter: async (letter: Letter) => sheetService.addToCollection('letters', letter),
+  updateLetter: async (letter: Letter) => sheetService.updateInCollection('letters', letter),
+  deleteLetter: async (id: string) => sheetService.deleteFromCollection('letters', id),
 
   // ... other methods can be implemented similarly
-  getTrashSchedule: (): TrashSchedule[] => sheetService.getLocalData().trashSchedules,
+  getTrashSchedule: async (): Promise<TrashSchedule[]> => {
+    if (isAppwriteConfigured) {
+      // If we had a collection for this, we'd use it. 
+      // For now, let's keep it local but async for consistency.
+      return (sheetService.getLocalData() as any).trashSchedules || [];
+    }
+    return (sheetService.getLocalData() as any).trashSchedules || [];
+  },
 };
 

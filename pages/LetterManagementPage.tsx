@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Letter, Resident } from '../types';
 
 const LetterManagementPage: React.FC = () => {
-  const [letters, setLetters] = useState<Letter[]>(sheetService.getLetters());
-  const [residents] = useState<Resident[]>(sheetService.getResidents());
+  const [letters, setLetters] = useState<Letter[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [newLetter, setNewLetter] = useState<Partial<Letter>>({
     residentId: '',
@@ -22,6 +24,26 @@ const LetterManagementPage: React.FC = () => {
     'Keterangan Tidak Mampu',
     'Lainnya'
   ];
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [lettersData, residentsData] = await Promise.all([
+        sheetService.getLetters(),
+        sheetService.getResidents()
+      ]);
+      setLetters(lettersData);
+      setResidents(residentsData);
+    } catch (error) {
+      console.error('Error fetching letters data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -42,7 +64,24 @@ const LetterManagementPage: React.FC = () => {
     return `470/${countStr}/RT.011/${romanMonth}/${year}`;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleEdit = (letter: Letter) => {
+    setEditingId(letter.id);
+    setNewLetter(letter);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus surat ini?')) {
+      try {
+        await sheetService.deleteLetter(id);
+        fetchData();
+      } catch (error) {
+        console.error('Error deleting letter:', error);
+      }
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!newLetter.residentId || !newLetter.type || !newLetter.date) {
@@ -54,27 +93,45 @@ const LetterManagementPage: React.FC = () => {
     if (!selectedResident) return;
 
     const letterData: Letter = {
-      id: Date.now().toString(),
+      id: editingId || Date.now().toString(),
       residentId: newLetter.residentId,
-      residentName: selectedResident.kepalaKeluarga, // Using KK name for simplicity, or could add member selection
+      residentName: selectedResident.kepalaKeluarga,
       type: newLetter.type as any,
       date: newLetter.date,
       status: 'Disetujui',
       notes: newLetter.notes || '',
-      referenceNumber: generateReferenceNumber(newLetter.type, newLetter.date)
+      referenceNumber: newLetter.referenceNumber || generateReferenceNumber(newLetter.type, newLetter.date)
     };
 
-    sheetService.addLetter(letterData);
-    setLetters(sheetService.getLetters());
-    setIsModalOpen(false);
-    setNewLetter({
-      residentId: '',
-      type: 'Pengantar KTP',
-      date: new Date().toISOString().split('T')[0],
-      notes: '',
-      status: 'Disetujui'
-    });
+    try {
+      if (editingId) {
+        await sheetService.updateLetter(letterData);
+      } else {
+        await sheetService.addLetter(letterData);
+      }
+      
+      setIsModalOpen(false);
+      setEditingId(null);
+      setNewLetter({
+        residentId: '',
+        type: 'Pengantar KTP',
+        date: new Date().toISOString().split('T')[0],
+        notes: '',
+        status: 'Disetujui'
+      });
+      fetchData();
+    } catch (error) {
+      console.error('Error saving letter:', error);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -84,7 +141,17 @@ const LetterManagementPage: React.FC = () => {
           <p className="text-slate-500 text-sm">Buat dan kelola surat pengantar untuk warga.</p>
         </div>
         <button 
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setEditingId(null);
+            setNewLetter({
+              residentId: '',
+              type: 'Pengantar KTP',
+              date: new Date().toISOString().split('T')[0],
+              notes: '',
+              status: 'Disetujui'
+            });
+            setIsModalOpen(true);
+          }}
           className="inline-flex items-center justify-center px-4 py-2.5 bg-amber-500 text-slate-900 rounded-xl text-sm font-bold hover:bg-amber-400 transition-all shadow-md"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -108,6 +175,7 @@ const LetterManagementPage: React.FC = () => {
                 <th className="px-6 py-3">Jenis Surat</th>
                 <th className="px-6 py-3">Keperluan</th>
                 <th className="px-6 py-3">Status</th>
+                <th className="px-6 py-3 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -128,6 +196,26 @@ const LetterManagementPage: React.FC = () => {
                         {letter.status}
                       </span>
                     </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button 
+                          onClick={() => handleEdit(letter)}
+                          className="p-1 text-slate-400 hover:text-emerald-600 transition-colors"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(letter.id)}
+                          className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))
               ) : (
@@ -147,7 +235,7 @@ const LetterManagementPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-white">
-              <h2 className="text-xl font-bold text-slate-900">Buat Surat Pengantar</h2>
+              <h2 className="text-xl font-bold text-slate-900">{editingId ? 'Edit Surat Pengantar' : 'Buat Surat Pengantar'}</h2>
               <button 
                 onClick={() => setIsModalOpen(false)}
                 className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
@@ -225,7 +313,7 @@ const LetterManagementPage: React.FC = () => {
                   type="submit"
                   className="px-5 py-2.5 bg-amber-500 text-slate-900 font-bold rounded-xl hover:bg-amber-400 transition-all shadow-lg shadow-amber-500/20"
                 >
-                  Buat Surat
+                  {editingId ? 'Simpan Perubahan' : 'Buat Surat'}
                 </button>
               </div>
             </form>
