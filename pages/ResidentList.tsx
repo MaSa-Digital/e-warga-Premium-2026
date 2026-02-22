@@ -8,6 +8,8 @@ const ResidentList: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [selectedResident, setSelectedResident] = useState<Resident | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   
   // Form States
@@ -271,7 +273,7 @@ const ResidentList: React.FC = () => {
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-sm text-slate-700">{r.alamat}</div>
-                    <div className="text-xs text-slate-400">Blok {r.blok} No {r.noRumah} • RT {r.rt}/RW {r.rw}</div>
+                    <div className="text-xs text-slate-400">{r.gang} • Blok {r.blok} No {r.noRumah} • RT {r.rt}/RW {r.rw}</div>
                   </td>
                   <td className="px-6 py-4">
                     <a href={`https://wa.me/${r.noWhatsapp}`} className="inline-flex items-center text-emerald-600 hover:text-emerald-700 text-sm font-medium">
@@ -294,8 +296,22 @@ const ResidentList: React.FC = () => {
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
                       <button 
+                        onClick={() => {
+                          setSelectedResident(r);
+                          setIsDetailModalOpen(true);
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                        title="Lihat Detail"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      </button>
+                      <button 
                         onClick={() => openEditModal(r)}
                         className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                        title="Edit"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -317,6 +333,90 @@ const ResidentList: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Detail Modal */}
+      {isDetailModalOpen && selectedResident && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Detail Data Keluarga</h2>
+                <p className="text-xs text-slate-500">No. KK: {selectedResident.noKK}</p>
+              </div>
+              <button 
+                onClick={() => setIsDetailModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto p-6 space-y-8">
+              {/* Section: Alamat */}
+              <section className="grid grid-cols-2 gap-6">
+                <div className="col-span-2">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Alamat Lengkap</label>
+                  <p className="text-sm text-slate-900 font-medium">{selectedResident.alamat}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Blok / No / Gang</label>
+                  <p className="text-sm text-slate-900 font-medium">{selectedResident.blok} No. {selectedResident.noRumah} • {selectedResident.gang}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">RT / RW</label>
+                  <p className="text-sm text-slate-900 font-medium">{selectedResident.rt} / {selectedResident.rw}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Rumah</label>
+                  <p className="text-sm text-slate-900 font-medium">{selectedResident.statusRumah}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Iuran</label>
+                  <p className={`text-sm font-bold ${selectedResident.statusDues === 'Lunas' ? 'text-emerald-600' : 'text-rose-600'}`}>{selectedResident.statusDues}</p>
+                </div>
+              </section>
+
+              {/* Section: Anggota Keluarga */}
+              <section>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 block">Daftar Anggota Keluarga ({selectedResident.members.length})</label>
+                <div className="space-y-3">
+                  {selectedResident.members.map((m, idx) => (
+                    <div key={idx} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{m.nama}</p>
+                          <p className="text-xs text-slate-500">{m.peran} • {m.nik}</p>
+                        </div>
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-100 text-[10px] font-bold text-slate-600 uppercase">{m.jenisKelamin}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-y-2 gap-x-4 mt-3 pt-3 border-t border-slate-100">
+                        <div>
+                          <p className="text-[9px] text-slate-400 uppercase font-bold">TTL</p>
+                          <p className="text-xs text-slate-700">{m.tempatLahir}, {m.tanggalLahir}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] text-slate-400 uppercase font-bold">Pekerjaan</p>
+                          <p className="text-xs text-slate-700">{m.pekerjaan}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] text-slate-400 uppercase font-bold">Pendidikan</p>
+                          <p className="text-xs text-slate-700">{m.pendidikan}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] text-slate-400 uppercase font-bold">Status</p>
+                          <p className="text-xs text-slate-700">{m.statusPerkawinan}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Modal */}
       {isModalOpen && (
@@ -355,19 +455,6 @@ const ResidentList: React.FC = () => {
                       <option value="Kontrak">Kontrak</option>
                       <option value="Sewa">Sewa</option>
                       <option value="Menumpang">Menumpang</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Pilih Gang</label>
-                    <select 
-                      name="gang" 
-                      value={residentData.gang} 
-                      onChange={handleResidentChange} 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    >
-                      {['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'].map(g => (
-                        <option key={g} value={g}>{g}</option>
-                      ))}
                     </select>
                   </div>
                 </div>
@@ -502,6 +589,19 @@ const ResidentList: React.FC = () => {
                         const val = e.target.value.replace(/[^0-9]/g, '');
                         setResidentData({...residentData, noRumah: val});
                       }} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Pilih Gang</label>
+                      <select 
+                        name="gang" 
+                        value={residentData.gang} 
+                        onChange={handleResidentChange} 
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                      >
+                        {['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'].map(g => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500">RT</label>
