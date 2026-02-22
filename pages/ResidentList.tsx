@@ -124,7 +124,8 @@ const ResidentList: React.FC = () => {
       kecamatan: 'Karang Bahagia',
       kota: 'Bekasi',
       provinsi: 'Jawa Barat',
-      statusDues: 'Lunas'
+      statusDues: 'Lunas',
+      gang: 'Gang 1'
     });
     setHeadData({
       nik: '',
@@ -158,7 +159,8 @@ const ResidentList: React.FC = () => {
       kecamatan: resident.kecamatan,
       kota: resident.kota,
       provinsi: resident.provinsi,
-      statusDues: resident.statusDues
+      statusDues: resident.statusDues,
+      gang: resident.gang || 'Gang 1'
     });
     
     const head = resident.members.find(m => m.peran === 'Kepala Keluarga') || resident.members[0];
@@ -353,6 +355,19 @@ const ResidentList: React.FC = () => {
                       <option value="Kontrak">Kontrak</option>
                       <option value="Sewa">Sewa</option>
                       <option value="Menumpang">Menumpang</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Pilih Gang</label>
+                    <select 
+                      name="gang" 
+                      value={residentData.gang} 
+                      onChange={handleResidentChange} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    >
+                      {['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'].map(g => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
