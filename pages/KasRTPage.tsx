@@ -1,7 +1,9 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Transaction } from '../types';
+import * as XLSX from 'xlsx';
+import { Download, Upload } from 'lucide-react';
 
 const KasRTPage: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -9,6 +11,7 @@ const KasRTPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Filter & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
@@ -173,6 +176,66 @@ const KasRTPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const handleExport = () => {
+    const dataToExport = sortedTransactions.map(t => ({
+      Tanggal: t.date,
+      Jenis: t.type,
+      Metode: t.paymentMethod,
+      Kategori: t.category,
+      Keterangan: t.description,
+      Harga_Satuan: t.unitPrice,
+      Qty: t.quantity,
+      Total: t.amount,
+      Catatan: t.notes
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Kas RT");
+    XLSX.writeFile(wb, `Laporan_Kas_RT_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const importedTransactions: Transaction[] = data.map(row => ({
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          date: row.Tanggal || new Date().toISOString().split('T')[0],
+          type: (row.Jenis === 'Masuk' || row.Jenis === 'Keluar') ? row.Jenis : 'Masuk',
+          paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
+          category: row.Kategori || 'Lainnya',
+          description: row.Keterangan || '',
+          unitPrice: Number(row.Harga_Satuan) || 0,
+          quantity: Number(row.Qty) || 1,
+          amount: Number(row.Total) || (Number(row.Harga_Satuan) * Number(row.Qty)) || 0,
+          notes: row.Catatan || ''
+        }));
+
+        if (window.confirm(`Impor ${importedTransactions.length} transaksi?`)) {
+          await Promise.all(importedTransactions.map(t => sheetService.addKasRT(t)));
+          const updatedData = await sheetService.getKasRT();
+          setTransactions(updatedData);
+          alert('Impor berhasil!');
+        }
+      } catch (error) {
+        console.error('Error importing file:', error);
+        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsBinaryString(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -233,7 +296,28 @@ const KasRTPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Kas RT</h1>
           <p className="text-slate-500 text-sm">Laporan keuangan operasional Rukun Tetangga.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleImport} 
+            accept=".xlsx, .xls" 
+            className="hidden" 
+          />
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all border border-slate-200"
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Impor XLS
+          </button>
+          <button 
+            onClick={handleExport}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all border border-slate-200"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Ekspor XLS
+          </button>
           {selectedIds.length > 0 && (
             <button 
               onClick={handleBulkDelete}

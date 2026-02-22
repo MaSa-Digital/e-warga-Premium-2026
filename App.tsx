@@ -13,6 +13,7 @@ import SettingsPage from './pages/SettingsPage';
 import KasRTPage from './pages/KasRTPage';
 import KasGangPage from './pages/KasGangPage';
 import BankSampahPage from './pages/BankSampahPage';
+import ReportPage from './pages/ReportPage';
 
 const App: React.FC = () => {
   return (
@@ -29,6 +30,7 @@ const App: React.FC = () => {
           <Route path="/pengumuman" element={<AnnouncementsPage />} />
           <Route path="/kegiatan" element={<ActivitiesPage />} />
           <Route path="/surat" element={<LetterManagementPage />} />
+          <Route path="/laporan" element={<ReportPage />} />
           <Route path="/pengaturan" element={<SettingsPage />} />
         </Routes>
       </Layout>

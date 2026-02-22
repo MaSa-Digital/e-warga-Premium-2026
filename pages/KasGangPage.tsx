@@ -1,13 +1,16 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { KasGangRecord } from '../types';
+import * as XLSX from 'xlsx';
+import { Download, Upload } from 'lucide-react';
 
 const KasGangPage: React.FC = () => {
   const [gangRecords, setGangRecords] = useState<KasGangRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [newRecord, setNewRecord] = useState<Partial<KasGangRecord>>({
     gangName: 'Mawar',
     date: new Date().toISOString().split('T')[0],
@@ -67,6 +70,61 @@ const KasGangPage: React.FC = () => {
     }
   };
 
+  const handleExport = () => {
+    const dataToExport = gangRecords.map(r => ({
+      Gang: r.gangName,
+      Tanggal: r.date,
+      Jenis: r.type,
+      Kategori: r.category,
+      Metode: r.paymentMethod,
+      Keterangan: r.description,
+      Jumlah: r.amount
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Kas Gang");
+    XLSX.writeFile(wb, `Laporan_Kas_Gang_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const importedRecords: KasGangRecord[] = data.map(row => ({
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          gangName: row.Gang || 'Mawar',
+          date: row.Tanggal || new Date().toISOString().split('T')[0],
+          type: (row.Jenis === 'Masuk' || row.Jenis === 'Keluar') ? row.Jenis : 'Masuk',
+          category: row.Kategori || 'Iuran Bulanan',
+          paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
+          description: row.Keterangan || '',
+          amount: Number(row.Jumlah) || 0
+        }));
+
+        if (window.confirm(`Impor ${importedRecords.length} data kas gang?`)) {
+          await Promise.all(importedRecords.map(r => sheetService.addKasGang(r)));
+          fetchRecords();
+          alert('Impor berhasil!');
+        }
+      } catch (error) {
+        console.error('Error importing file:', error);
+        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsBinaryString(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -100,8 +158,28 @@ const KasGangPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Kas Khusus Gang</h1>
           <p className="text-slate-500 text-sm">Pengelolaan dana iuran per-lorong / gang warga.</p>
         </div>
-        <div className="flex gap-2">
-           <button className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50">Cetak Laporan</button>
+        <div className="flex flex-wrap gap-2">
+           <input 
+             type="file" 
+             ref={fileInputRef} 
+             onChange={handleImport} 
+             accept=".xlsx, .xls" 
+             className="hidden" 
+           />
+           <button 
+             onClick={() => fileInputRef.current?.click()}
+             className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 flex items-center gap-2"
+           >
+             <Upload className="w-4 h-4" />
+             Impor XLS
+           </button>
+           <button 
+             onClick={handleExport}
+             className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 flex items-center gap-2"
+           >
+             <Download className="w-4 h-4" />
+             Ekspor XLS
+           </button>
            <button 
             onClick={openAddModal}
             className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/20"

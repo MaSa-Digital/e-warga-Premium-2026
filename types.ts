@@ -115,7 +115,7 @@ export interface Letter {
   id: string;
   residentId: string;
   residentName: string;
-  type: 'Pengantar KTP' | 'Pengantar KK' | 'Keterangan Domisili' | 'Keterangan Tidak Mampu' | 'Lainnya';
+  type: string;
   date: string;
   status: 'Pending' | 'Disetujui' | 'Ditolak';
   notes: string;

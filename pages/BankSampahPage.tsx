@@ -1,7 +1,9 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { WasteDeposit, Resident } from '../types';
+import * as XLSX from 'xlsx';
+import { Download, Upload } from 'lucide-react';
 
 const BankSampahPage: React.FC = () => {
   const [deposits, setDeposits] = useState<WasteDeposit[]>([]);
@@ -10,6 +12,7 @@ const BankSampahPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Filter & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
@@ -184,6 +187,66 @@ const BankSampahPage: React.FC = () => {
     }
   };
 
+  const handleExport = () => {
+    const dataToExport = sortedFilteredDeposits.map(d => ({
+      Tanggal: d.date,
+      Tipe: d.transactionType,
+      Metode: d.paymentMethod,
+      Jenis_Sampah: d.wasteType,
+      Keterangan: d.description,
+      Berat_Kg: d.weight,
+      Harga_Per_Kg: d.pricePerKg,
+      Total_Nilai: d.totalValue,
+      Saldo_Kas: d.balance
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Bank Sampah");
+    XLSX.writeFile(wb, `Laporan_Bank_Sampah_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const importedDeposits: WasteDeposit[] = data.map(row => ({
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          residentId: residents[0]?.id || '1',
+          date: row.Tanggal || new Date().toISOString().split('T')[0],
+          transactionType: (row.Tipe === 'Pemasukan' || row.Tipe === 'Pengeluaran') ? row.Tipe : 'Pemasukan',
+          paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
+          wasteType: row.Jenis_Sampah || 'Lainnya',
+          description: row.Keterangan || '',
+          weight: Number(row.Berat_Kg) || 0,
+          pricePerKg: Number(row.Harga_Per_Kg) || 0,
+          totalValue: Number(row.Total_Nilai) || (Number(row.Berat_Kg) * Number(row.Harga_Per_Kg)) || 0
+        }));
+
+        if (window.confirm(`Impor ${importedDeposits.length} data transaksi bank sampah?`)) {
+          await Promise.all(importedDeposits.map(d => sheetService.addBankSampah(d)));
+          const updatedData = await sheetService.getBankSampah();
+          setDeposits(updatedData);
+          alert('Impor berhasil!');
+        }
+      } catch (error) {
+        console.error('Error importing file:', error);
+        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsBinaryString(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -260,7 +323,28 @@ const BankSampahPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Bank Sampah Digital</h1>
           <p className="text-slate-500 text-sm">Tabungan warga melalui pengelolaan sampah daur ulang.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleImport} 
+            accept=".xlsx, .xls" 
+            className="hidden" 
+          />
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all border border-slate-200"
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Impor XLS
+          </button>
+          <button 
+            onClick={handleExport}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all border border-slate-200"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Ekspor XLS
+          </button>
           {selectedIds.length > 0 && (
             <button 
               onClick={handleBulkDelete}

@@ -22,6 +22,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell },
     { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar },
     { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText },
+    { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer },
     { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog },
   ];
 

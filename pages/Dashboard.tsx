@@ -6,7 +6,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell, Legend 
 } from 'recharts';
-import { Users, Wallet, Bell, AlertTriangle } from 'lucide-react';
+import { Users, Bell } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
@@ -96,11 +96,49 @@ const Dashboard: React.FC = () => {
 
   const COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
 
+  const populationStats = useMemo(() => {
+    const calculateAge = (birthDate: string) => {
+      if (!birthDate) return 0;
+      const today = new Date();
+      const birth = new Date(birthDate);
+      let age = today.getFullYear() - birth.getFullYear();
+      const m = today.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+        age--;
+      }
+      return age;
+    };
+
+    let total = 0;
+    let males = 0;
+    let females = 0;
+    let maleChildren = 0;
+    let femaleChildren = 0;
+
+    residents.forEach(res => {
+      res.members.forEach(m => {
+        total++;
+        const age = calculateAge(m.tanggalLahir);
+        if (m.jenisKelamin === 'Laki-Laki') {
+          males++;
+          if (age <= 17) maleChildren++;
+        } else if (m.jenisKelamin === 'Perempuan') {
+          females++;
+          if (age <= 17) femaleChildren++;
+        }
+      });
+    });
+
+    return { total, males, females, maleChildren, femaleChildren };
+  }, [residents]);
+
   const stats = [
     { label: 'Total Warga', value: residents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500', icon: Users },
-    { label: 'Total Iuran', value: `Rp ${dues.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}`, sub: 'Total Terkumpul', color: 'bg-emerald-500', icon: Wallet },
-    { label: 'Pengumuman', value: announcements.length, sub: 'Aktif di Dashboard', color: 'bg-amber-500', icon: Bell },
-    { label: 'Status Iuran', value: residents.filter(r => r.statusDues !== 'Lunas').length, sub: 'Belum Lunas', color: 'bg-rose-500', icon: AlertTriangle },
+    { label: 'Total Anggota', value: populationStats.total, sub: 'Seluruh Jiwa', color: 'bg-indigo-500', icon: Users },
+    { label: 'Laki-Laki', value: populationStats.males, sub: 'Dewasa & Anak', color: 'bg-sky-500', icon: Users },
+    { label: 'Perempuan', value: populationStats.females, sub: 'Dewasa & Anak', color: 'bg-pink-500', icon: Users },
+    { label: 'Anak Laki-Laki', value: populationStats.maleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-cyan-500', icon: Users },
+    { label: 'Anak Perempuan', value: populationStats.femaleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-rose-500', icon: Users },
   ];
 
   if (loading) {
@@ -113,6 +151,34 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-fadeIn">
+      {/* Pengumuman Terbaru at the top */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+          <h3 className="font-bold text-slate-900">Pengumuman Terbaru</h3>
+          <button className="text-xs font-bold text-amber-600 hover:text-amber-700">Lihat Semua</button>
+        </div>
+        <div className="p-6 space-y-4">
+          {announcements.length > 0 ? announcements.slice(0, 3).map((ann) => (
+            <div key={ann.id} className="flex gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="w-12 h-12 bg-white rounded-lg flex-shrink-0 flex flex-col items-center justify-center border border-slate-200">
+                <span className="text-[10px] uppercase font-bold text-slate-400">
+                  {new Date(ann.date).toLocaleString('id-ID', { month: 'short' })}
+                </span>
+                <span className="text-lg font-bold text-slate-900">
+                  {new Date(ann.date).getDate()}
+                </span>
+              </div>
+              <div>
+                <h4 className="font-semibold text-slate-900 text-sm">{ann.title}</h4>
+                <p className="text-xs text-slate-500 mt-1 line-clamp-2">{ann.content}</p>
+              </div>
+            </div>
+          )) : (
+            <p className="text-sm text-slate-400 italic text-center py-8">Belum ada pengumuman aktif.</p>
+          )}
+        </div>
+      </div>
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Dashboard Overview</h1>
@@ -124,7 +190,7 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (
           <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 transition-all hover:shadow-md group">
             <div className="flex items-center justify-between mb-4">
@@ -198,52 +264,6 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-bold text-slate-900">Pengumuman Terbaru</h3>
-            <button className="text-xs font-bold text-amber-600 hover:text-amber-700">Lihat Semua</button>
-          </div>
-          <div className="p-6 space-y-4">
-            {announcements.length > 0 ? announcements.slice(0, 3).map((ann) => (
-              <div key={ann.id} className="flex gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <div className="w-12 h-12 bg-white rounded-lg flex-shrink-0 flex flex-col items-center justify-center border border-slate-200">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">
-                    {new Date(ann.date).toLocaleString('id-ID', { month: 'short' })}
-                  </span>
-                  <span className="text-lg font-bold text-slate-900">
-                    {new Date(ann.date).getDate()}
-                  </span>
-                </div>
-                <div>
-                  <h4 className="font-semibold text-slate-900 text-sm">{ann.title}</h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{ann.content}</p>
-                </div>
-              </div>
-            )) : (
-              <p className="text-sm text-slate-400 italic text-center py-8">Belum ada pengumuman aktif.</p>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="p-6 border-b border-slate-100">
-            <h3 className="font-bold text-slate-900">Update Iuran Warga</h3>
-          </div>
-          <div className="p-6">
-             <div className="flex flex-col items-center justify-center py-10 space-y-4">
-                <div className="w-32 h-32 rounded-full border-8 border-slate-50 border-t-emerald-500 flex items-center justify-center">
-                   <span className="text-xl font-bold text-slate-900">
-                     {residents.length > 0 
-                       ? Math.round((residents.filter(r => r.statusDues === 'Lunas').length / residents.length) * 100)
-                       : 0}%
-                   </span>
-                </div>
-                <p className="text-sm text-slate-500 text-center max-w-[200px]">Iuran lunas dari total {residents.length} warga terdaftar.</p>
-                <button className="px-6 py-2 bg-slate-900 text-white rounded-full text-xs font-bold hover:bg-slate-800 transition-colors shadow-lg">Tarik Laporan</button>
-             </div>
-          </div>
-        </div>
       </div>
     </div>
   );

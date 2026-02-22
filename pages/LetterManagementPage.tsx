@@ -8,6 +8,7 @@ const LetterManagementPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [customType, setCustomType] = useState('');
 
   const [newLetter, setNewLetter] = useState<Partial<Letter>>({
     residentId: '',
@@ -22,6 +23,8 @@ const LetterManagementPage: React.FC = () => {
     'Pengantar KK',
     'Keterangan Domisili',
     'Keterangan Tidak Mampu',
+    'Keterangan banjir',
+    'Pengantar Nikah',
     'Lainnya'
   ];
 
@@ -66,7 +69,13 @@ const LetterManagementPage: React.FC = () => {
 
   const handleEdit = (letter: Letter) => {
     setEditingId(letter.id);
-    setNewLetter(letter);
+    if (!letterTypes.includes(letter.type)) {
+      setNewLetter({ ...letter, type: 'Lainnya' });
+      setCustomType(letter.type);
+    } else {
+      setNewLetter(letter);
+      setCustomType('');
+    }
     setIsModalOpen(true);
   };
 
@@ -92,15 +101,21 @@ const LetterManagementPage: React.FC = () => {
     const selectedResident = residents.find(r => r.id === newLetter.residentId);
     if (!selectedResident) return;
 
+    const finalType = newLetter.type === 'Lainnya' ? customType : newLetter.type;
+    if (!finalType) {
+      alert('Mohon isi jenis surat!');
+      return;
+    }
+
     const letterData: Letter = {
       id: editingId || Date.now().toString(),
       residentId: newLetter.residentId,
       residentName: selectedResident.kepalaKeluarga,
-      type: newLetter.type as any,
+      type: finalType,
       date: newLetter.date,
       status: 'Disetujui',
       notes: newLetter.notes || '',
-      referenceNumber: newLetter.referenceNumber || generateReferenceNumber(newLetter.type, newLetter.date)
+      referenceNumber: newLetter.referenceNumber || generateReferenceNumber(finalType, newLetter.date)
     };
 
     try {
@@ -112,6 +127,7 @@ const LetterManagementPage: React.FC = () => {
       
       setIsModalOpen(false);
       setEditingId(null);
+      setCustomType('');
       setNewLetter({
         residentId: '',
         type: 'Pengantar KTP',
@@ -276,6 +292,20 @@ const LetterManagementPage: React.FC = () => {
                   ))}
                 </select>
               </div>
+
+              {newLetter.type === 'Lainnya' && (
+                <div className="space-y-2 animate-fadeIn">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Jenis Surat Manual</label>
+                  <input 
+                    type="text" 
+                    value={customType}
+                    onChange={(e) => setCustomType(e.target.value)}
+                    placeholder="Masukkan jenis surat..."
+                    required
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+              )}
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 uppercase">Tanggal Surat</label>

@@ -1,7 +1,9 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Resident, DueRecord } from '../types';
+import * as XLSX from 'xlsx';
+import { Download, Upload } from 'lucide-react';
 
 const DuesManagement: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
@@ -10,6 +12,7 @@ const DuesManagement: React.FC = () => {
   const [filterType, setFilterType] = useState('Semua Tipe');
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [newDue, setNewDue] = useState<Partial<DueRecord>>({
     residentId: '',
     type: 'Bulanan',
@@ -74,6 +77,67 @@ const DuesManagement: React.FC = () => {
         console.error('Error deleting due:', error);
       }
     }
+  };
+
+  const handleExport = () => {
+    const dataToExport = filteredDues.map(due => ({
+      Tanggal: due.date,
+      Nama_Warga: getResidentName(due.residentId),
+      Tipe_Iuran: due.type,
+      Bulan: due.type === 'Bulanan' ? months[due.month - 1] : '-',
+      Tahun: due.year,
+      Jumlah: due.amount,
+      Status: due.status
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Iuran Warga");
+    XLSX.writeFile(wb, `Laporan_Iuran_Warga_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const importedDues: DueRecord[] = data.map(row => {
+          // Find resident by name
+          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === (row.Nama_Warga || '').toLowerCase());
+          const monthIndex = months.indexOf(row.Bulan);
+          
+          return {
+            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            residentId: resident?.id || residents[0]?.id || '1',
+            type: (row.Tipe_Iuran === 'Bulanan' || row.Tipe_Iuran === 'Gang' || row.Tipe_Iuran === 'Sampah') ? row.Tipe_Iuran : 'Bulanan',
+            amount: Number(row.Jumlah) || 0,
+            month: monthIndex !== -1 ? monthIndex + 1 : (Number(row.Bulan) || 1),
+            year: Number(row.Tahun) || new Date().getFullYear(),
+            status: 'Lunas',
+            date: row.Tanggal || new Date().toISOString().split('T')[0]
+          };
+        });
+
+        if (window.confirm(`Impor ${importedDues.length} data iuran warga?`)) {
+          await Promise.all(importedDues.map(d => sheetService.addDue(d)));
+          await fetchData();
+          alert('Impor berhasil!');
+        }
+      } catch (error) {
+        console.error('Error importing file:', error);
+        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsBinaryString(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -148,10 +212,33 @@ const DuesManagement: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Manajemen Iuran</h1>
           <p className="text-slate-500 text-sm">Monitor pembayaran bulanan, iuran gang, dan iuran sampah.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleImport} 
+            accept=".xlsx, .xls" 
+            className="hidden" 
+          />
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center justify-center px-4 py-2 bg-white text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all border border-slate-200"
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Impor XLS
+          </button>
+          <button 
+            onClick={handleExport}
+            className="inline-flex items-center justify-center px-4 py-2 bg-white text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all border border-slate-200"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Ekspor XLS
+          </button>
         </div>
       </div>
 
