@@ -65,6 +65,7 @@ const ResidentList: React.FC = () => {
   const [isMemberFormOpen, setIsMemberFormOpen] = useState(false);
   const [memberFormType, setMemberFormType] = useState<'Istri' | 'Anak'>('Istri');
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
+  const [editingMemberIndex, setEditingMemberIndex] = useState<number | null>(null);
 
   const filteredResidents = residents.filter(r => 
     (r.kepalaKeluarga || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -81,21 +82,26 @@ const ResidentList: React.FC = () => {
     setHeadData(prev => ({ ...prev, [name]: value }));
   };
 
-  const openMemberForm = (type: 'Istri' | 'Anak') => {
+  const openMemberForm = (type: 'Istri' | 'Anak', index: number | null = null) => {
     setMemberFormType(type);
-    setNewMember({
-      nik: '',
-      nama: '',
-      peran: type,
-      jenisKelamin: type === 'Istri' ? 'Perempuan' : 'Laki-Laki',
-      agama: 'Islam',
-      tempatLahir: '',
-      tanggalLahir: '',
-      pendidikan: 'SD',
-      pekerjaan: type === 'Istri' ? 'Ibu Rumah Tangga' : 'Belum/Tidak Bekerja',
-      statusPerkawinan: type === 'Istri' ? 'Kawin' : 'Belum Kawin',
-      noWhatsapp: ''
-    });
+    setEditingMemberIndex(index);
+    if (index !== null) {
+      setNewMember(additionalMembers[index]);
+    } else {
+      setNewMember({
+        nik: '',
+        nama: '',
+        peran: type,
+        jenisKelamin: type === 'Istri' ? 'Perempuan' : 'Laki-Laki',
+        agama: 'Islam',
+        tempatLahir: '',
+        tanggalLahir: '',
+        pendidikan: 'SD',
+        pekerjaan: type === 'Istri' ? 'Ibu Rumah Tangga' : 'Belum/Tidak Bekerja',
+        statusPerkawinan: type === 'Istri' ? 'Kawin' : 'Belum Kawin',
+        noWhatsapp: ''
+      });
+    }
     setIsMemberFormOpen(true);
   };
 
@@ -106,8 +112,21 @@ const ResidentList: React.FC = () => {
 
   const saveMember = () => {
     if (newMember.nama && newMember.nik) {
-      setAdditionalMembers([...additionalMembers, newMember as FamilyMember]);
+      if (editingMemberIndex !== null) {
+        const updated = [...additionalMembers];
+        updated[editingMemberIndex] = newMember as FamilyMember;
+        setAdditionalMembers(updated);
+      } else {
+        setAdditionalMembers([...additionalMembers, newMember as FamilyMember]);
+      }
       setIsMemberFormOpen(false);
+      setEditingMemberIndex(null);
+    }
+  };
+
+  const removeMember = (index: number) => {
+    if (window.confirm('Hapus anggota keluarga ini?')) {
+      setAdditionalMembers(additionalMembers.filter((_, i) => i !== index));
     }
   };
 
@@ -558,7 +577,27 @@ const ResidentList: React.FC = () => {
                           <p className="text-sm font-bold text-slate-900">{m.nama}</p>
                           <p className="text-xs text-slate-500">{m.peran} • {m.nik}</p>
                         </div>
-                        <span className="text-xs font-medium text-slate-400">{m.jenisKelamin}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase mr-2">{m.jenisKelamin}</span>
+                          <button 
+                            type="button" 
+                            onClick={() => openMemberForm(m.peran as 'Istri' | 'Anak', idx)}
+                            className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                          <button 
+                            type="button" 
+                            onClick={() => removeMember(idx)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -647,8 +686,13 @@ const ResidentList: React.FC = () => {
       {isMemberFormOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-            <div className="p-6 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-900">Tambah Data {memberFormType}</h3>
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-900">{editingMemberIndex !== null ? 'Edit' : 'Tambah'} Data {memberFormType}</h3>
+              <button onClick={() => { setIsMemberFormOpen(false); setEditingMemberIndex(null); }} className="text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="space-y-2">
@@ -728,8 +772,10 @@ const ResidentList: React.FC = () => {
               </div>
             </div>
             <div className="p-6 border-t border-slate-100 flex justify-end gap-3">
-              <button onClick={() => setIsMemberFormOpen(false)} className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl">Batal</button>
-              <button onClick={saveMember} className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800">Simpan</button>
+              <button onClick={() => { setIsMemberFormOpen(false); setEditingMemberIndex(null); }} className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl">Batal</button>
+              <button onClick={saveMember} className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800">
+                {editingMemberIndex !== null ? 'Simpan Perubahan' : 'Simpan Anggota'}
+              </button>
             </div>
           </div>
         </div>

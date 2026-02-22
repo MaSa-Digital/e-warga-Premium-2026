@@ -114,6 +114,18 @@ const DuesManagement: React.FC = () => {
     }
   };
 
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, '');
+    setNewDue({ ...newDue, amount: parseInt(value) || 0 });
+  };
+
+  const displayAmount = newDue.amount ? newDue.amount.toLocaleString('id-ID') : '';
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -243,13 +255,42 @@ const DuesManagement: React.FC = () => {
                       ))}
                    </div>
                 </div>
+                {newDue.type === 'Bulanan' && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Bulan</label>
+                      <select 
+                        className="w-full text-sm p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 outline-none"
+                        value={newDue.month}
+                        onChange={e => setNewDue({...newDue, month: parseInt(e.target.value)})}
+                      >
+                        {months.map((m, i) => (
+                          <option key={m} value={i + 1}>{m}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Tahun</label>
+                      <select 
+                        className="w-full text-sm p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 outline-none"
+                        value={newDue.year}
+                        onChange={e => setNewDue({...newDue, year: parseInt(e.target.value)})}
+                      >
+                        {[2023, 2024, 2025, 2026].map(y => (
+                          <option key={y} value={y}>{y}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Jumlah (Rp)</label>
                   <input 
-                    type="number"
+                    type="text"
                     className="w-full text-sm p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    value={newDue.amount}
-                    onChange={e => setNewDue({...newDue, amount: parseInt(e.target.value)})}
+                    value={displayAmount}
+                    onChange={handleAmountChange}
+                    placeholder="Contoh: 50.000"
                   />
                 </div>
                 <div className="flex gap-2">
