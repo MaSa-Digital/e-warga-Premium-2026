@@ -134,6 +134,11 @@ export const sheetService = {
       try {
         const { id, ...data } = item;
         
+        // Strip 'gang' from residents if it's causing issues
+        if (collectionKey === 'residents' && data.gang !== undefined) {
+          delete data.gang;
+        }
+
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {
           data.members = JSON.stringify(data.members);
@@ -158,6 +163,11 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
+
+        // Strip 'gang' from residents if it's causing issues
+        if (collectionKey === 'residents' && data.gang !== undefined) {
+          delete data.gang;
+        }
 
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {

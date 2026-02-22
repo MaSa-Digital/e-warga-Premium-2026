@@ -189,8 +189,7 @@ const ResidentList: React.FC = () => {
       ...residentData as Resident,
       kepalaKeluarga: headData.nama || '',
       noWhatsapp: headData.noWhatsapp || '',
-      members: allMembers,
-      gang: '' // Default empty if not used
+      members: allMembers
     };
 
     try {
