@@ -754,6 +754,7 @@ const ResidentList: React.FC = () => {
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Pendidikan</label>
                     <select name="pendidikan" value={headData.pendidikan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Belum Sekolah">Belum Sekolah</option>
                       <option value="SD">SD</option>
                       <option value="SLTP">SLTP</option>
                       <option value="SLTA">SLTA</option>
@@ -984,6 +985,7 @@ const ResidentList: React.FC = () => {
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">Pendidikan</label>
                 <select name="pendidikan" value={newMember.pendidikan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                  <option value="Belum Sekolah">Belum Sekolah</option>
                   <option value="SD">SD</option>
                   <option value="SLTP">SLTP</option>
                   <option value="SLTA">SLTA</option>
