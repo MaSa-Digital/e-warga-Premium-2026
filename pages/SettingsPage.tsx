@@ -1,53 +1,225 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useProfile } from '../context/ProfileContext';
 
 const SettingsPage: React.FC = () => {
+  const { profile, updateProfile } = useProfile();
+  const [formData, setFormData] = useState({
+    name: profile.name,
+    email: profile.email,
+    phone: profile.phone,
+    systemName: profile.systemName || 'Premium System',
+    perumahan: profile.perumahan || 'Perum. Puri Nirwana Residence',
+    rt: profile.rt || '011',
+    rw: profile.rw || '008'
+  });
+  const [passwords, setPasswords] = useState({
+    oldPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+
+  const handlePasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Simulation: Check if old password is correct (let's assume 'admin123' is the current one for demo)
+    if (passwords.oldPassword !== 'admin123') {
+      setMessage({ type: 'error', text: 'Kata sandi lama tidak sesuai.' });
+      return;
+    }
+
+    if (passwords.newPassword !== passwords.confirmPassword) {
+      setMessage({ type: 'error', text: 'Konfirmasi kata sandi baru tidak cocok.' });
+      return;
+    }
+
+    if (passwords.newPassword.length < 6) {
+      setMessage({ type: 'error', text: 'Kata sandi baru minimal 6 karakter.' });
+      return;
+    }
+
+    // Success simulation
+    setMessage({ type: 'success', text: 'Kata sandi berhasil diperbarui!' });
+    setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' });
+    
+    setTimeout(() => setMessage(null), 3000);
+  };
+
+  const handleProfileSave = () => {
+    updateProfile(formData);
+    setMessage({ type: 'success', text: 'Profil berhasil diperbarui!' });
+    setTimeout(() => setMessage(null), 3000);
+  };
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Pengaturan</h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm">Kelola preferensi aplikasi dan akun pengguna.</p>
+        <h1 className="text-2xl font-bold text-slate-900">Pengaturan</h1>
+        <p className="text-slate-500 text-sm">Kelola preferensi aplikasi dan akun pengguna.</p>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100 dark:border-slate-700">
-          <h3 className="font-bold text-slate-900 dark:text-white">Profil Pengguna</h3>
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="p-6 border-b border-slate-100">
+          <h3 className="font-bold text-slate-900">Profil Pengguna</h3>
         </div>
         <div className="p-6 space-y-4">
+          {message && message.text.includes('Profil') && (
+            <div className={`p-3 rounded-xl text-xs font-medium ${message.type === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+              {message.text}
+            </div>
+          )}
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-              <img src="https://picsum.photos/seed/admin/200/200" alt="Admin" className="w-full h-full object-cover" />
+            <div className="w-16 h-16 bg-slate-200 rounded-full overflow-hidden">
+              <img src={profile.photo} alt="Admin" className="w-full h-full object-cover" />
             </div>
             <div>
-              <h4 className="font-bold text-slate-900 dark:text-white">Admin RT011</h4>
-              <p className="text-sm text-slate-500 dark:text-slate-400">rtsebelaspnr@gmail.com</p>
+              <h4 className="font-bold text-slate-900">{profile.name}</h4>
+              <p className="text-sm text-slate-500">{profile.email}</p>
               <button className="text-sm text-amber-600 font-medium hover:underline mt-1">Ubah Foto</button>
             </div>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Nama Lengkap</label>
-              <input type="text" defaultValue="Admin RT011" className="w-full px-4 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-sm outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
+              <label className="text-xs font-bold text-slate-500 uppercase">Nama Lengkap</label>
+              <input 
+                type="text" 
+                value={formData.name} 
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+              />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Email</label>
-              <input type="email" defaultValue="rtsebelaspnr@gmail.com" className="w-full px-4 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-sm outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
+              <label className="text-xs font-bold text-slate-500 uppercase">Email</label>
+              <input 
+                type="email" 
+                value={formData.email} 
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+              />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">No. Telepon</label>
-              <input type="tel" defaultValue="6287883707484" className="w-full px-4 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-sm outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
+              <label className="text-xs font-bold text-slate-500 uppercase">No. Telepon</label>
+              <input 
+                type="tel" 
+                value={formData.phone} 
+                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+              />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Peran</label>
-              <input type="text" defaultValue="Administrator" disabled className="w-full px-4 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400" />
+              <label className="text-xs font-bold text-slate-500 uppercase">Peran</label>
+              <input type="text" value={profile.role} disabled className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50 text-slate-500" />
+            </div>
+          </div>
+
+          <div className="border-t border-slate-100 pt-6">
+            <h4 className="font-bold text-slate-900 mb-4">Pengaturan Sistem</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">Nama Sistem (Sidebar)</label>
+                <input 
+                  type="text" 
+                  value={formData.systemName} 
+                  onChange={(e) => setFormData({...formData, systemName: e.target.value})}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">Nama Perumahan</label>
+                <input 
+                  type="text" 
+                  value={formData.perumahan} 
+                  onChange={(e) => setFormData({...formData, perumahan: e.target.value})}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">RT</label>
+                <input 
+                  type="text" 
+                  value={formData.rt} 
+                  onChange={(e) => setFormData({...formData, rt: e.target.value})}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">RW</label>
+                <input 
+                  type="text" 
+                  value={formData.rw} 
+                  onChange={(e) => setFormData({...formData, rw: e.target.value})}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+                />
+              </div>
             </div>
           </div>
           
           <div className="pt-4 flex justify-end">
-            <button className="px-6 py-2 bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-900 rounded-xl font-bold text-sm hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors">
+            <button 
+              onClick={handleProfileSave}
+              className="px-6 py-2 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-colors"
+            >
               Simpan Perubahan
             </button>
           </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="p-6 border-b border-slate-100">
+          <h3 className="font-bold text-slate-900">Keamanan & Kata Sandi</h3>
+        </div>
+        <div className="p-6">
+          <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
+            {message && (
+              <div className={`p-3 rounded-xl text-xs font-medium ${message.type === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                {message.text}
+              </div>
+            )}
+            
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-500 uppercase">Kata Sandi Lama</label>
+              <input 
+                type="password" 
+                required
+                value={passwords.oldPassword}
+                onChange={(e) => setPasswords({...passwords, oldPassword: e.target.value})}
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500" 
+                placeholder="Masukkan kata sandi saat ini"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-500 uppercase">Kata Sandi Baru</label>
+              <input 
+                type="password" 
+                required
+                value={passwords.newPassword}
+                onChange={(e) => setPasswords({...passwords, newPassword: e.target.value})}
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500" 
+                placeholder="Minimal 6 karakter"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-500 uppercase">Konfirmasi Kata Sandi Baru</label>
+              <input 
+                type="password" 
+                required
+                value={passwords.confirmPassword}
+                onChange={(e) => setPasswords({...passwords, confirmPassword: e.target.value})}
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500" 
+                placeholder="Ulangi kata sandi baru"
+              />
+            </div>
+            
+            <div className="pt-2">
+              <button type="submit" className="px-6 py-2 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-colors">
+                Perbarui Kata Sandi
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>

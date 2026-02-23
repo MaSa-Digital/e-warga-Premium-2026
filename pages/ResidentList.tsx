@@ -1,9 +1,13 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Resident, FamilyMember } from '../types';
+import * as XLSX from 'xlsx';
+import { Download, Upload } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
 
 const ResidentList: React.FC = () => {
+  const { profile } = useProfile();
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -11,6 +15,7 @@ const ResidentList: React.FC = () => {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedResident, setSelectedResident] = useState<Resident | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Form States
   const [residentData, setResidentData] = useState<Partial<Resident>>({
@@ -26,7 +31,8 @@ const ResidentList: React.FC = () => {
     kecamatan: 'Karang Bahagia',
     kota: 'Bekasi',
     provinsi: 'Jawa Barat',
-    statusDues: 'Lunas'
+    statusDues: 'Lunas',
+    status: 'Aktif'
   });
 
   const [headData, setHeadData] = useState<Partial<FamilyMember>>({
@@ -42,6 +48,10 @@ const ResidentList: React.FC = () => {
     statusPerkawinan: 'Kawin',
     noWhatsapp: ''
   });
+
+  const [customPekerjaanHead, setCustomPekerjaanHead] = useState('');
+  const [customPekerjaanMember, setCustomPekerjaanMember] = useState('');
+  const [showPindah, setShowPindah] = useState(false);
 
   useEffect(() => {
     fetchResidents();
@@ -67,10 +77,19 @@ const ResidentList: React.FC = () => {
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
   const [editingMemberIndex, setEditingMemberIndex] = useState<number | null>(null);
 
-  const filteredResidents = residents.filter(r => 
-    (r.kepalaKeluarga || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (r.blok || '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredResidents = residents.filter(r => {
+    const searchLower = searchTerm.toLowerCase();
+    const matchesSearch = 
+      (r.kepalaKeluarga || '').toLowerCase().includes(searchLower) ||
+      (r.blok || '').toLowerCase().includes(searchLower) ||
+      (r.noKK || '').toLowerCase().includes(searchLower) ||
+      r.members.some(m => 
+        (m.nama || '').toLowerCase().includes(searchLower) ||
+        (m.nik || '').toLowerCase().includes(searchLower)
+      );
+    const matchesStatus = showPindah ? r.status === 'Pindah' : r.status === 'Aktif';
+    return matchesSearch && matchesStatus;
+  });
 
   const handleResidentChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -85,8 +104,17 @@ const ResidentList: React.FC = () => {
   const openMemberForm = (type: 'Istri' | 'Anak', index: number | null = null) => {
     setMemberFormType(type);
     setEditingMemberIndex(index);
+    setCustomPekerjaanMember('');
     if (index !== null) {
-      setNewMember(additionalMembers[index]);
+      const member = additionalMembers[index];
+      const predefined = ['Belum/Tidak Bekerja', 'Pelajar/Mahasiswa', 'Karyawan Swasta', 'Ibu Rumah Tangga', 'Pedagang'];
+      
+      if (member.pekerjaan && !predefined.includes(member.pekerjaan)) {
+        setNewMember({ ...member, pekerjaan: 'Lainnya' });
+        setCustomPekerjaanMember(member.pekerjaan);
+      } else {
+        setNewMember(member);
+      }
     } else {
       setNewMember({
         nik: '',
@@ -112,15 +140,21 @@ const ResidentList: React.FC = () => {
 
   const saveMember = () => {
     if (newMember.nama && newMember.nik) {
+      const memberToSave = { ...newMember };
+      if (memberToSave.pekerjaan === 'Lainnya' && customPekerjaanMember) {
+        memberToSave.pekerjaan = customPekerjaanMember;
+      }
+
       if (editingMemberIndex !== null) {
         const updated = [...additionalMembers];
-        updated[editingMemberIndex] = newMember as FamilyMember;
+        updated[editingMemberIndex] = memberToSave as FamilyMember;
         setAdditionalMembers(updated);
       } else {
-        setAdditionalMembers([...additionalMembers, newMember as FamilyMember]);
+        setAdditionalMembers([...additionalMembers, memberToSave as FamilyMember]);
       }
       setIsMemberFormOpen(false);
       setEditingMemberIndex(null);
+      setCustomPekerjaanMember('');
     }
   };
 
@@ -162,6 +196,7 @@ const ResidentList: React.FC = () => {
       noWhatsapp: ''
     });
     setAdditionalMembers([]);
+    setCustomPekerjaanHead('');
     setIsModalOpen(true);
   };
 
@@ -181,11 +216,21 @@ const ResidentList: React.FC = () => {
       kota: resident.kota,
       provinsi: resident.provinsi,
       statusDues: resident.statusDues,
-      gang: resident.gang || 'Gang 1'
+      gang: resident.gang || 'Gang 1',
+      status: resident.status || 'Aktif'
     });
     
     const head = resident.members.find(m => m.peran === 'Kepala Keluarga') || resident.members[0];
-    setHeadData(head);
+    
+    const predefined = ['Karyawan Swasta', 'PNS', 'Wiraswasta', 'Buruh', 'Pedagang'];
+    if (head.pekerjaan && !predefined.includes(head.pekerjaan)) {
+      setHeadData({ ...head, pekerjaan: 'Lainnya' });
+      setCustomPekerjaanHead(head.pekerjaan);
+    } else {
+      setHeadData(head);
+      setCustomPekerjaanHead('');
+    }
+
     setAdditionalMembers(resident.members.filter(m => m.peran !== 'Kepala Keluarga'));
     setIsModalOpen(true);
   };
@@ -204,7 +249,30 @@ const ResidentList: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const fullHeadData = headData as FamilyMember;
+    // Validation: Duplicate KK
+    const duplicateKK = residents.find(r => r.noKK === residentData.noKK && r.id !== editingId);
+    if (duplicateKK) {
+      alert('Nomor Kartu Keluarga sudah terdaftar!');
+      return;
+    }
+
+    // Validation: Duplicate Block & House Number
+    const duplicateAddress = residents.find(r => 
+      r.blok?.toLowerCase() === residentData.blok?.toLowerCase() && 
+      r.noRumah === residentData.noRumah && 
+      r.id !== editingId
+    );
+    if (duplicateAddress) {
+      alert(`Blok ${residentData.blok} No ${residentData.noRumah} sudah terdaftar atas nama ${duplicateAddress.kepalaKeluarga}!`);
+      return;
+    }
+
+    const finalHeadData = { ...headData };
+    if (finalHeadData.pekerjaan === 'Lainnya' && customPekerjaanHead) {
+      finalHeadData.pekerjaan = customPekerjaanHead;
+    }
+
+    const fullHeadData = finalHeadData as FamilyMember;
     const allMembers = [fullHeadData, ...additionalMembers];
 
     const residentToSave: Resident = {
@@ -212,7 +280,8 @@ const ResidentList: React.FC = () => {
       ...residentData as Resident,
       kepalaKeluarga: headData.nama || '',
       noWhatsapp: headData.noWhatsapp || '',
-      members: allMembers
+      members: allMembers,
+      status: residentData.status || 'Aktif'
     };
 
     try {
@@ -227,6 +296,126 @@ const ResidentList: React.FC = () => {
     } catch (error) {
       console.error('Error saving resident:', error);
     }
+  };
+
+  const handleExport = () => {
+    const dataToExport: any[] = [];
+    
+    residents.forEach(r => {
+      r.members.forEach(m => {
+        dataToExport.push({
+          'No KK': r.noKK,
+          'Kepala Keluarga': r.kepalaKeluarga,
+          'Alamat': r.alamat,
+          'Blok': r.blok,
+          'No Rumah': r.noRumah,
+          'Gang': r.gang,
+          'RT': r.rt,
+          'RW': r.rw,
+          'Kelurahan': r.kelurahan,
+          'Kecamatan': r.kecamatan,
+          'Kota': r.kota,
+          'Provinsi': r.provinsi,
+          'Status Rumah': r.statusRumah,
+          'Status Iuran': r.statusDues,
+          'Status Warga': r.status,
+          'NIK': m.nik,
+          'Nama': m.nama,
+          'Peran': m.peran,
+          'Jenis Kelamin': m.jenisKelamin,
+          'Agama': m.agama,
+          'Tempat Lahir': m.tempatLahir,
+          'Tanggal Lahir': m.tanggalLahir,
+          'Pendidikan': m.pendidikan,
+          'Pekerjaan': m.pekerjaan,
+          'Status Perkawinan': m.statusPerkawinan,
+          'WhatsApp': m.noWhatsapp
+        });
+      });
+    });
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Data Warga");
+    XLSX.writeFile(wb, `Data_Warga_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        // Group by No KK
+        const groupedData: { [key: string]: any } = {};
+        data.forEach(row => {
+          const noKK = row['No KK'];
+          if (!groupedData[noKK]) {
+            groupedData[noKK] = {
+              noKK: String(noKK),
+              statusKK: 'Sukaraya',
+              statusRumah: row['Status Rumah'] || 'Milik Sendiri',
+              alamat: row['Alamat'] || 'Perum. Puri Nirwana Residences',
+              blok: String(row['Blok'] || ''),
+              noRumah: String(row['No Rumah'] || ''),
+              rt: String(row['RT'] || '011'),
+              rw: String(row['RW'] || '008'),
+              kelurahan: row['Kelurahan'] || 'Sukaraya',
+              kecamatan: row['Kecamatan'] || 'Karang Bahagia',
+              kota: row['Kota'] || 'Bekasi',
+              provinsi: row['Provinsi'] || 'Jawa Barat',
+              gang: row['Gang'] || 'Gang 1',
+              statusDues: row['Status Iuran'] || 'Lunas',
+              status: row['Status Warga'] || 'Aktif',
+              members: []
+            };
+          }
+
+          groupedData[noKK].members.push({
+            nik: String(row['NIK'] || ''),
+            nama: row['Nama'] || '',
+            peran: row['Peran'] || 'Anggota',
+            jenisKelamin: row['Jenis Kelamin'] || 'Laki-Laki',
+            agama: row['Agama'] || 'Islam',
+            tempatLahir: row['Tempat Lahir'] || '',
+            tanggalLahir: row['Tanggal Lahir'] || '',
+            pendidikan: row['Pendidikan'] || 'SLTA',
+            pekerjaan: row['Pekerjaan'] || 'Lainnya',
+            statusPerkawinan: row['Status Perkawinan'] || 'Kawin',
+            noWhatsapp: String(row['WhatsApp'] || '')
+          });
+        });
+
+        const residentsToSave: Resident[] = Object.values(groupedData).map(group => {
+          const head = group.members.find((m: any) => m.peran === 'Kepala Keluarga') || group.members[0];
+          return {
+            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            ...group,
+            kepalaKeluarga: head.nama,
+            noWhatsapp: head.noWhatsapp
+          };
+        });
+
+        for (const res of residentsToSave) {
+          await sheetService.addResident(res);
+        }
+
+        await fetchResidents();
+        alert('Data warga berhasil diimpor!');
+      } catch (error) {
+        console.error('Error importing data:', error);
+        alert('Gagal mengimpor data. Pastikan format file benar.');
+      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsBinaryString(file);
   };
 
   const calculateAge = (birthDate: string) => {
@@ -256,19 +445,46 @@ const ResidentList: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Data Warga</h1>
           <p className="text-slate-500 text-sm">Kelola data keluarga, alamat, dan kontak warga.</p>
         </div>
-        <button 
-          onClick={openAddModal}
-          className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          Tambah Keluarga
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleImport} 
+            accept=".xlsx, .xls" 
+            className="hidden" 
+          />
+          {profile.role === 'admin' && (
+            <>
+              <button 
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all shadow-sm"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Import
+              </button>
+              <button 
+                onClick={handleExport}
+                className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all shadow-sm"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </button>
+            </>
+          )}
+          <button 
+            onClick={openAddModal}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Tambah Keluarga
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center">
+        <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <input 
               type="text" 
@@ -281,6 +497,15 @@ const ResidentList: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-500 uppercase">Filter:</span>
+            <button 
+              onClick={() => setShowPindah(!showPindah)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${showPindah ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}
+            >
+              {showPindah ? 'Warga Pindah' : 'Warga Aktif'}
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -291,7 +516,7 @@ const ResidentList: React.FC = () => {
                 <th className="px-6 py-4">Alamat & Blok</th>
                 <th className="px-6 py-4">WhatsApp</th>
                 <th className="px-6 py-4">Anggota</th>
-                <th className="px-6 py-4">Status Iuran</th>
+                <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Aksi</th>
               </tr>
             </thead>
@@ -320,8 +545,8 @@ const ResidentList: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${r.statusDues === 'Lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                      {r.statusDues}
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${r.status === 'Pindah' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                      {r.status || 'Aktif'}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -339,23 +564,28 @@ const ResidentList: React.FC = () => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       </button>
-                      <button 
-                        onClick={() => openEditModal(r)}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                        title="Edit"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(r.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
+                      {profile.role === 'admin' && (
+                        <>
+                          <button 
+                            onClick={() => openEditModal(r)}
+                            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                            title="Edit"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(r.id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            title="Hapus"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -404,8 +634,8 @@ const ResidentList: React.FC = () => {
                   <p className="text-sm text-slate-900 font-medium">{selectedResident.statusRumah}</p>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Iuran</label>
-                  <p className={`text-sm font-bold ${selectedResident.statusDues === 'Lunas' ? 'text-emerald-600' : 'text-rose-600'}`}>{selectedResident.statusDues}</p>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Warga</label>
+                  <p className={`text-sm font-bold ${selectedResident.status === 'Pindah' ? 'text-rose-600' : 'text-emerald-600'}`}>{selectedResident.status || 'Aktif'}</p>
                 </div>
               </section>
 
@@ -488,6 +718,13 @@ const ResidentList: React.FC = () => {
                       <option value="Menumpang">Menumpang</option>
                     </select>
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status Warga</label>
+                    <select name="status" value={residentData.status} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Aktif">Aktif</option>
+                      <option value="Pindah">Pindah</option>
+                    </select>
+                  </div>
                 </div>
               </section>
 
@@ -548,8 +785,18 @@ const ResidentList: React.FC = () => {
                       <option value="PNS">PNS</option>
                       <option value="Wiraswasta">Wiraswasta</option>
                       <option value="Buruh">Buruh</option>
+                      <option value="Pedagang">Pedagang</option>
                       <option value="Lainnya">Lainnya</option>
                     </select>
+                    {headData.pekerjaan === 'Lainnya' && (
+                      <input 
+                        type="text" 
+                        placeholder="Sebutkan pekerjaan..." 
+                        value={customPekerjaanHead}
+                        onChange={(e) => setCustomPekerjaanHead(e.target.value)}
+                        className="w-full px-4 py-2 mt-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                      />
+                    )}
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Status Perkawinan</label>
@@ -764,12 +1011,24 @@ const ResidentList: React.FC = () => {
                 {memberFormType === 'Istri' ? (
                   <input type="text" name="pekerjaan" value={newMember.pekerjaan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
                 ) : (
-                  <select name="pekerjaan" value={newMember.pekerjaan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
-                    <option value="Belum/Tidak Bekerja">Belum/Tidak Bekerja</option>
-                    <option value="Pelajar/Mahasiswa">Pelajar/Mahasiswa</option>
-                    <option value="Karyawan Swasta">Karyawan Swasta</option>
-                    <option value="Lainnya">Lainnya</option>
-                  </select>
+                  <>
+                    <select name="pekerjaan" value={newMember.pekerjaan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                      <option value="Belum/Tidak Bekerja">Belum/Tidak Bekerja</option>
+                      <option value="Pelajar/Mahasiswa">Pelajar/Mahasiswa</option>
+                      <option value="Karyawan Swasta">Karyawan Swasta</option>
+                      <option value="Pedagang">Pedagang</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                    {newMember.pekerjaan === 'Lainnya' && (
+                      <input 
+                        type="text" 
+                        placeholder="Sebutkan pekerjaan..." 
+                        value={customPekerjaanMember}
+                        onChange={(e) => setCustomPekerjaanMember(e.target.value)}
+                        className="w-full px-4 py-2 mt-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                      />
+                    )}
+                  </>
                 )}
               </div>
               {memberFormType === 'Istri' && (

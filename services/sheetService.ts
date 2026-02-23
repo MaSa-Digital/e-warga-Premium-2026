@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -23,6 +23,7 @@ const COLLECTIONS = {
   bankSampah: import.meta.env.VITE_APPWRITE_BANK_SAMPAH_COLLECTION_ID,
   garbageSchedules: import.meta.env.VITE_APPWRITE_GARBAGE_SCHEDULES_COLLECTION_ID,
   letters: import.meta.env.VITE_APPWRITE_LETTERS_COLLECTION_ID,
+  suggestions: import.meta.env.VITE_APPWRITE_SUGGESTIONS_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -82,7 +83,8 @@ const defaultData = {
   kasGang: [],
   bankSampah: [],
   garbageSchedules: [],
-  letters: []
+  letters: [],
+  suggestions: []
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -241,6 +243,11 @@ export const sheetService = {
   addLetter: async (letter: Letter) => sheetService.addToCollection('letters', letter),
   updateLetter: async (letter: Letter) => sheetService.updateInCollection('letters', letter),
   deleteLetter: async (id: string) => sheetService.deleteFromCollection('letters', id),
+  
+  getSuggestions: async (): Promise<Suggestion[]> => sheetService.fetchCollection<Suggestion>('suggestions'),
+  addSuggestion: async (suggestion: Suggestion) => sheetService.addToCollection('suggestions', suggestion),
+  updateSuggestion: async (suggestion: Suggestion) => sheetService.updateInCollection('suggestions', suggestion),
+  deleteSuggestion: async (id: string) => sheetService.deleteFromCollection('suggestions', id),
 
   // ... other methods can be implemented similarly
   getTrashSchedule: async (): Promise<TrashSchedule[]> => {

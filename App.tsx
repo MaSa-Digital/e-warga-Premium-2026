@@ -14,27 +14,32 @@ import KasRTPage from './pages/KasRTPage';
 import KasGangPage from './pages/KasGangPage';
 import BankSampahPage from './pages/BankSampahPage';
 import ReportPage from './pages/ReportPage';
+import SuggestionBoxPage from './pages/SuggestionBoxPage';
+import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
   return (
-    <HashRouter>
-      <Layout>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/warga" element={<ResidentList />} />
-          <Route path="/iuran" element={<DuesManagement />} />
-          <Route path="/kas-rt" element={<KasRTPage />} />
-          <Route path="/kas-gang" element={<KasGangPage />} />
-          <Route path="/bank-sampah" element={<BankSampahPage />} />
-          <Route path="/sampah" element={<JadwalSampahPage />} />
-          <Route path="/pengumuman" element={<AnnouncementsPage />} />
-          <Route path="/kegiatan" element={<ActivitiesPage />} />
-          <Route path="/surat" element={<LetterManagementPage />} />
-          <Route path="/laporan" element={<ReportPage />} />
-          <Route path="/pengaturan" element={<SettingsPage />} />
-        </Routes>
-      </Layout>
-    </HashRouter>
+    <ProfileProvider>
+      <HashRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/warga" element={<ResidentList />} />
+            <Route path="/iuran" element={<DuesManagement />} />
+            <Route path="/kas-rt" element={<KasRTPage />} />
+            <Route path="/kas-gang" element={<KasGangPage />} />
+            <Route path="/bank-sampah" element={<BankSampahPage />} />
+            <Route path="/sampah" element={<JadwalSampahPage />} />
+            <Route path="/pengumuman" element={<AnnouncementsPage />} />
+            <Route path="/kegiatan" element={<ActivitiesPage />} />
+            <Route path="/surat" element={<LetterManagementPage />} />
+            <Route path="/laporan" element={<ReportPage />} />
+            <Route path="/saran" element={<SuggestionBoxPage />} />
+            <Route path="/pengaturan" element={<SettingsPage />} />
+          </Routes>
+        </Layout>
+      </HashRouter>
+    </ProfileProvider>
   );
 };
 

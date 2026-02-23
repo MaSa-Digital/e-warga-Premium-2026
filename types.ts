@@ -36,6 +36,7 @@ export interface Resident {
   members: FamilyMember[];
   noWhatsapp: string;
   statusDues: 'Lunas' | 'Menunggak';
+  status: 'Aktif' | 'Pindah';
 }
 
 export interface DueRecord {
@@ -120,4 +121,13 @@ export interface Letter {
   status: 'Pending' | 'Disetujui' | 'Ditolak';
   notes: string;
   referenceNumber: string;
+}
+
+export interface Suggestion {
+  id: string;
+  name: string;
+  date: string;
+  subject: string;
+  content: string;
+  status: 'Pending' | 'Read' | 'Responded';
 }
