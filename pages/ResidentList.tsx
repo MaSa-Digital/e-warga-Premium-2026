@@ -31,7 +31,6 @@ const ResidentList: React.FC = () => {
     kecamatan: 'Karang Bahagia',
     kota: 'Bekasi',
     provinsi: 'Jawa Barat',
-    statusDues: 'Lunas',
     status: 'Aktif'
   });
 
@@ -215,7 +214,6 @@ const ResidentList: React.FC = () => {
       kecamatan: resident.kecamatan,
       kota: resident.kota,
       provinsi: resident.provinsi,
-      statusDues: resident.statusDues,
       gang: resident.gang || 'Gang 1',
       status: resident.status || 'Aktif'
     });
@@ -253,17 +251,6 @@ const ResidentList: React.FC = () => {
     const duplicateKK = residents.find(r => r.noKK === residentData.noKK && r.id !== editingId);
     if (duplicateKK) {
       alert('Nomor Kartu Keluarga sudah terdaftar!');
-      return;
-    }
-
-    // Validation: Duplicate Block & House Number
-    const duplicateAddress = residents.find(r => 
-      r.blok?.toLowerCase() === residentData.blok?.toLowerCase() && 
-      r.noRumah === residentData.noRumah && 
-      r.id !== editingId
-    );
-    if (duplicateAddress) {
-      alert(`Blok ${residentData.blok} No ${residentData.noRumah} sudah terdaftar atas nama ${duplicateAddress.kepalaKeluarga}!`);
       return;
     }
 
@@ -317,7 +304,6 @@ const ResidentList: React.FC = () => {
           'Kota': r.kota,
           'Provinsi': r.provinsi,
           'Status Rumah': r.statusRumah,
-          'Status Iuran': r.statusDues,
           'Status Warga': r.status,
           'NIK': m.nik,
           'Nama': m.nama,
@@ -372,7 +358,6 @@ const ResidentList: React.FC = () => {
               kota: row['Kota'] || 'Bekasi',
               provinsi: row['Provinsi'] || 'Jawa Barat',
               gang: row['Gang'] || 'Gang 1',
-              statusDues: row['Status Iuran'] || 'Lunas',
               status: row['Status Warga'] || 'Aktif',
               members: []
             };
@@ -805,6 +790,8 @@ const ResidentList: React.FC = () => {
                       <option value="Belum Kawin">Belum Kawin</option>
                       <option value="Cerai Hidup">Cerai Hidup</option>
                       <option value="Cerai Mati">Cerai Mati</option>
+                      <option value="Janda">Janda</option>
+                      <option value="Duda">Duda</option>
                     </select>
                   </div>
                   <div className="space-y-2">
@@ -1031,10 +1018,22 @@ const ResidentList: React.FC = () => {
                   </>
                 )}
               </div>
-              {memberFormType === 'Istri' && (
+              {memberFormType === 'Istri' ? (
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500">Status Perkawinan</label>
                   <input type="text" value="Kawin" readOnly className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" />
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500">Status Perkawinan</label>
+                  <select name="statusPerkawinan" value={newMember.statusPerkawinan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                    <option value="Belum Kawin">Belum Kawin</option>
+                    <option value="Kawin">Kawin</option>
+                    <option value="Cerai Hidup">Cerai Hidup</option>
+                    <option value="Cerai Mati">Cerai Mati</option>
+                    <option value="Janda">Janda</option>
+                    <option value="Duda">Duda</option>
+                  </select>
                 </div>
               )}
               <div className="space-y-2">

@@ -35,7 +35,6 @@ export interface Resident {
   kepalaKeluarga: string;
   members: FamilyMember[];
   noWhatsapp: string;
-  statusDues: 'Lunas' | 'Menunggak';
   status: 'Aktif' | 'Pindah';
 }
 

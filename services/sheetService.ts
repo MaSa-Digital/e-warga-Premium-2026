@@ -61,8 +61,7 @@ const defaultData = {
           noWhatsapp: '08123456789'
         }
       ],
-      noWhatsapp: '08123456789',
-      statusDues: 'Lunas'
+      noWhatsapp: '08123456789'
     }
   ],
   dues: [],
