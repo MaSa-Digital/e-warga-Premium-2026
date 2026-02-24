@@ -13,6 +13,7 @@ const AnnouncementsPage: React.FC = () => {
 
   // Manual Add State
   const [isManualMode, setIsManualMode] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [newAnnouncement, setNewAnnouncement] = useState<Partial<Announcement>>({
     title: '',
     content: '',
@@ -61,18 +62,40 @@ const AnnouncementsPage: React.FC = () => {
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const ann: Announcement = {
-      id: Date.now().toString(),
+      id: editingId || Date.now().toString(),
       title: newAnnouncement.title || '',
       content: newAnnouncement.content || '',
-      date: new Date().toISOString().split('T')[0],
+      date: newAnnouncement.date || new Date().toISOString().split('T')[0],
       category: (newAnnouncement.category as 'Urgent' | 'Info' | 'Kegiatan') || 'Info',
       showOnDashboard: newAnnouncement.showOnDashboard || false
     };
-    await sheetService.addAnnouncement(ann);
+    
+    if (editingId) {
+      await sheetService.updateAnnouncement(ann);
+    } else {
+      await sheetService.addAnnouncement(ann);
+    }
+    
     const data = await sheetService.getAnnouncements();
     setAnnouncements(data);
     setIsManualMode(false);
+    setEditingId(null);
     setNewAnnouncement({ title: '', content: '', category: 'Info', showOnDashboard: true });
+  };
+
+  const handleEdit = (ann: Announcement) => {
+    setEditingId(ann.id);
+    setNewAnnouncement(ann);
+    setIsManualMode(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus pengumuman ini?')) {
+      await sheetService.deleteAnnouncement(id);
+      const data = await sheetService.getAnnouncements();
+      setAnnouncements(data);
+    }
   };
 
   const toggleDashboardVisibility = async (ann: Announcement) => {
@@ -100,10 +123,18 @@ const AnnouncementsPage: React.FC = () => {
         
         <div className="flex gap-4">
           <button 
-            onClick={() => setIsManualMode(!isManualMode)}
+            onClick={() => {
+              if (isManualMode) {
+                setIsManualMode(false);
+                setEditingId(null);
+                setNewAnnouncement({ title: '', content: '', category: 'Info', showOnDashboard: true });
+              } else {
+                setIsManualMode(true);
+              }
+            }}
             className="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition-all shadow-sm"
           >
-            {isManualMode ? 'Tutup Form' : 'Tulis Manual'}
+            {isManualMode ? 'Batal' : 'Tulis Manual'}
           </button>
         </div>
       </div>
@@ -111,7 +142,7 @@ const AnnouncementsPage: React.FC = () => {
       {/* Manual Form */}
       {isManualMode && (
         <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm animate-fadeIn">
-          <h3 className="font-bold text-slate-900 mb-4">Buat Pengumuman Baru</h3>
+          <h3 className="font-bold text-slate-900 mb-4">{editingId ? 'Edit Pengumuman' : 'Buat Pengumuman Baru'}</h3>
           <form onSubmit={handleManualSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Judul</label>
@@ -158,9 +189,22 @@ const AnnouncementsPage: React.FC = () => {
                 </label>
               </div>
             </div>
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-end pt-2 gap-3">
+              {editingId && (
+                <button 
+                  type="button" 
+                  onClick={() => {
+                    setIsManualMode(false);
+                    setEditingId(null);
+                    setNewAnnouncement({ title: '', content: '', category: 'Info', showOnDashboard: true });
+                  }}
+                  className="px-6 py-2 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200"
+                >
+                  Batal
+                </button>
+              )}
               <button type="submit" className="px-6 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg">
-                Publikasikan
+                {editingId ? 'Simpan Perubahan' : 'Publikasikan'}
               </button>
             </div>
           </form>
@@ -212,7 +256,25 @@ const AnnouncementsPage: React.FC = () => {
       <div className="space-y-6">
         {announcements.map((ann) => (
           <div key={ann.id} className="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm transition-all hover:shadow-md relative group">
-            <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+              <button 
+                onClick={() => handleEdit(ann)}
+                className="p-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
+                title="Edit"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </button>
+              <button 
+                onClick={() => handleDelete(ann.id)}
+                className="p-2 bg-white border border-slate-200 text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                title="Hapus"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
               <button 
                 onClick={() => toggleDashboardVisibility(ann)}
                 className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${
@@ -221,7 +283,7 @@ const AnnouncementsPage: React.FC = () => {
                     : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                {ann.showOnDashboard ? 'Tampil di Dashboard' : 'Sembunyikan dari Dashboard'}
+                {ann.showOnDashboard ? 'Tampil di Dashboard' : 'Sembunyikan'}
               </button>
             </div>
             

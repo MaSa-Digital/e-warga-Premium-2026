@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -24,6 +24,7 @@ const COLLECTIONS = {
   garbageSchedules: import.meta.env.VITE_APPWRITE_GARBAGE_SCHEDULES_COLLECTION_ID,
   letters: import.meta.env.VITE_APPWRITE_LETTERS_COLLECTION_ID,
   suggestions: import.meta.env.VITE_APPWRITE_SUGGESTIONS_COLLECTION_ID,
+  organization: import.meta.env.VITE_APPWRITE_ORGANIZATION_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -83,7 +84,13 @@ const defaultData = {
   bankSampah: [],
   garbageSchedules: [],
   letters: [],
-  suggestions: []
+  suggestions: [],
+  organization: [
+    { id: '1', position: 'Ketua RT', name: 'Budi Santoso', period: '2023-2026', order: 1 },
+    { id: '2', position: 'Sekretaris', name: 'Siti Aminah', period: '2023-2026', order: 2 },
+    { id: '3', position: 'Bendahara', name: 'Agus Setiawan', period: '2023-2026', order: 3 },
+    { id: '4', position: 'Linmas', name: 'Mulyono', period: '2023-2026', order: 4 }
+  ]
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -165,6 +172,9 @@ export const sheetService = {
           if (data.pricePerKg !== undefined) data.pricePerKg = Math.round(Number(data.pricePerKg));
           if (data.totalValue !== undefined) data.totalValue = Math.round(Number(data.totalValue));
         }
+        if (collectionKey === 'organization') {
+          if (data.order !== undefined) data.order = Math.round(Number(data.order));
+        }
 
         await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
         return;
@@ -206,6 +216,9 @@ export const sheetService = {
           if (data.weight !== undefined) data.weight = Number(data.weight);
           if (data.pricePerKg !== undefined) data.pricePerKg = Math.round(Number(data.pricePerKg));
           if (data.totalValue !== undefined) data.totalValue = Math.round(Number(data.totalValue));
+        }
+        if (collectionKey === 'organization') {
+          if (data.order !== undefined) data.order = Math.round(Number(data.order));
         }
 
         await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);
@@ -287,6 +300,11 @@ export const sheetService = {
   addSuggestion: async (suggestion: Suggestion) => sheetService.addToCollection('suggestions', suggestion),
   updateSuggestion: async (suggestion: Suggestion) => sheetService.updateInCollection('suggestions', suggestion),
   deleteSuggestion: async (id: string) => sheetService.deleteFromCollection('suggestions', id),
+
+  getOrganization: async (): Promise<OrganizationMember[]> => sheetService.fetchCollection<OrganizationMember>('organization'),
+  addOrganizationMember: async (member: OrganizationMember) => sheetService.addToCollection('organization', member),
+  updateOrganizationMember: async (member: OrganizationMember) => sheetService.updateInCollection('organization', member),
+  deleteOrganizationMember: async (id: string) => sheetService.deleteFromCollection('organization', id),
 
   // ... other methods can be implemented similarly
   getTrashSchedule: async (): Promise<TrashSchedule[]> => {

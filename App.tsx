@@ -15,6 +15,7 @@ import KasGangPage from './pages/KasGangPage';
 import BankSampahPage from './pages/BankSampahPage';
 import ReportPage from './pages/ReportPage';
 import SuggestionBoxPage from './pages/SuggestionBoxPage';
+import OrganizationPage from './pages/OrganizationPage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -35,6 +36,7 @@ const App: React.FC = () => {
             <Route path="/surat" element={<LetterManagementPage />} />
             <Route path="/laporan" element={<ReportPage />} />
             <Route path="/saran" element={<SuggestionBoxPage />} />
+            <Route path="/organisasi" element={<OrganizationPage />} />
             <Route path="/pengaturan" element={<SettingsPage />} />
           </Routes>
         </Layout>

@@ -130,3 +130,12 @@ export interface Suggestion {
   content: string;
   status: 'Pending' | 'Read' | 'Responded';
 }
+
+export interface OrganizationMember {
+  id: string;
+  position: string;
+  name: string;
+  period: string;
+  photo?: string;
+  order: number;
+}

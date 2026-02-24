@@ -28,6 +28,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin', 'warga'] },
     { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'warga'] },
     { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'warga'] },
+    { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'warga'] },
     { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin'] },
     { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ['admin'] },
   ];

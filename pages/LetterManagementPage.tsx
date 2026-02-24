@@ -25,6 +25,7 @@ const LetterManagementPage: React.FC = () => {
 
   const [newLetter, setNewLetter] = useState<Partial<Letter>>({
     residentId: '',
+    residentName: '',
     type: 'Pengantar KTP',
     date: new Date().toISOString().split('T')[0],
     notes: '',
@@ -124,7 +125,7 @@ const LetterManagementPage: React.FC = () => {
     const letterData: Letter = {
       id: editingId || Date.now().toString(),
       residentId: newLetter.residentId,
-      residentName: selectedResident.kepalaKeluarga,
+      residentName: newLetter.residentName || '',
       type: finalType,
       date: newLetter.date,
       status: 'Disetujui',
@@ -145,6 +146,7 @@ const LetterManagementPage: React.FC = () => {
       setResidentSearch('');
       setNewLetter({
         residentId: '',
+        residentName: '',
         type: 'Pengantar KTP',
         date: new Date().toISOString().split('T')[0],
         notes: '',
@@ -177,6 +179,7 @@ const LetterManagementPage: React.FC = () => {
             setResidentSearch('');
             setNewLetter({
               residentId: '',
+              residentName: '',
               type: 'Pengantar KTP',
               date: new Date().toISOString().split('T')[0],
               notes: '',
@@ -291,37 +294,38 @@ const LetterManagementPage: React.FC = () => {
                       setResidentSearch(val);
                       setShowSuggestions(true);
                       
-                      // Autofill if exact match
-                      const match = residents.find(r => r.kepalaKeluarga.toLowerCase() === val.toLowerCase());
-                      if (match) {
-                        setNewLetter(prev => ({ ...prev, residentId: match.id }));
-                      } else {
-                        setNewLetter(prev => ({ ...prev, residentId: '' }));
-                      }
+                      // Reset selection if typing
+                      setNewLetter(prev => ({ ...prev, residentId: '', residentName: '' }));
                     }}
                     onFocus={() => setShowSuggestions(true)}
                     className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                   />
                   {showSuggestions && residentSearch && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-64 overflow-y-auto">
                       {residents
-                        .filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase()))
-                        .map(r => (
+                        .flatMap(r => r.members.map(m => ({ ...m, residentId: r.id, address: `Blok ${r.blok}/${r.noRumah} • ${r.gang}` })))
+                        .filter(person => person.nama.toLowerCase().includes(residentSearch.toLowerCase()))
+                        .map((person, idx) => (
                           <button
-                            key={r.id}
+                            key={`${person.residentId}-${idx}`}
                             type="button"
                             className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
                             onClick={() => {
-                              setResidentSearch(r.kepalaKeluarga);
-                              setNewLetter(prev => ({ ...prev, residentId: r.id }));
+                              setResidentSearch(person.nama);
+                              setNewLetter(prev => ({ ...prev, residentId: person.residentId, residentName: person.nama }));
                               setShowSuggestions(false);
                             }}
                           >
-                            <div className="font-medium text-slate-900">{r.kepalaKeluarga}</div>
-                            <div className="text-[10px] text-slate-400">Blok {r.blok}/{r.noRumah} • {r.gang}</div>
+                            <div className="flex justify-between items-center">
+                              <div className="font-medium text-slate-900">{person.nama}</div>
+                              <div className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${person.peran === 'Kepala Keluarga' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
+                                {person.peran}
+                              </div>
+                            </div>
+                            <div className="text-[10px] text-slate-400">{person.address}</div>
                           </button>
                         ))}
-                      {residents.filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase())).length === 0 && (
+                      {residents.flatMap(r => r.members).filter(m => m.nama.toLowerCase().includes(residentSearch.toLowerCase())).length === 0 && (
                         <div className="px-4 py-3 text-xs text-slate-400 italic">Warga tidak ditemukan</div>
                       )}
                     </div>
