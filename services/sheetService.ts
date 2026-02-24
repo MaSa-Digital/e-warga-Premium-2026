@@ -153,7 +153,8 @@ export const sheetService = {
         if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
           if (data.quantity !== undefined) data.quantity = String(data.quantity);
           if (data.unitPrice !== undefined) data.unitPrice = String(data.unitPrice);
-          if (data.amount !== undefined) data.amount = String(data.amount);
+          // amount is an Integer in Appwrite, so keep it as a number
+          if (data.amount !== undefined) data.amount = Number(data.amount);
         }
 
         await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
@@ -185,7 +186,8 @@ export const sheetService = {
         if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
           if (data.quantity !== undefined) data.quantity = String(data.quantity);
           if (data.unitPrice !== undefined) data.unitPrice = String(data.unitPrice);
-          if (data.amount !== undefined) data.amount = String(data.amount);
+          // amount is an Integer in Appwrite, so keep it as a number
+          if (data.amount !== undefined) data.amount = Number(data.amount);
         }
 
         await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);

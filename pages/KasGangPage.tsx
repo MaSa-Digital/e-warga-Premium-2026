@@ -12,7 +12,7 @@ const KasGangPage: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [newRecord, setNewRecord] = useState<Partial<KasGangRecord>>({
-    gangName: 'Mawar',
+    gangName: 'Gang 1',
     date: new Date().toISOString().split('T')[0],
     description: '',
     amount: 0,
@@ -23,7 +23,7 @@ const KasGangPage: React.FC = () => {
     unitPrice: 0
   });
   
-  const gangs = ['Mawar', 'Melati', 'Kenanga', 'Anggrek'];
+  const gangs = ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'];
 
   useEffect(() => {
     fetchRecords();
@@ -44,7 +44,7 @@ const KasGangPage: React.FC = () => {
   const openAddModal = () => {
     setEditingId(null);
     setNewRecord({
-      gangName: 'Mawar',
+      gangName: 'Gang 1',
       date: new Date().toISOString().split('T')[0],
       description: '',
       amount: 0,
@@ -106,7 +106,7 @@ const KasGangPage: React.FC = () => {
 
         const importedRecords: KasGangRecord[] = data.map(row => ({
           id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-          gangName: row.Gang || 'Mawar',
+          gangName: row.Gang || 'Gang 1',
           date: row.Tanggal || new Date().toISOString().split('T')[0],
           type: (row.Jenis === 'Masuk' || row.Jenis === 'Keluar') ? row.Jenis : 'Masuk',
           category: row.Kategori || 'Iuran Bulanan',
