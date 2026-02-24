@@ -149,12 +149,21 @@ export const sheetService = {
           data.gang = JSON.stringify(data.gang);
         }
 
-        // Convert numeric fields to strings for Appwrite if they were created as String attributes
+        // Convert numeric fields for Appwrite
         if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
-          if (data.quantity !== undefined) data.quantity = String(data.quantity);
-          if (data.unitPrice !== undefined) data.unitPrice = String(data.unitPrice);
-          // amount is an Integer in Appwrite, so keep it as a number
-          if (data.amount !== undefined) data.amount = Number(data.amount);
+          if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
+          if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
+          if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
+        }
+        if (collectionKey === 'dues') {
+          if (data.month !== undefined) data.month = Math.round(Number(data.month));
+          if (data.year !== undefined) data.year = Math.round(Number(data.year));
+          if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
+        }
+        if (collectionKey === 'bankSampah') {
+          if (data.weight !== undefined) data.weight = Number(data.weight);
+          if (data.pricePerKg !== undefined) data.pricePerKg = Math.round(Number(data.pricePerKg));
+          if (data.totalValue !== undefined) data.totalValue = Math.round(Number(data.totalValue));
         }
 
         await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
@@ -182,12 +191,21 @@ export const sheetService = {
           data.gang = JSON.stringify(data.gang);
         }
 
-        // Convert numeric fields to strings for Appwrite if they were created as String attributes
+        // Convert numeric fields for Appwrite
         if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
-          if (data.quantity !== undefined) data.quantity = String(data.quantity);
-          if (data.unitPrice !== undefined) data.unitPrice = String(data.unitPrice);
-          // amount is an Integer in Appwrite, so keep it as a number
-          if (data.amount !== undefined) data.amount = Number(data.amount);
+          if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
+          if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
+          if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
+        }
+        if (collectionKey === 'dues') {
+          if (data.month !== undefined) data.month = Math.round(Number(data.month));
+          if (data.year !== undefined) data.year = Math.round(Number(data.year));
+          if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
+        }
+        if (collectionKey === 'bankSampah') {
+          if (data.weight !== undefined) data.weight = Number(data.weight);
+          if (data.pricePerKg !== undefined) data.pricePerKg = Math.round(Number(data.pricePerKg));
+          if (data.totalValue !== undefined) data.totalValue = Math.round(Number(data.totalValue));
         }
 
         await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);
