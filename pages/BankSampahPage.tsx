@@ -122,11 +122,13 @@ const BankSampahPage: React.FC = () => {
     setNewDeposit(prev => {
       const updated = { ...prev, [name]: value };
       
-      // Auto-calculate total value
-      if (name === 'weight' || name === 'pricePerKg') {
-        const w = name === 'weight' ? Number(value) : (prev.weight || 0);
-        const p = name === 'pricePerKg' ? Number(value) : (prev.pricePerKg || 0);
-        updated.totalValue = w * p;
+      // Auto-calculate total value only for Pemasukan
+      if (updated.transactionType === 'Pemasukan') {
+        if (name === 'weight' || name === 'pricePerKg') {
+          const w = name === 'weight' ? Number(value) : (prev.weight || 0);
+          const p = name === 'pricePerKg' ? Number(value) : (prev.pricePerKg || 0);
+          updated.totalValue = w * p;
+        }
       }
       
       return updated;
@@ -611,31 +613,33 @@ const BankSampahPage: React.FC = () => {
                     <option value="Transfer">Transfer</option>
                   </select>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Jenis Sampah</label>
-                  <select 
-                    name="wasteType" 
-                    value={wasteTypes.includes(newDeposit.wasteType || '') ? newDeposit.wasteType : 'Lainnya'}
-                    onChange={handleWasteTypeChange} 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
-                  >
-                    {wasteTypes.map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                    <option value="Lainnya">Lainnya</option>
-                  </select>
-                  {!wasteTypes.includes(newDeposit.wasteType || '') && (
-                    <input 
-                      type="text" 
+                {newDeposit.transactionType === 'Pemasukan' && (
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Jenis Sampah</label>
+                    <select 
                       name="wasteType" 
-                      value={newDeposit.wasteType} 
-                      onChange={handleInputChange} 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none mt-2 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                      placeholder="Masukkan jenis sampah..."
-                      autoFocus
-                    />
-                  )}
-                </div>
+                      value={wasteTypes.includes(newDeposit.wasteType || '') ? newDeposit.wasteType : 'Lainnya'}
+                      onChange={handleWasteTypeChange} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
+                    >
+                      {wasteTypes.map(type => (
+                        <option key={type} value={type}>{type}</option>
+                      ))}
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                    {!wasteTypes.includes(newDeposit.wasteType || '') && (
+                      <input 
+                        type="text" 
+                        name="wasteType" 
+                        value={newDeposit.wasteType} 
+                        onChange={handleInputChange} 
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none mt-2 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        placeholder="Masukkan jenis sampah..."
+                        autoFocus
+                      />
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -651,46 +655,69 @@ const BankSampahPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Berat (Kg)</label>
-                  <input 
-                    type="number" 
-                    name="weight" 
-                    min="0"
-                    step="0.1"
-                    value={newDeposit.weight} 
-                    onChange={handleInputChange} 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Harga / Kg</label>
-                  <input 
-                    type="text" 
-                    name="pricePerKg" 
-                    value={newDeposit.pricePerKg ? Number(newDeposit.pricePerKg).toLocaleString('id-ID') : ''}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/\./g, '');
-                      if (!isNaN(Number(val))) {
-                        handleInputChange({
-                          target: { name: 'pricePerKg', value: val }
-                        } as any);
-                      }
-                    }}
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
-                    placeholder="0"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Total (Rp)</label>
-                  <input 
-                    type="text" 
-                    name="totalValue" 
-                    readOnly
-                    value={newDeposit.totalValue ? Number(newDeposit.totalValue).toLocaleString('id-ID') : '0'}
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50 font-bold text-emerald-600"
-                  />
-                </div>
+                {newDeposit.transactionType === 'Pemasukan' ? (
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500 uppercase">Berat (Kg)</label>
+                      <input 
+                        type="number" 
+                        name="weight" 
+                        min="0"
+                        step="0.1"
+                        value={newDeposit.weight} 
+                        onChange={handleInputChange} 
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500 uppercase">Harga / Kg</label>
+                      <input 
+                        type="text" 
+                        name="pricePerKg" 
+                        value={newDeposit.pricePerKg ? Number(newDeposit.pricePerKg).toLocaleString('id-ID') : ''}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\./g, '');
+                          if (!isNaN(Number(val))) {
+                            handleInputChange({
+                              target: { name: 'pricePerKg', value: val }
+                            } as any);
+                          }
+                        }}
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
+                        placeholder="0"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500 uppercase">Total (Rp)</label>
+                      <input 
+                        type="text" 
+                        name="totalValue" 
+                        readOnly
+                        value={newDeposit.totalValue ? Number(newDeposit.totalValue).toLocaleString('id-ID') : '0'}
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50 font-bold text-emerald-600"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-2 col-span-3">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Total (Rp)</label>
+                    <input 
+                      type="text" 
+                      name="totalValue" 
+                      value={newDeposit.totalValue ? Number(newDeposit.totalValue).toLocaleString('id-ID') : ''}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\./g, '');
+                        if (!isNaN(Number(val))) {
+                          handleInputChange({
+                            target: { name: 'totalValue', value: val }
+                          } as any);
+                        }
+                      }}
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none font-bold text-rose-600 focus:border-rose-500 focus:ring-1 focus:ring-rose-500"
+                      placeholder="0"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">

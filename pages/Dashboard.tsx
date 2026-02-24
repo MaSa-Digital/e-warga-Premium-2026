@@ -36,13 +36,14 @@ const Dashboard: React.FC = () => {
 
   const gangChartData = useMemo(() => {
     const gangCounts = residents.reduce((acc, res) => {
-      const gang = res.gang || 'Lainnya';
+      const gang = (res.gang || 'Lainnya').trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
       if (!acc[gang]) {
         acc[gang] = { LakiLaki: 0, Perempuan: 0 };
       }
       res.members.forEach(m => {
-        if (m.jenisKelamin === 'Laki-Laki') acc[gang].LakiLaki++;
-        else if (m.jenisKelamin === 'Perempuan') acc[gang].Perempuan++;
+        const jk = (m.jenisKelamin || '').toLowerCase();
+        if (jk.includes('laki')) acc[gang].LakiLaki++;
+        else if (jk.includes('perempuan')) acc[gang].Perempuan++;
       });
       return acc;
     }, {} as Record<string, { LakiLaki: number, Perempuan: number }>);
@@ -119,10 +120,11 @@ const Dashboard: React.FC = () => {
       res.members.forEach(m => {
         total++;
         const age = calculateAge(m.tanggalLahir);
-        if (m.jenisKelamin === 'Laki-Laki') {
+        const jk = (m.jenisKelamin || '').toLowerCase();
+        if (jk.includes('laki')) {
           males++;
           if (age <= 17) maleChildren++;
-        } else if (m.jenisKelamin === 'Perempuan') {
+        } else if (jk.includes('perempuan')) {
           females++;
           if (age <= 17) femaleChildren++;
         }
@@ -211,7 +213,7 @@ const Dashboard: React.FC = () => {
         {/* Chart: Data Per Gang */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="font-bold text-slate-900">Distribusi Warga Per Gang</h3>
+            <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
           </div>
           <div className="h-[300px] w-full">
@@ -232,10 +234,10 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Chart: Distribusi Usia */}
+        {/* Chart: Klasifikasi Usia */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="font-bold text-slate-900">Distribusi Usia Warga</h3>
+            <h3 className="font-bold text-slate-900">Klasifikasi Usia Warga</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
           </div>
           <div className="h-[300px] w-full">

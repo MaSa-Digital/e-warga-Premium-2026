@@ -15,6 +15,8 @@ const ResidentList: React.FC = () => {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedResident, setSelectedResident] = useState<Resident | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [filterGang, setFilterGang] = useState('');
+  const [filterBlok, setFilterBlok] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Form States
@@ -81,14 +83,21 @@ const ResidentList: React.FC = () => {
     const matchesSearch = 
       (r.kepalaKeluarga || '').toLowerCase().includes(searchLower) ||
       (r.blok || '').toLowerCase().includes(searchLower) ||
+      (r.gang || '').toLowerCase().includes(searchLower) ||
       (r.noKK || '').toLowerCase().includes(searchLower) ||
       r.members.some(m => 
         (m.nama || '').toLowerCase().includes(searchLower) ||
         (m.nik || '').toLowerCase().includes(searchLower)
       );
     const matchesStatus = showPindah ? r.status === 'Pindah' : r.status === 'Aktif';
-    return matchesSearch && matchesStatus;
+    const matchesGang = filterGang ? r.gang === filterGang : true;
+    const matchesBlok = filterBlok ? r.blok === filterBlok : true;
+    
+    return matchesSearch && matchesStatus && matchesGang && matchesBlok;
   });
+
+  const gangs = Array.from(new Set(residents.map(r => r.gang).filter(Boolean))).sort();
+  const bloks = Array.from(new Set(residents.map(r => r.blok).filter(Boolean))).sort();
 
   const handleResidentChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -469,11 +478,11 @@ const ResidentList: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
+        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="relative flex-1 w-full max-w-md">
             <input 
               type="text" 
-              placeholder="Cari nama kepala keluarga atau blok..." 
+              placeholder="Cari nama, blok, atau gang..." 
               className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -482,14 +491,38 @@ const ResidentList: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 uppercase">Filter:</span>
-            <button 
-              onClick={() => setShowPindah(!showPindah)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${showPindah ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}
-            >
-              {showPindah ? 'Warga Pindah' : 'Warga Aktif'}
-            </button>
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Gang:</span>
+              <select 
+                value={filterGang}
+                onChange={(e) => setFilterGang(e.target.value)}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+              >
+                <option value="">Semua</option>
+                {gangs.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Blok:</span>
+              <select 
+                value={filterBlok}
+                onChange={(e) => setFilterBlok(e.target.value)}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+              >
+                <option value="">Semua</option>
+                {bloks.map(b => <option key={b} value={b}>{b}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2 ml-auto md:ml-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Status:</span>
+              <button 
+                onClick={() => setShowPindah(!showPindah)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${showPindah ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}
+              >
+                {showPindah ? 'Pindah' : 'Aktif'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -755,6 +788,7 @@ const ResidentList: React.FC = () => {
                     <label className="text-xs font-bold text-slate-500">Pendidikan</label>
                     <select name="pendidikan" value={headData.pendidikan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Belum Sekolah">Belum Sekolah</option>
+                      <option value="TK">TK</option>
                       <option value="SD">SD</option>
                       <option value="SLTP">SLTP</option>
                       <option value="SLTA">SLTA</option>
@@ -986,6 +1020,7 @@ const ResidentList: React.FC = () => {
                 <label className="text-xs font-bold text-slate-500">Pendidikan</label>
                 <select name="pendidikan" value={newMember.pendidikan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
                   <option value="Belum Sekolah">Belum Sekolah</option>
+                  <option value="TK">TK</option>
                   <option value="SD">SD</option>
                   <option value="SLTP">SLTP</option>
                   <option value="SLTA">SLTA</option>

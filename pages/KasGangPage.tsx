@@ -18,7 +18,9 @@ const KasGangPage: React.FC = () => {
     amount: 0,
     type: 'Masuk',
     category: 'Iuran Bulanan',
-    paymentMethod: 'Tunai'
+    paymentMethod: 'Tunai',
+    quantity: 1,
+    unitPrice: 0
   });
   
   const gangs = ['Mawar', 'Melati', 'Kenanga', 'Anggrek'];
@@ -48,7 +50,9 @@ const KasGangPage: React.FC = () => {
       amount: 0,
       type: 'Masuk',
       category: 'Iuran Bulanan',
-      paymentMethod: 'Tunai'
+      paymentMethod: 'Tunai',
+      quantity: 1,
+      unitPrice: 0
     });
     setIsModalOpen(true);
   };
@@ -125,16 +129,38 @@ const KasGangPage: React.FC = () => {
     reader.readAsBinaryString(file);
   };
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    
+    setNewRecord(prev => {
+      const updated = { ...prev, [name]: value };
+      
+      // Auto-calculate total amount
+      if (name === 'quantity' || name === 'unitPrice') {
+        const qty = name === 'quantity' ? Number(value) : (prev.quantity || 0);
+        const price = name === 'unitPrice' ? Number(value) : (prev.unitPrice || 0);
+        updated.amount = qty * price;
+      }
+      
+      return updated;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const recordData = {
+        ...newRecord,
+        id: editingId || Date.now().toString(),
+        amount: Number(newRecord.amount) || 0,
+        quantity: Number(newRecord.quantity) || 1,
+        unitPrice: Number(newRecord.unitPrice) || 0
+      } as KasGangRecord;
+
       if (editingId) {
-        await sheetService.updateKasGang({ ...newRecord, id: editingId } as KasGangRecord);
+        await sheetService.updateKasGang(recordData);
       } else {
-        await sheetService.addKasGang({
-          ...newRecord,
-          id: Date.now().toString()
-        } as KasGangRecord);
+        await sheetService.addKasGang(recordData);
       }
       setIsModalOpen(false);
       fetchRecords();
@@ -326,20 +352,52 @@ const KasGangPage: React.FC = () => {
                   placeholder="Contoh: Iuran Bulanan Warga"
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   value={newRecord.description}
-                  onChange={e => setNewRecord({...newRecord, description: e.target.value})}
+                  onChange={handleInputChange}
+                  name="description"
                   required
                 />
               </div>
 
-              <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Jumlah (Rp)</label>
-                <input 
-                  type="number"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  value={newRecord.amount}
-                  onChange={e => setNewRecord({...newRecord, amount: parseInt(e.target.value)})}
-                  required
-                />
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Harga Satuan</label>
+                  <input 
+                    type="text"
+                    name="unitPrice"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    value={newRecord.unitPrice ? Number(newRecord.unitPrice).toLocaleString('id-ID') : ''}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\./g, '');
+                      if (!isNaN(Number(val))) {
+                        handleInputChange({
+                          target: { name: 'unitPrice', value: val }
+                        } as any);
+                      }
+                    }}
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Qty</label>
+                  <input 
+                    type="number"
+                    name="quantity"
+                    min="1"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    value={newRecord.quantity}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Jumlah (Rp)</label>
+                  <input 
+                    type="text"
+                    readOnly
+                    className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-emerald-600"
+                    value={newRecord.amount ? Number(newRecord.amount).toLocaleString('id-ID') : '0'}
+                  />
+                </div>
               </div>
 
               <div className="pt-4">

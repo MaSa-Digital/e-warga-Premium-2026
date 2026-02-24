@@ -48,9 +48,7 @@ const ActivitiesPage: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (window.confirm('Apakah Anda yakin ingin menghapus agenda ini?')) {
       try {
-        // Note: deleteActivity needs to be implemented in sheetService for Appwrite
-        // For now, I'll just filter locally if not implemented
-        // sheetService.deleteActivity(id);
+        await sheetService.deleteActivity(id);
         const data = await sheetService.getActivities();
         setActivities(data);
         if (editingId === id) {
@@ -91,8 +89,7 @@ const ActivitiesPage: React.FC = () => {
 
     try {
       if (editingId) {
-        // updateActivity needs to be implemented in sheetService for Appwrite
-        // await sheetService.updateActivity(activityData);
+        await sheetService.updateActivity(activityData);
       } else {
         await sheetService.addActivity(activityData);
       }

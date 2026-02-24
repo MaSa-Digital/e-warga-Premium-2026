@@ -73,6 +73,17 @@ const JadwalSampahPage: React.FC = () => {
     });
   };
 
+  const handleToggleAllGangs = () => {
+    setNewSchedule(prev => {
+      const currentGangs = prev.gang || [];
+      if (currentGangs.length === gangOptions.length) {
+        return { ...prev, gang: [] };
+      } else {
+        return { ...prev, gang: [...gangOptions] };
+      }
+    });
+  };
+
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
       setSelectedIds(schedules.map(s => s.id));
@@ -342,61 +353,72 @@ const JadwalSampahPage: React.FC = () => {
               </button>
             </div>
             
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase">Tanggal</label>
-                <input 
-                  type="date" 
-                  name="date"
-                  required
-                  value={newSchedule.date}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
+            <form onSubmit={handleSubmit} className="flex flex-col max-h-[85vh]">
+              <div className="p-6 space-y-6 overflow-y-auto">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Tanggal</label>
+                  <input 
+                    type="date" 
+                    name="date"
+                    required
+                    value={newSchedule.date}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase">Waktu</label>
-                <input 
-                  type="time" 
-                  name="time"
-                  required
-                  value={newSchedule.time}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Waktu</label>
+                  <input 
+                    type="time" 
+                    name="time"
+                    required
+                    value={newSchedule.time}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase">Lokasi Gang</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {gangOptions.map(gang => (
-                    <label key={gang} className="flex items-center space-x-2 p-2 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50">
-                      <input 
-                        type="checkbox" 
-                        checked={(newSchedule.gang || []).includes(gang)}
-                        onChange={() => handleGangChange(gang)}
-                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
-                      />
-                      <span className="text-sm text-slate-700">{gang}</span>
-                    </label>
-                  ))}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Lokasi Gang</label>
+                    <button 
+                      type="button"
+                      onClick={handleToggleAllGangs}
+                      className="text-[10px] font-bold text-amber-600 hover:text-amber-700 uppercase tracking-wider"
+                    >
+                      {(newSchedule.gang || []).length === gangOptions.length ? 'Hapus Semua' : 'Pilih Semua'}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {gangOptions.map(gang => (
+                      <label key={gang} className="flex items-center space-x-2 p-2 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50">
+                        <input 
+                          type="checkbox" 
+                          checked={(newSchedule.gang || []).includes(gang)}
+                          onChange={() => handleGangChange(gang)}
+                          className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                        />
+                        <span className="text-sm text-slate-700">{gang}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Catatan (Opsional)</label>
+                  <textarea 
+                    name="notes" 
+                    rows={3}
+                    value={newSchedule.notes} 
+                    onChange={handleInputChange} 
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                    placeholder="Contoh: Mobil datang terlambat karena hujan..."
+                  />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase">Catatan (Opsional)</label>
-                <textarea 
-                  name="notes" 
-                  rows={3}
-                  value={newSchedule.notes} 
-                  onChange={handleInputChange} 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                  placeholder="Contoh: Mobil datang terlambat karena hujan..."
-                />
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-100 flex justify-end gap-3 bg-white">
                 <button 
                   type="button"
                   onClick={() => setIsModalOpen(false)}

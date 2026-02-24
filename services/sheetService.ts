@@ -119,6 +119,12 @@ export const sheetService = {
           if (item.gang && collectionKey === 'garbageSchedules' && typeof item.gang === 'string') {
             try { item.gang = JSON.parse(item.gang); } catch (e) { item.gang = []; }
           }
+          // Convert numeric fields back from strings if they were stored as strings
+          if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
+            if (typeof item.quantity === 'string') item.quantity = Number(item.quantity);
+            if (typeof item.unitPrice === 'string') item.unitPrice = Number(item.unitPrice);
+            if (typeof item.amount === 'string') item.amount = Number(item.amount);
+          }
           return item as unknown as T;
         });
       } catch (error) {
@@ -141,6 +147,13 @@ export const sheetService = {
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
           data.gang = JSON.stringify(data.gang);
+        }
+
+        // Convert numeric fields to strings for Appwrite if they were created as String attributes
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
+          if (data.quantity !== undefined) data.quantity = String(data.quantity);
+          if (data.unitPrice !== undefined) data.unitPrice = String(data.unitPrice);
+          if (data.amount !== undefined) data.amount = String(data.amount);
         }
 
         await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
@@ -166,6 +179,13 @@ export const sheetService = {
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
           data.gang = JSON.stringify(data.gang);
+        }
+
+        // Convert numeric fields to strings for Appwrite if they were created as String attributes
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
+          if (data.quantity !== undefined) data.quantity = String(data.quantity);
+          if (data.unitPrice !== undefined) data.unitPrice = String(data.unitPrice);
+          if (data.amount !== undefined) data.amount = String(data.amount);
         }
 
         await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);

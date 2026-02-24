@@ -9,6 +9,19 @@ const LetterManagementPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [customType, setCustomType] = useState('');
+  const [residentSearch, setResidentSearch] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestionRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [newLetter, setNewLetter] = useState<Partial<Letter>>({
     residentId: '',
@@ -69,6 +82,7 @@ const LetterManagementPage: React.FC = () => {
 
   const handleEdit = (letter: Letter) => {
     setEditingId(letter.id);
+    setResidentSearch(letter.residentName);
     if (!letterTypes.includes(letter.type)) {
       setNewLetter({ ...letter, type: 'Lainnya' });
       setCustomType(letter.type);
@@ -128,6 +142,7 @@ const LetterManagementPage: React.FC = () => {
       setIsModalOpen(false);
       setEditingId(null);
       setCustomType('');
+      setResidentSearch('');
       setNewLetter({
         residentId: '',
         type: 'Pengantar KTP',
@@ -159,6 +174,7 @@ const LetterManagementPage: React.FC = () => {
         <button 
           onClick={() => {
             setEditingId(null);
+            setResidentSearch('');
             setNewLetter({
               residentId: '',
               type: 'Pengantar KTP',
@@ -263,20 +279,60 @@ const LetterManagementPage: React.FC = () => {
             </div>
             
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div className="space-y-2">
+              <div className="space-y-2 relative">
                 <label className="text-xs font-bold text-slate-500 uppercase">Pilih Warga</label>
-                <select 
-                  name="residentId" 
-                  value={newLetter.residentId} 
-                  onChange={handleInputChange} 
-                  required
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                >
-                  <option value="">-- Pilih Warga --</option>
-                  {residents.map(r => (
-                    <option key={r.id} value={r.id}>{r.kepalaKeluarga} - {r.blok}/{r.noRumah}</option>
-                  ))}
-                </select>
+                <div className="relative" ref={suggestionRef}>
+                  <input 
+                    type="text"
+                    placeholder="Ketik nama warga..."
+                    value={residentSearch}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setResidentSearch(val);
+                      setShowSuggestions(true);
+                      
+                      // Autofill if exact match
+                      const match = residents.find(r => r.kepalaKeluarga.toLowerCase() === val.toLowerCase());
+                      if (match) {
+                        setNewLetter(prev => ({ ...prev, residentId: match.id }));
+                      } else {
+                        setNewLetter(prev => ({ ...prev, residentId: '' }));
+                      }
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                  />
+                  {showSuggestions && residentSearch && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                      {residents
+                        .filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase()))
+                        .map(r => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                            onClick={() => {
+                              setResidentSearch(r.kepalaKeluarga);
+                              setNewLetter(prev => ({ ...prev, residentId: r.id }));
+                              setShowSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium text-slate-900">{r.kepalaKeluarga}</div>
+                            <div className="text-[10px] text-slate-400">Blok {r.blok}/{r.noRumah} • {r.gang}</div>
+                          </button>
+                        ))}
+                      {residents.filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase())).length === 0 && (
+                        <div className="px-4 py-3 text-xs text-slate-400 italic">Warga tidak ditemukan</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {newLetter.residentId && (
+                  <div className="flex items-center gap-2 mt-1 px-2 py-1 bg-emerald-50 rounded-lg border border-emerald-100 animate-fadeIn">
+                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                    <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Warga Terpilih</span>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
