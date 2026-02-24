@@ -136,10 +136,12 @@ export const sheetService = {
         });
       } catch (error) {
         console.error(`Appwrite error fetching ${collectionKey}:`, error);
-        return (sheetService.getLocalData() as any)[collectionKey];
+        const localData = sheetService.getLocalData() as any;
+        return localData[collectionKey] || (defaultData as any)[collectionKey] || [];
       }
     }
-    return (sheetService.getLocalData() as any)[collectionKey] || [];
+    const localData = sheetService.getLocalData() as any;
+    return localData[collectionKey] || (defaultData as any)[collectionKey] || [];
   },
 
   // Generic adder
@@ -183,6 +185,9 @@ export const sheetService = {
       }
     }
     const data = sheetService.getLocalData();
+    if (!data[collectionKey]) {
+      data[collectionKey] = (defaultData as any)[collectionKey] || [];
+    }
     data[collectionKey].unshift(item);
     sheetService.saveLocalData(data);
   },
@@ -228,6 +233,9 @@ export const sheetService = {
       }
     }
     const data = sheetService.getLocalData();
+    if (!data[collectionKey]) {
+      data[collectionKey] = (defaultData as any)[collectionKey] || [];
+    }
     const index = data[collectionKey].findIndex((i: any) => i.id === item.id);
     if (index !== -1) {
       data[collectionKey][index] = item;
@@ -246,6 +254,9 @@ export const sheetService = {
       }
     }
     const data = sheetService.getLocalData();
+    if (!data[collectionKey]) {
+      data[collectionKey] = (defaultData as any)[collectionKey] || [];
+    }
     data[collectionKey] = data[collectionKey].filter((i: any) => i.id !== id);
     sheetService.saveLocalData(data);
   },
