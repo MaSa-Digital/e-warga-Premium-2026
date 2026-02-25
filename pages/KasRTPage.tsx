@@ -203,14 +203,20 @@ const KasRTPage: React.FC = () => {
     reader.onload = async (evt) => {
       try {
         const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws) as any[];
 
+        const formatDate = (val: any) => {
+          if (!val) return new Date().toISOString().split('T')[0];
+          if (val instanceof Date) return val.toISOString().split('T')[0];
+          return String(val);
+        };
+
         const importedTransactions: Transaction[] = data.map(row => ({
           id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-          date: row.Tanggal || new Date().toISOString().split('T')[0],
+          date: formatDate(row.Tanggal),
           type: (row.Jenis === 'Masuk' || row.Jenis === 'Keluar') ? row.Jenis : 'Masuk',
           paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
           category: row.Kategori || 'Lainnya',

@@ -17,6 +17,7 @@ const ResidentList: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filterGang, setFilterGang] = useState('');
   const [filterBlok, setFilterBlok] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Form States
@@ -170,6 +171,32 @@ const ResidentList: React.FC = () => {
   const removeMember = (index: number) => {
     if (window.confirm('Hapus anggota keluarga ini?')) {
       setAdditionalMembers(additionalMembers.filter((_, i) => i !== index));
+    }
+  };
+
+  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedIds(filteredResidents.map(r => r.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectRow = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data warga terpilih?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => sheetService.deleteResident(id)));
+        fetchResidents();
+        setSelectedIds([]);
+      } catch (error) {
+        console.error('Error deleting multiple residents:', error);
+      }
     }
   };
 
@@ -344,10 +371,16 @@ const ResidentList: React.FC = () => {
     reader.onload = async (evt) => {
       try {
         const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const formatDate = (val: any) => {
+          if (!val) return '';
+          if (val instanceof Date) return val.toISOString().split('T')[0];
+          return String(val);
+        };
 
         // Group by No KK
         const groupedData: { [key: string]: any } = {};
@@ -380,7 +413,7 @@ const ResidentList: React.FC = () => {
             jenisKelamin: row['Jenis Kelamin'] || 'Laki-Laki',
             agama: row['Agama'] || 'Islam',
             tempatLahir: row['Tempat Lahir'] || '',
-            tanggalLahir: row['Tanggal Lahir'] || '',
+            tanggalLahir: formatDate(row['Tanggal Lahir']),
             pendidikan: row['Pendidikan'] || 'SLTA',
             pekerjaan: row['Pekerjaan'] || 'Lainnya',
             statusPerkawinan: row['Status Perkawinan'] || 'Kawin',
@@ -464,6 +497,14 @@ const ResidentList: React.FC = () => {
                 <Download className="w-4 h-4 mr-2" />
                 Export
               </button>
+              {selectedIds.length > 0 && (
+                <button 
+                  onClick={handleBulkDelete}
+                  className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
+                >
+                  Hapus ({selectedIds.length})
+                </button>
+              )}
             </>
           )}
           <button 
@@ -531,6 +572,14 @@ const ResidentList: React.FC = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50/50 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <th className="px-6 py-4 w-10">
+                  <input 
+                    type="checkbox" 
+                    onChange={handleSelectAll}
+                    checked={selectedIds.length === filteredResidents.length && filteredResidents.length > 0}
+                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                  />
+                </th>
                 <th className="px-6 py-4">No KK / Kepala Keluarga</th>
                 <th className="px-6 py-4">Alamat & Blok</th>
                 <th className="px-6 py-4">WhatsApp</th>
@@ -541,7 +590,15 @@ const ResidentList: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredResidents.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50/50 transition-colors">
+                <tr key={r.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(r.id) ? 'bg-slate-50' : ''}`}>
+                  <td className="px-6 py-4">
+                    <input 
+                      type="checkbox" 
+                      checked={selectedIds.includes(r.id)}
+                      onChange={() => handleSelectRow(r.id)}
+                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                    />
+                  </td>
                   <td className="px-6 py-4">
                     <div className="font-semibold text-slate-900">{r.kepalaKeluarga}</div>
                     <div className="text-xs text-slate-400 font-mono mt-0.5">{r.noKK}</div>

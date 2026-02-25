@@ -118,10 +118,16 @@ const DuesManagement: React.FC = () => {
     reader.onload = async (evt) => {
       try {
         const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const formatDate = (val: any) => {
+          if (!val) return new Date().toISOString().split('T')[0];
+          if (val instanceof Date) return val.toISOString().split('T')[0];
+          return String(val);
+        };
 
         const importedDues: DueRecord[] = data.map(row => {
           // Find resident by name
@@ -136,7 +142,7 @@ const DuesManagement: React.FC = () => {
             month: monthIndex !== -1 ? monthIndex + 1 : (Number(row.Bulan) || 1),
             year: Number(row.Tahun) || new Date().getFullYear(),
             status: 'Lunas',
-            date: row.Tanggal || new Date().toISOString().split('T')[0]
+            date: formatDate(row.Tanggal)
           };
         });
 

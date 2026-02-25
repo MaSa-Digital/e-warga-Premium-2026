@@ -216,22 +216,28 @@ const BankSampahPage: React.FC = () => {
     reader.onload = async (evt) => {
       try {
         const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws) as any[];
 
+        const formatDate = (val: any) => {
+          if (!val) return new Date().toISOString().split('T')[0];
+          if (val instanceof Date) return val.toISOString().split('T')[0];
+          return String(val);
+        };
+
         const importedDeposits: WasteDeposit[] = data.map(row => ({
           id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
           residentId: residents[0]?.id || '1',
-          date: row.Tanggal || new Date().toISOString().split('T')[0],
+          date: formatDate(row.Tanggal),
           transactionType: (row.Tipe === 'Pemasukan' || row.Tipe === 'Pengeluaran') ? row.Tipe : 'Pemasukan',
           paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
           wasteType: row.Jenis_Sampah || 'Lainnya',
           description: row.Keterangan || '',
           weight: Number(row.Berat_Kg) || 0,
-          pricePerKg: Number(row.Harga_Per_Kg) || 0,
-          totalValue: Number(row.Total_Nilai) || (Number(row.Berat_Kg) * Number(row.Harga_Per_Kg)) || 0
+          pricePerKg: Number(row.Harga_Satuan) || 0,
+          totalValue: Number(row.Total_Nilai) || (Number(row.Berat_Kg) * Number(row.Harga_Satuan)) || 0
         }));
 
         if (window.confirm(`Impor ${importedDeposits.length} data transaksi bank sampah?`)) {
