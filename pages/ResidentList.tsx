@@ -83,6 +83,7 @@ const ResidentList: React.FC = () => {
     const matchesSearch = 
       (r.kepalaKeluarga || '').toLowerCase().includes(searchLower) ||
       (r.blok || '').toLowerCase().includes(searchLower) ||
+      (r.noRumah || '').toLowerCase().includes(searchLower) ||
       (r.gang || '').toLowerCase().includes(searchLower) ||
       (r.noKK || '').toLowerCase().includes(searchLower) ||
       r.members.some(m => 

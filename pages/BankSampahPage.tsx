@@ -553,6 +553,21 @@ const BankSampahPage: React.FC = () => {
                       </tr>
                     ))}
                  </tbody>
+                  <tfoot className="bg-slate-50 font-bold border-t-2 border-slate-200 sticky bottom-0 z-10">
+                    <tr>
+                      <td colSpan={4} className="px-6 py-4 text-right text-slate-900 uppercase tracking-wider text-[10px]">Total Terfilter:</td>
+                      <td className="px-6 py-4 text-right text-emerald-600">
+                        Rp {sortedFilteredDeposits.filter(d => d.transactionType === 'Pemasukan').reduce((acc, curr) => acc + curr.totalValue, 0).toLocaleString('id-ID')}
+                      </td>
+                      <td className="px-6 py-4 text-right text-rose-600">
+                        Rp {sortedFilteredDeposits.filter(d => d.transactionType === 'Pengeluaran').reduce((acc, curr) => acc + curr.totalValue, 0).toLocaleString('id-ID')}
+                      </td>
+                      <td className="px-6 py-4 text-right text-slate-900 font-mono">
+                        Rp {(sortedFilteredDeposits.filter(d => d.transactionType === 'Pemasukan').reduce((acc, curr) => acc + curr.totalValue, 0) - sortedFilteredDeposits.filter(d => d.transactionType === 'Pengeluaran').reduce((acc, curr) => acc + curr.totalValue, 0)).toLocaleString('id-ID')}
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
               </table>
            </div>
         </div>

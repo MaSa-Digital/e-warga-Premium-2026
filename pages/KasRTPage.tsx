@@ -47,7 +47,7 @@ const KasRTPage: React.FC = () => {
     fetchTransactions();
   }, []);
 
-  const categories = ['Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Lainnya'];
+  const categories = ['Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Posyandu', 'Konsumsi', 'Kasbon', 'Donasi', 'Jasa', 'Lainnya'];
 
   // Calculate Totals
   const totalIncome = transactions
@@ -520,6 +520,23 @@ const KasRTPage: React.FC = () => {
                 </tr>
               ))}
             </tbody>
+            <tfoot className="bg-slate-50 font-bold border-t-2 border-slate-200 sticky bottom-0 z-10">
+              <tr>
+                <td colSpan={6} className="px-6 py-4 text-right text-slate-900 uppercase tracking-wider text-[10px]">Total Terfilter:</td>
+                <td className="px-6 py-4 text-right">
+                  <div className="text-emerald-600">
+                    Masuk: Rp {filteredTransactions.filter(t => t.type === 'Masuk').reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}
+                  </div>
+                  <div className="text-rose-600">
+                    Keluar: Rp {filteredTransactions.filter(t => t.type === 'Keluar').reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}
+                  </div>
+                  <div className="text-slate-900 border-t border-slate-200 mt-1 pt-1">
+                    Saldo: Rp {(filteredTransactions.filter(t => t.type === 'Masuk').reduce((acc, curr) => acc + curr.amount, 0) - filteredTransactions.filter(t => t.type === 'Keluar').reduce((acc, curr) => acc + curr.amount, 0)).toLocaleString('id-ID')}
+                  </div>
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
