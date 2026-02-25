@@ -11,6 +11,9 @@ const DuesManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('Semua Tipe');
   const [searchTerm, setSearchTerm] = useState('');
+  const [residentSearch, setResidentSearch] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestionRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [newDue, setNewDue] = useState<Partial<DueRecord>>({
@@ -22,6 +25,16 @@ const DuesManagement: React.FC = () => {
     status: 'Lunas',
     date: new Date().toISOString().split('T')[0]
   });
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -66,6 +79,7 @@ const DuesManagement: React.FC = () => {
   const handleEdit = (due: DueRecord) => {
     setEditingId(due.id);
     setNewDue(due);
+    setResidentSearch(getResidentName(due.residentId));
   };
 
   const handleDelete = async (id: string) => {
@@ -163,6 +177,7 @@ const DuesManagement: React.FC = () => {
       }
       
       setEditingId(null);
+      setResidentSearch('');
       setNewDue({
         residentId: residents[0]?.id || '',
         type: 'Bulanan',
@@ -334,18 +349,59 @@ const DuesManagement: React.FC = () => {
           <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
              <h4 className="font-bold text-slate-900 mb-4">{editingId ? 'Edit Pembayaran' : 'Input Pembayaran Baru'}</h4>
              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Warga</label>
-                  <select 
-                    className="w-full text-sm p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    value={newDue.residentId}
-                    onChange={e => setNewDue({...newDue, residentId: e.target.value})}
-                  >
-                    <option value="">Pilih Warga</option>
-                    {residents.map(r => (
-                      <option key={r.id} value={r.id}>{r.kepalaKeluarga} ({r.blok}/{r.noRumah})</option>
-                    ))}
-                  </select>
+                <div className="relative" ref={suggestionRef}>
+                  <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Cari Warga</label>
+                  <div className="relative">
+                    <input 
+                      type="text"
+                      placeholder="Ketik nama warga..."
+                      value={residentSearch}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setResidentSearch(val);
+                        setShowSuggestions(true);
+                        
+                        // Reset selection if typing
+                        setNewDue(prev => ({ ...prev, residentId: '' }));
+                      }}
+                      onFocus={() => setShowSuggestions(true)}
+                      className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                    />
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  
+                  {showSuggestions && residentSearch && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                      {residents
+                        .filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase()))
+                        .map(r => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                            onClick={() => {
+                              setResidentSearch(r.kepalaKeluarga);
+                              setNewDue(prev => ({ ...prev, residentId: r.id }));
+                              setShowSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium text-slate-900">{r.kepalaKeluarga}</div>
+                            <div className="text-[10px] text-slate-400">Blok {r.blok}/{r.noRumah} • {r.gang}</div>
+                          </button>
+                        ))}
+                      {residents.filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase())).length === 0 && (
+                        <div className="px-4 py-3 text-xs text-slate-400 italic">Warga tidak ditemukan</div>
+                      )}
+                    </div>
+                  )}
+                  {newDue.residentId && (
+                    <div className="flex items-center gap-2 mt-1 px-2 py-1 bg-emerald-50 rounded-lg border border-emerald-100 animate-fadeIn">
+                      <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                      <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Warga Terpilih</span>
+                    </div>
+                  )}
                 </div>
                 <div>
                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Tipe</label>
@@ -412,6 +468,7 @@ const DuesManagement: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setEditingId(null);
+                        setResidentSearch('');
                         setNewDue({
                           residentId: residents[0]?.id || '',
                           type: 'Bulanan',

@@ -127,38 +127,40 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             </svg>
           </button>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             {profile.role === 'warga' ? (
               <button 
                 onClick={() => setIsLoginModalOpen(true)}
-                className="hidden sm:flex items-center gap-2 px-4 py-2 bg-amber-500 text-slate-900 rounded-xl text-xs font-bold hover:bg-amber-400 transition-all shadow-sm"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-amber-500 text-slate-900 rounded-xl text-[10px] sm:text-xs font-bold hover:bg-amber-400 transition-all shadow-sm"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
-                Login Admin
+                <span className="hidden xs:inline">Login Admin</span>
+                <span className="xs:hidden">Admin</span>
               </button>
             ) : (
               <button 
                 onClick={logout}
-                className="hidden sm:flex items-center gap-2 px-4 py-2 bg-rose-500 text-white rounded-xl text-xs font-bold hover:bg-rose-600 transition-all shadow-sm"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-rose-500 text-white rounded-xl text-[10px] sm:text-xs font-bold hover:bg-rose-600 transition-all shadow-sm"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
-                Logout
+                <span className="hidden xs:inline">Logout</span>
+                <span className="xs:hidden">Keluar</span>
               </button>
             )}
-            <div className="hidden sm:block text-right">
-              <h2 className="text-sm font-semibold text-slate-900">{profile.perumahan}</h2>
-              <p className="text-xs text-slate-500">RT {profile.rt} / RW {profile.rw}</p>
+            <div className="text-right">
+              <h2 className="text-[10px] sm:text-sm font-semibold text-slate-900 truncate max-w-[80px] sm:max-w-none">{profile.perumahan}</h2>
+              <p className="text-[8px] sm:text-xs text-slate-500">RT {profile.rt} / RW {profile.rw}</p>
             </div>
-            <div className="h-8 w-px bg-slate-200 hidden sm:block mx-2"></div>
-            <div className="hidden sm:block text-right">
-              <h2 className="text-sm font-semibold text-slate-900">{profile.name}</h2>
-              <p className="text-xs text-slate-500">{profile.role}</p>
+            <div className="h-8 w-px bg-slate-200 mx-1 sm:mx-2"></div>
+            <div className="hidden xs:block text-right">
+              <h2 className="text-[10px] sm:text-sm font-semibold text-slate-900">{profile.name}</h2>
+              <p className="text-[8px] sm:text-xs text-slate-500">{profile.role}</p>
             </div>
-            <img src={profile.photo} className="w-10 h-10 rounded-full border-2 border-slate-100 shadow-sm object-cover" alt="Profile" />
+            <img src={profile.photo} className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-slate-100 shadow-sm object-cover" alt="Profile" />
           </div>
         </header>
 
