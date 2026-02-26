@@ -152,6 +152,19 @@ export const sheetService = {
         
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {
+          // Extract head of family data for top-level attributes in Appwrite
+          const membersArray = Array.isArray(data.members) ? data.members : [];
+          const head = membersArray.find((m: any) => m.peran === 'Kepala Keluarga') || membersArray[0];
+          
+          if (head) {
+            data.nik = head.nik || '';
+            data.nama = head.nama || data.kepalaKeluarga || '';
+            data.tempatLahir = head.tempatLahir || '';
+            data.tanggalLahir = head.tanggalLahir || '';
+            data.pekerjaan = head.pekerjaan || '';
+            data.jenisKelamin = head.jenisKelamin || '';
+          }
+          
           data.members = JSON.stringify(data.members);
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
@@ -200,6 +213,19 @@ export const sheetService = {
 
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {
+          // Extract head of family data for top-level attributes in Appwrite
+          const membersArray = Array.isArray(data.members) ? data.members : [];
+          const head = membersArray.find((m: any) => m.peran === 'Kepala Keluarga') || membersArray[0];
+          
+          if (head) {
+            data.nik = head.nik || '';
+            data.nama = head.nama || data.kepalaKeluarga || '';
+            data.tempatLahir = head.tempatLahir || '';
+            data.tanggalLahir = head.tanggalLahir || '';
+            data.pekerjaan = head.pekerjaan || '';
+            data.jenisKelamin = head.jenisKelamin || '';
+          }
+
           data.members = JSON.stringify(data.members);
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {

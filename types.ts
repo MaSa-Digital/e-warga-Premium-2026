@@ -33,6 +33,12 @@ export interface Resident {
 
   // Derived/Primary Contact
   kepalaKeluarga: string;
+  nik?: string;
+  nama?: string;
+  tempatLahir?: string;
+  tanggalLahir?: string;
+  pekerjaan?: string;
+  jenisKelamin?: string;
   members: FamilyMember[];
   noWhatsapp: string;
   status: 'Aktif' | 'Pindah';
@@ -101,7 +107,6 @@ export interface WasteDeposit {
   weight: number; // in kg
   pricePerKg: number;
   totalValue: number;
-  gang?: string;
 }
 
 export interface GarbageSchedule {
