@@ -162,7 +162,13 @@ export const sheetService = {
             data.tempatLahir = head.tempatLahir || '';
             data.tanggalLahir = head.tanggalLahir || '';
             data.pekerjaan = head.pekerjaan || '';
-            data.jenisKelamin = head.jenisKelamin || '';
+            
+            // Normalize jenisKelamin to match Appwrite Enum (Laki-Laki / Perempuan)
+            let jk = String(head.jenisKelamin || '').trim();
+            if (jk.toLowerCase().startsWith('l')) jk = 'Laki-Laki';
+            else if (jk.toLowerCase().startsWith('p')) jk = 'Perempuan';
+            else jk = 'Laki-Laki'; // Default fallback
+            data.jenisKelamin = jk;
           }
           
           data.members = JSON.stringify(data.members);
@@ -223,7 +229,13 @@ export const sheetService = {
             data.tempatLahir = head.tempatLahir || '';
             data.tanggalLahir = head.tanggalLahir || '';
             data.pekerjaan = head.pekerjaan || '';
-            data.jenisKelamin = head.jenisKelamin || '';
+            
+            // Normalize jenisKelamin to match Appwrite Enum (Laki-Laki / Perempuan)
+            let jk = String(head.jenisKelamin || '').trim();
+            if (jk.toLowerCase().startsWith('l')) jk = 'Laki-Laki';
+            else if (jk.toLowerCase().startsWith('p')) jk = 'Perempuan';
+            else jk = 'Laki-Laki'; // Default fallback
+            data.jenisKelamin = jk;
           }
 
           data.members = JSON.stringify(data.members);
