@@ -114,7 +114,7 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const response = await databases.listDocuments(DB_ID!, COLLECTIONS[collectionKey]!, [
-          Query.limit(100),
+          Query.limit(5000),
           Query.orderDesc('$createdAt')
         ]);
         return response.documents.map(doc => {

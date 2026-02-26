@@ -107,6 +107,7 @@ export interface WasteDeposit {
   weight: number; // in kg
   pricePerKg: number;
   totalValue: number;
+  gang?: string;
 }
 
 export interface GarbageSchedule {

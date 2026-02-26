@@ -18,6 +18,7 @@ const ResidentList: React.FC = () => {
   const [filterGang, setFilterGang] = useState('');
   const [filterBlok, setFilterBlok] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [displayLimit, setDisplayLimit] = useState<number | 'all'>(50);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Form States
@@ -98,6 +99,10 @@ const ResidentList: React.FC = () => {
     return matchesSearch && matchesStatus && matchesGang && matchesBlok;
   });
 
+  const displayedResidents = displayLimit === 'all' 
+    ? filteredResidents 
+    : filteredResidents.slice(0, displayLimit);
+
   const gangs = Array.from(new Set(residents.map(r => r.gang).filter(Boolean))).sort();
   const bloks = Array.from(new Set(residents.map(r => r.blok).filter(Boolean))).sort();
 
@@ -176,7 +181,7 @@ const ResidentList: React.FC = () => {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      setSelectedIds(filteredResidents.map(r => r.id));
+      setSelectedIds(displayedResidents.map(r => r.id));
     } else {
       setSelectedIds([]);
     }
@@ -556,6 +561,20 @@ const ResidentList: React.FC = () => {
                 {bloks.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Tampilkan:</span>
+              <select 
+                value={displayLimit}
+                onChange={(e) => setDisplayLimit(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+              >
+                <option value={10}>10</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={500}>500</option>
+                <option value="all">Semua</option>
+              </select>
+            </div>
             <div className="flex items-center gap-2 ml-auto md:ml-0">
               <span className="text-[10px] font-bold text-slate-400 uppercase">Status:</span>
               <button 
@@ -594,7 +613,7 @@ const ResidentList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredResidents.map((r) => (
+              {displayedResidents.map((r) => (
                 <tr key={r.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(r.id) ? 'bg-slate-50' : ''}`}>
                   <td className="px-6 py-4">
                     <input 
