@@ -4,8 +4,10 @@ import { sheetService } from '../services/sheetService';
 import { WasteDeposit, Resident } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
 
 const BankSampahPage: React.FC = () => {
+  const { profile } = useProfile();
   const [deposits, setDeposits] = useState<WasteDeposit[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,6 +23,7 @@ const BankSampahPage: React.FC = () => {
   const [filterMethod, setFilterMethod] = useState('Semua');
   const [filterMonth, setFilterMonth] = useState('');
   const [filterYear, setFilterYear] = useState('');
+  const [filterGang, setFilterGang] = useState('Semua');
   const [itemsPerPage, setItemsPerPage] = useState<number | 'all'>(10);
 
   // Form State
@@ -33,7 +36,8 @@ const BankSampahPage: React.FC = () => {
     weight: 0,
     pricePerKg: 0,
     totalValue: 0,
-    residentId: ''
+    residentId: '',
+    gang: profile.gangs[0] || 'Gang 1'
   });
 
   useEffect(() => {
@@ -97,12 +101,13 @@ const BankSampahPage: React.FC = () => {
     const matchesDate = filterDate ? d.date === filterDate : true;
     const matchesType = filterType !== 'Semua' ? d.transactionType === filterType : true;
     const matchesMethod = filterMethod !== 'Semua' ? d.paymentMethod === filterMethod : true;
+    const matchesGang = filterGang !== 'Semua' ? d.gang === filterGang : true;
     
     const dDate = new Date(d.date);
     const matchesMonth = filterMonth ? (dDate.getMonth() + 1).toString() === filterMonth : true;
     const matchesYear = filterYear ? dDate.getFullYear().toString() === filterYear : true;
 
-    return matchesSearch && matchesDate && matchesType && matchesMethod && matchesMonth && matchesYear;
+    return matchesSearch && matchesDate && matchesType && matchesMethod && matchesMonth && matchesYear && matchesGang;
   });
 
   // Sort back to descending for display (newest first)
@@ -268,7 +273,8 @@ const BankSampahPage: React.FC = () => {
       description: newDeposit.description || '',
       weight: Number(newDeposit.weight) || 0,
       pricePerKg: Number(newDeposit.pricePerKg) || 0,
-      totalValue: Number(newDeposit.totalValue) || 0
+      totalValue: Number(newDeposit.totalValue) || 0,
+      gang: newDeposit.gang || profile.gangs[0] || 'Gang 1'
     };
 
     try {
@@ -293,7 +299,8 @@ const BankSampahPage: React.FC = () => {
         weight: 0,
         pricePerKg: 0,
         totalValue: 0,
-        residentId: residents[0]?.id || ''
+        residentId: residents[0]?.id || '',
+        gang: profile.gangs[0] || 'Gang 1'
       });
     } catch (error) {
       console.error('Error saving deposit:', error);
@@ -311,7 +318,8 @@ const BankSampahPage: React.FC = () => {
       weight: 0,
       pricePerKg: 0,
       totalValue: 0,
-      residentId: residents[0]?.id || ''
+      residentId: residents[0]?.id || '',
+      gang: profile.gangs[0] || 'Gang 1'
     });
     setIsModalOpen(true);
   };
@@ -426,7 +434,7 @@ const BankSampahPage: React.FC = () => {
               </div>
               
               {/* Filters */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
                 <input 
                   type="text" 
                   placeholder="Cari..." 
@@ -434,6 +442,14 @@ const BankSampahPage: React.FC = () => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"
                 />
+                <select 
+                  value={filterGang} 
+                  onChange={(e) => setFilterGang(e.target.value)}
+                  className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"
+                >
+                  <option value="Semua">Semua Gang</option>
+                  {profile.gangs.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
                 <input 
                   type="date" 
                   value={filterDate}
@@ -502,6 +518,7 @@ const BankSampahPage: React.FC = () => {
                          />
                        </th>
                        <th className="px-6 py-3">Tanggal</th>
+                       <th className="px-6 py-3">Gang</th>
                        <th className="px-6 py-3">Keterangan</th>
                        <th className="px-6 py-3">Metode</th>
                        <th className="px-6 py-3 text-right">Pemasukan</th>
@@ -522,6 +539,11 @@ const BankSampahPage: React.FC = () => {
                            />
                          </td>
                          <td className="px-6 py-4 text-slate-500">{d.date}</td>
+                         <td className="px-6 py-4">
+                           <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded uppercase">
+                             {d.gang || '-'}
+                           </span>
+                         </td>
                          <td className="px-6 py-4 font-medium text-slate-700">
                            <div>{d.description || '-'}</div>
                            <div className="text-xs text-slate-400">{d.wasteType} • {d.weight} Kg</div>
@@ -598,14 +620,15 @@ const BankSampahPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Tanggal</label>
-                  <input 
-                    type="date" 
-                    name="date" 
-                    value={newDeposit.date} 
+                  <label className="text-xs font-bold text-slate-500 uppercase">Gang</label>
+                  <select 
+                    name="gang" 
+                    value={newDeposit.gang} 
                     onChange={handleInputChange} 
                     className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
-                  />
+                  >
+                    {profile.gangs.map(g => <option key={g} value={g}>{g}</option>)}
+                  </select>
                 </div>
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase">Tipe Transaksi</label>
@@ -623,6 +646,16 @@ const BankSampahPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Tanggal</label>
+                  <input 
+                    type="date" 
+                    name="date" 
+                    value={newDeposit.date} 
+                    onChange={handleInputChange} 
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase">Metode Pembayaran</label>
                   <select 
                     name="paymentMethod" 
@@ -634,6 +667,7 @@ const BankSampahPage: React.FC = () => {
                     <option value="Transfer">Transfer</option>
                   </select>
                 </div>
+              </div>
                 {newDeposit.transactionType === 'Pemasukan' && (
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500 uppercase">Jenis Sampah</label>
@@ -661,7 +695,6 @@ const BankSampahPage: React.FC = () => {
                     )}
                   </div>
                 )}
-              </div>
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 uppercase">Keterangan</label>

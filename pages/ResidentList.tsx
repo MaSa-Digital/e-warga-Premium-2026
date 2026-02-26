@@ -580,7 +580,12 @@ const ResidentList: React.FC = () => {
                     className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                   />
                 </th>
-                <th className="px-6 py-4">No KK / Kepala Keluarga</th>
+                <th className="px-6 py-4">No KK</th>
+                <th className="px-6 py-4">NIK</th>
+                <th className="px-6 py-4">Nama</th>
+                <th className="px-6 py-4">L/P</th>
+                <th className="px-6 py-4">Tempat, Tgl Lahir</th>
+                <th className="px-6 py-4">Pekerjaan</th>
                 <th className="px-6 py-4">Alamat & Blok</th>
                 <th className="px-6 py-4">WhatsApp</th>
                 <th className="px-6 py-4">Anggota</th>
@@ -600,8 +605,33 @@ const ResidentList: React.FC = () => {
                     />
                   </td>
                   <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-900">{r.kepalaKeluarga}</div>
-                    <div className="text-xs text-slate-400 font-mono mt-0.5">{r.noKK}</div>
+                    <div className="text-xs text-slate-400 font-mono">{r.noKK}</div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-xs text-slate-400 font-mono">
+                      {r.members.find(m => m.peran === 'Kepala Keluarga')?.nik || r.members[0]?.nik}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="font-semibold text-slate-900 text-sm">{r.kepalaKeluarga}</div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-xs text-slate-600">
+                      {r.members.find(m => m.peran === 'Kepala Keluarga')?.jenisKelamin === 'Laki-Laki' ? 'L' : 'P'}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-xs text-slate-600">
+                      {(() => {
+                        const head = r.members.find(m => m.peran === 'Kepala Keluarga') || r.members[0];
+                        return head ? `${head.tempatLahir}, ${head.tanggalLahir}` : '-';
+                      })()}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-xs text-slate-600 truncate max-w-[120px]">
+                      {r.members.find(m => m.peran === 'Kepala Keluarga')?.pekerjaan || r.members[0]?.pekerjaan}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-sm text-slate-700">{r.alamat}</div>

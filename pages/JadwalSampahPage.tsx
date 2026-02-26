@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { GarbageSchedule } from '../types';
+import { useProfile } from '../context/ProfileContext';
 
 const JadwalSampahPage: React.FC = () => {
+  const { profile } = useProfile();
   const [schedules, setSchedules] = useState<GarbageSchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,7 +38,7 @@ const JadwalSampahPage: React.FC = () => {
     fetchSchedules();
   }, []);
 
-  const gangOptions = ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'];
+  const gangOptions = profile.gangs;
 
   // Apply Filters
   const filteredSchedules = schedules.filter(s => {

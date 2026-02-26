@@ -4,15 +4,20 @@ import { sheetService } from '../services/sheetService';
 import { KasGangRecord } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
 
 const KasGangPage: React.FC = () => {
+  const { profile } = useProfile();
   const [gangRecords, setGangRecords] = useState<KasGangRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterGang, setFilterGang] = useState('Semua');
+  const [filterDate, setFilterDate] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [newRecord, setNewRecord] = useState<Partial<KasGangRecord>>({
-    gangName: 'Gang 1',
+    gangName: profile.gangs[0] || 'Gang 1',
     date: new Date().toISOString().split('T')[0],
     description: '',
     amount: 0,
@@ -23,11 +28,21 @@ const KasGangPage: React.FC = () => {
     unitPrice: 0
   });
   
-  const gangs = ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'];
+  const gangs = profile.gangs;
 
   useEffect(() => {
     fetchRecords();
   }, []);
+
+  const filteredRecords = gangRecords.filter(r => {
+    const matchesSearch = r.description.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          r.category.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesGang = filterGang !== 'Semua' ? r.gangName === filterGang : true;
+    const matchesDate = filterDate ? r.date === filterDate : true;
+    return matchesSearch && matchesGang && matchesDate;
+  });
+
+  const sortedRecords = [...filteredRecords].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const fetchRecords = async () => {
     setLoading(true);
@@ -44,7 +59,7 @@ const KasGangPage: React.FC = () => {
   const openAddModal = () => {
     setEditingId(null);
     setNewRecord({
-      gangName: 'Gang 1',
+      gangName: profile.gangs[0] || 'Gang 1',
       date: new Date().toISOString().split('T')[0],
       description: '',
       amount: 0,
@@ -245,8 +260,31 @@ const KasGangPage: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100">
+        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
            <h3 className="font-bold text-slate-900">Log Transaksi Gabungan Gang</h3>
+           <div className="flex flex-wrap gap-2">
+             <input 
+               type="text" 
+               placeholder="Cari..." 
+               value={searchTerm}
+               onChange={(e) => setSearchTerm(e.target.value)}
+               className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"
+             />
+             <select 
+               value={filterGang} 
+               onChange={(e) => setFilterGang(e.target.value)}
+               className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"
+             >
+               <option value="Semua">Semua Gang</option>
+               {gangs.map(g => <option key={g} value={g}>{g}</option>)}
+             </select>
+             <input 
+               type="date" 
+               value={filterDate}
+               onChange={(e) => setFilterDate(e.target.value)}
+               className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"
+             />
+           </div>
         </div>
         <div className="overflow-x-auto">
            <table className="w-full text-left">
@@ -255,18 +293,29 @@ const KasGangPage: React.FC = () => {
                   <th className="px-6 py-3">Gang</th>
                   <th className="px-6 py-3">Tanggal</th>
                   <th className="px-6 py-3">Keterangan</th>
-                  <th className="px-6 py-3 text-right">Jumlah</th>
+                  <th className="px-6 py-3 text-right">Pemasukan</th>
+                  <th className="px-6 py-3 text-right">Pengeluaran</th>
+                  <th className="px-6 py-3 text-right">Saldo</th>
                   <th className="px-6 py-3 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {gangRecords.map(r => (
+                {sortedRecords.map(r => (
                   <tr key={r.id} className="hover:bg-slate-50/50">
                     <td className="px-6 py-4 font-bold text-slate-900">Gg. {r.gangName}</td>
                     <td className="px-6 py-4 text-slate-500">{r.date}</td>
-                    <td className="px-6 py-4 text-slate-700">{r.description}</td>
-                    <td className={`px-6 py-4 text-right font-bold ${r.type === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {r.type === 'Masuk' ? '+' : '-'}Rp {r.amount.toLocaleString('id-ID')}
+                    <td className="px-6 py-4 text-slate-700">
+                      <div>{r.description}</div>
+                      <div className="text-[10px] text-slate-400 uppercase tracking-tighter">{r.category} • {r.paymentMethod}</div>
+                    </td>
+                    <td className="px-6 py-4 text-right font-bold text-emerald-600">
+                      {r.type === 'Masuk' ? `Rp ${r.amount.toLocaleString('id-ID')}` : '-'}
+                    </td>
+                    <td className="px-6 py-4 text-right font-bold text-rose-600">
+                      {r.type === 'Keluar' ? `Rp ${r.amount.toLocaleString('id-ID')}` : '-'}
+                    </td>
+                    <td className="px-6 py-4 text-right font-mono text-slate-900">
+                      Rp {r.amount.toLocaleString('id-ID')}
                     </td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -291,6 +340,21 @@ const KasGangPage: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="bg-slate-50 font-bold border-t-2 border-slate-200 sticky bottom-0 z-10">
+                <tr>
+                  <td colSpan={3} className="px-6 py-4 text-right text-slate-900 uppercase tracking-wider text-[10px]">Total Terfilter:</td>
+                  <td className="px-6 py-4 text-right text-emerald-600">
+                    Rp {sortedRecords.filter(r => r.type === 'Masuk').reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}
+                  </td>
+                  <td className="px-6 py-4 text-right text-rose-600">
+                    Rp {sortedRecords.filter(r => r.type === 'Keluar').reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}
+                  </td>
+                  <td className="px-6 py-4 text-right text-slate-900 font-mono">
+                    Rp {(sortedRecords.filter(r => r.type === 'Masuk').reduce((acc, curr) => acc + curr.amount, 0) - sortedRecords.filter(r => r.type === 'Keluar').reduce((acc, curr) => acc + curr.amount, 0)).toLocaleString('id-ID')}
+                  </td>
+                  <td></td>
+                </tr>
+              </tfoot>
            </table>
         </div>
       </div>

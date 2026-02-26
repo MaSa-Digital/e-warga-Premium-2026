@@ -10,7 +10,8 @@ const SettingsPage: React.FC = () => {
     systemName: profile.systemName || 'Premium System',
     perumahan: profile.perumahan || 'Perum. Puri Nirwana Residence',
     rt: profile.rt || '011',
-    rw: profile.rw || '008'
+    rw: profile.rw || '008',
+    gangs: profile.gangs || []
   });
   const [passwords, setPasswords] = useState({
     oldPassword: '',
@@ -49,6 +50,19 @@ const SettingsPage: React.FC = () => {
     updateProfile(formData);
     setMessage({ type: 'success', text: 'Profil berhasil diperbarui!' });
     setTimeout(() => setMessage(null), 3000);
+  };
+
+  const handleAddGang = () => {
+    const newGang = prompt('Masukkan nama gang baru:');
+    if (newGang && !formData.gangs.includes(newGang)) {
+      setFormData({ ...formData, gangs: [...formData.gangs, newGang] });
+    }
+  };
+
+  const handleRemoveGang = (gang: string) => {
+    if (window.confirm(`Hapus ${gang} dari daftar?`)) {
+      setFormData({ ...formData, gangs: formData.gangs.filter(g => g !== gang) });
+    }
   };
 
   return (
@@ -151,6 +165,33 @@ const SettingsPage: React.FC = () => {
                   onChange={(e) => setFormData({...formData, rw: e.target.value})}
                   className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
                 />
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Gang / Lorong</label>
+                <button 
+                  onClick={handleAddGang}
+                  className="text-[10px] font-bold text-amber-600 hover:text-amber-700 uppercase tracking-widest"
+                >
+                  + Tambah Gang
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {formData.gangs.map((gang) => (
+                  <div key={gang} className="group flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-100 rounded-lg text-xs font-medium text-slate-700 hover:border-amber-200 transition-all">
+                    {gang}
+                    <button 
+                      onClick={() => handleRemoveGang(gang)}
+                      className="text-slate-300 hover:text-rose-500 transition-colors"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

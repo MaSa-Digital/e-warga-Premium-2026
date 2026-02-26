@@ -11,6 +11,7 @@ interface Profile {
   perumahan: string;
   rt: string;
   rw: string;
+  gangs: string[];
 }
 
 interface ProfileContextType {
@@ -29,7 +30,8 @@ const defaultProfile: Profile = {
   systemName: 'Premium System',
   perumahan: 'Perum. Puri Nirwana Residence',
   rt: '011',
-  rw: '008'
+  rw: '008',
+  gangs: ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa']
 };
 
 const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
