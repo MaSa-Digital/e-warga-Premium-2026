@@ -324,14 +324,6 @@ const KasRTPage: React.FC = () => {
             <Download className="w-4 h-4 mr-2" />
             Ekspor XLS
           </button>
-          {selectedIds.length > 0 && (
-            <button 
-              onClick={handleBulkDelete}
-              className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all border border-rose-200"
-            >
-              Hapus ({selectedIds.length})
-            </button>
-          )}
           <button 
             onClick={openAddModal}
             className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
@@ -382,7 +374,17 @@ const KasRTPage: React.FC = () => {
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-100 flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-slate-900">Riwayat Transaksi</h3>
+            <div className="flex items-center gap-4">
+              <h3 className="font-bold text-slate-900">Riwayat Transaksi</h3>
+              {selectedIds.length > 0 && (
+                <button 
+                  onClick={handleBulkDelete}
+                  className="inline-flex items-center justify-center px-4 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all border border-rose-200 animate-fadeIn"
+                >
+                  Hapus ({selectedIds.length})
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500">Tampilkan</span>
               <select 

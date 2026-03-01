@@ -12,6 +12,7 @@ const KasGangPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterGang, setFilterGang] = useState('Semua');
   const [filterDate, setFilterDate] = useState('');
@@ -83,8 +84,35 @@ const KasGangPage: React.FC = () => {
       try {
         await sheetService.deleteKasGang(id);
         fetchRecords();
+        setSelectedIds(prev => prev.filter(i => i !== id));
       } catch (error) {
         console.error('Error deleting record:', error);
+      }
+    }
+  };
+
+  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedIds(sortedRecords.map(r => r.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectRow = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => sheetService.deleteKasGang(id)));
+        fetchRecords();
+        setSelectedIds([]);
+      } catch (error) {
+        console.error('Error deleting multiple records:', error);
       }
     }
   };
@@ -261,7 +289,22 @@ const KasGangPage: React.FC = () => {
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-           <h3 className="font-bold text-slate-900">Log Transaksi Gabungan Gang</h3>
+           <div className="flex items-center gap-4">
+             <h3 className="font-bold text-slate-900">Log Transaksi Gabungan Gang</h3>
+             {selectedIds.length > 0 && (
+               <div className="flex items-center gap-3 animate-fadeIn">
+                 <span className="text-xs font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                   {selectedIds.length} Terpilih
+                 </span>
+                 <button 
+                   onClick={handleBulkDelete}
+                   className="px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all shadow-sm"
+                 >
+                   Hapus
+                 </button>
+               </div>
+             )}
+           </div>
            <div className="flex flex-wrap gap-2">
              <input 
                type="text" 
@@ -290,6 +333,14 @@ const KasGangPage: React.FC = () => {
            <table className="w-full text-left">
               <thead>
                 <tr className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 w-10">
+                    <input 
+                      type="checkbox" 
+                      onChange={handleSelectAll}
+                      checked={selectedIds.length === sortedRecords.length && sortedRecords.length > 0}
+                      className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                  </th>
                   <th className="px-6 py-3">Gang</th>
                   <th className="px-6 py-3">Tanggal</th>
                   <th className="px-6 py-3">Keterangan</th>
@@ -301,7 +352,15 @@ const KasGangPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {sortedRecords.map(r => (
-                  <tr key={r.id} className="hover:bg-slate-50/50">
+                  <tr key={r.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(r.id) ? 'bg-slate-50' : ''}`}>
+                    <td className="px-6 py-4">
+                      <input 
+                        type="checkbox" 
+                        checked={selectedIds.includes(r.id)}
+                        onChange={() => handleSelectRow(r.id)}
+                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                    </td>
                     <td className="px-6 py-4 font-bold text-slate-900">Gg. {r.gangName}</td>
                     <td className="px-6 py-4 text-slate-500">{r.date}</td>
                     <td className="px-6 py-4 text-slate-700">
@@ -342,7 +401,7 @@ const KasGangPage: React.FC = () => {
               </tbody>
               <tfoot className="bg-slate-50 font-bold border-t-2 border-slate-200 sticky bottom-0 z-10">
                 <tr>
-                  <td colSpan={3} className="px-6 py-4 text-right text-slate-900 uppercase tracking-wider text-[10px]">Total Terfilter:</td>
+                  <td colSpan={4} className="px-6 py-4 text-right text-slate-900 uppercase tracking-wider text-[10px]">Total Terfilter:</td>
                   <td className="px-6 py-4 text-right text-emerald-600">
                     Rp {sortedRecords.filter(r => r.type === 'Masuk').reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}
                   </td>

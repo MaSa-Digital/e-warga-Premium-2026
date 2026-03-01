@@ -13,6 +13,7 @@ const SuggestionBoxPage: React.FC = () => {
     subject: '',
     content: ''
   });
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   useEffect(() => {
@@ -71,8 +72,35 @@ const SuggestionBoxPage: React.FC = () => {
       try {
         await sheetService.deleteSuggestion(id);
         await fetchSuggestions();
+        setSelectedIds(prev => prev.filter(i => i !== id));
       } catch (error) {
         console.error('Error deleting suggestion:', error);
+      }
+    }
+  };
+
+  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedIds(suggestions.map(s => s.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectRow = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} saran terpilih?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => sheetService.deleteSuggestion(id)));
+        await fetchSuggestions();
+        setSelectedIds([]);
+      } catch (error) {
+        console.error('Error deleting multiple suggestions:', error);
       }
     }
   };
@@ -84,15 +112,44 @@ const SuggestionBoxPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Kotak Saran</h1>
           <p className="text-slate-500 text-sm">Sampaikan aspirasi, keluhan, atau saran untuk kemajuan lingkungan kita.</p>
         </div>
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          Kirim Saran
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {profile.role === 'admin' && suggestions.length > 0 && (
+            <div className="flex items-center gap-3 mr-2">
+              <label className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors">
+                <input 
+                  type="checkbox" 
+                  onChange={handleSelectAll}
+                  checked={selectedIds.length === suggestions.length && suggestions.length > 0}
+                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                />
+                Pilih Semua
+              </label>
+              
+              {selectedIds.length > 0 && (
+                <div className="flex items-center gap-2 animate-fadeIn">
+                  <span className="text-xs font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                    {selectedIds.length} Terpilih
+                  </span>
+                  <button 
+                    onClick={handleBulkDelete}
+                    className="inline-flex items-center justify-center px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all shadow-sm"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Kirim Saran
+          </button>
+        </div>
       </div>
 
       {message && (
@@ -114,8 +171,18 @@ const SuggestionBoxPage: React.FC = () => {
           </div>
         ) : (
           suggestions.map((s) => (
-            <div key={s.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition-shadow">
-              <div className="flex justify-between items-start mb-4">
+            <div key={s.id} className={`bg-white rounded-2xl border transition-all p-6 relative ${selectedIds.includes(s.id) ? 'border-slate-900 bg-slate-50/50 shadow-md' : 'border-slate-100 shadow-sm hover:shadow-md'}`}>
+              {profile.role === 'admin' && (
+                <div className="absolute top-6 left-2">
+                  <input 
+                    type="checkbox" 
+                    checked={selectedIds.includes(s.id)}
+                    onChange={() => handleSelectRow(s.id)}
+                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 w-4 h-4"
+                  />
+                </div>
+              )}
+              <div className={`flex justify-between items-start mb-4 ${profile.role === 'admin' ? 'pl-6' : ''}`}>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 font-bold uppercase">
                     {s.name.charAt(0)}

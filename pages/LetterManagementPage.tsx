@@ -210,19 +210,6 @@ const LetterManagementPage: React.FC = () => {
           <p className="text-slate-500 text-sm">Buat dan kelola surat pengantar untuk warga.</p>
         </div>
         <div className="flex items-center gap-2">
-          {selectedIds.length > 0 && (
-            <div className="flex items-center gap-3 animate-fadeIn">
-              <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
-                {selectedIds.length} Terpilih
-              </span>
-              <button 
-                onClick={handleBulkDelete}
-                className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
-              >
-                Hapus
-              </button>
-            </div>
-          )}
           <button 
             onClick={() => {
             setEditingId(null);
@@ -248,8 +235,21 @@ const LetterManagementPage: React.FC = () => {
     </div>
 
     <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100">
+        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
           <h3 className="font-bold text-slate-900">Riwayat Surat Keluar</h3>
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-3 animate-fadeIn">
+              <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                {selectedIds.length} Terpilih
+              </span>
+              <button 
+                onClick={handleBulkDelete}
+                className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
+              >
+                Hapus
+              </button>
+            </div>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
