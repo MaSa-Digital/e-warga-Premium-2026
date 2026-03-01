@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ICONS, COLORS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
+import { Heart } from 'lucide-react';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -19,6 +20,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const navItems = [
     { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ['admin', 'warga'] },
     { name: 'Data Warga', path: '/warga', icon: ICONS.Users, roles: ['admin', 'warga'] },
+    { name: 'Data Janda & Duda', path: '/warga?filter=janda-duda', icon: Heart, roles: ['admin', 'warga'] },
     { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'warga'] },
     { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
     { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'warga'] },

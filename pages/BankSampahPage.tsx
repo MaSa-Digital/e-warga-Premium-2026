@@ -362,12 +362,17 @@ const BankSampahPage: React.FC = () => {
             Ekspor XLS
           </button>
           {selectedIds.length > 0 && (
-            <button 
-              onClick={handleBulkDelete}
-              className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all border border-rose-200"
-            >
-              Hapus ({selectedIds.length})
-            </button>
+            <div className="flex items-center gap-3 animate-fadeIn">
+              <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                {selectedIds.length} Terpilih
+              </span>
+              <button 
+                onClick={handleBulkDelete}
+                className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all border border-rose-200"
+              >
+                Hapus
+              </button>
+            </div>
           )}
           <button 
             onClick={openAddModal}

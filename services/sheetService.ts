@@ -150,6 +150,11 @@ export const sheetService = {
       try {
         const { id, ...data } = item;
         
+        // Strip attributes that might not exist in Appwrite schema to prevent errors
+        if (collectionKey === 'bankSampah') {
+          delete (data as any).gang;
+        }
+        
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {
           // Extract head of family data for top-level attributes in Appwrite
@@ -216,6 +221,11 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
+        
+        // Strip attributes that might not exist in Appwrite schema to prevent errors
+        if (collectionKey === 'bankSampah') {
+          delete (data as any).gang;
+        }
 
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {

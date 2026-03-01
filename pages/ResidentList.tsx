@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { sheetService } from '../services/sheetService';
 import { Resident, FamilyMember } from '../types';
 import * as XLSX from 'xlsx';
@@ -8,6 +9,8 @@ import { useProfile } from '../context/ProfileContext';
 
 const ResidentList: React.FC = () => {
   const { profile } = useProfile();
+  const [searchParams] = useSearchParams();
+  const filterParam = searchParams.get('filter');
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -96,7 +99,15 @@ const ResidentList: React.FC = () => {
     const matchesGang = filterGang ? r.gang === filterGang : true;
     const matchesBlok = filterBlok ? r.blok === filterBlok : true;
     
-    return matchesSearch && matchesStatus && matchesGang && matchesBlok;
+    let matchesSpecialFilter = true;
+    if (filterParam === 'janda-duda') {
+      matchesSpecialFilter = r.members.some(m => {
+        const status = (m.statusPerkawinan || '').toLowerCase();
+        return status.includes('janda') || status.includes('duda') || status.includes('cerai');
+      });
+    }
+    
+    return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesSpecialFilter;
   });
 
   const displayedResidents = displayLimit === 'all' 
@@ -502,14 +513,19 @@ const ResidentList: React.FC = () => {
                 <Download className="w-4 h-4 mr-2" />
                 Export
               </button>
-              {selectedIds.length > 0 && (
-                <button 
-                  onClick={handleBulkDelete}
-                  className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
-                >
-                  Hapus ({selectedIds.length})
-                </button>
-              )}
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-3 animate-fadeIn">
+              <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                {selectedIds.length} Terpilih
+              </span>
+              <button 
+                onClick={handleBulkDelete}
+                className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
+              >
+                Hapus
+              </button>
+            </div>
+          )}
             </>
           )}
           <button 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Letter, Resident } from '../types';
+import { Copy, Check } from 'lucide-react';
 
 const LetterManagementPage: React.FC = () => {
   const [letters, setLetters] = useState<Letter[]>([]);
@@ -11,6 +12,8 @@ const LetterManagementPage: React.FC = () => {
   const [customType, setCustomType] = useState('');
   const [residentSearch, setResidentSearch] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const suggestionRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,6 +70,12 @@ const LetterManagementPage: React.FC = () => {
     setNewLetter(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
   const generateReferenceNumber = (type: string, date: string) => {
     // Simple reference number generator: 470/XXX/RT.011/ROMAN_MONTH/YEAR
     const count = letters.length + 1;
@@ -99,8 +108,35 @@ const LetterManagementPage: React.FC = () => {
       try {
         await sheetService.deleteLetter(id);
         fetchData();
+        setSelectedIds(prev => prev.filter(i => i !== id));
       } catch (error) {
         console.error('Error deleting letter:', error);
+      }
+    }
+  };
+
+  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedIds(letters.map(l => l.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectRow = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} surat terpilih?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => sheetService.deleteLetter(id)));
+        fetchData();
+        setSelectedIds([]);
+      } catch (error) {
+        console.error('Error deleting multiple letters:', error);
       }
     }
   };
@@ -173,8 +209,22 @@ const LetterManagementPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Kelola Surat</h1>
           <p className="text-slate-500 text-sm">Buat dan kelola surat pengantar untuk warga.</p>
         </div>
-        <button 
-          onClick={() => {
+        <div className="flex items-center gap-2">
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-3 animate-fadeIn">
+              <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                {selectedIds.length} Terpilih
+              </span>
+              <button 
+                onClick={handleBulkDelete}
+                className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
+              >
+                Hapus
+              </button>
+            </div>
+          )}
+          <button 
+            onClick={() => {
             setEditingId(null);
             setResidentSearch('');
             setNewLetter({
@@ -195,8 +245,9 @@ const LetterManagementPage: React.FC = () => {
           Buat Surat Baru
         </button>
       </div>
+    </div>
 
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-100">
           <h3 className="font-bold text-slate-900">Riwayat Surat Keluar</h3>
         </div>
@@ -204,6 +255,14 @@ const LetterManagementPage: React.FC = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-6 py-3 w-10">
+                  <input 
+                    type="checkbox" 
+                    onChange={handleSelectAll}
+                    checked={selectedIds.length === letters.length && letters.length > 0}
+                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                  />
+                </th>
                 <th className="px-6 py-3">No. Surat</th>
                 <th className="px-6 py-3">Tanggal</th>
                 <th className="px-6 py-3">Warga</th>
@@ -216,8 +275,27 @@ const LetterManagementPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {letters.length > 0 ? (
                 letters.map((letter) => (
-                  <tr key={letter.id} className="hover:bg-slate-50/50">
-                    <td className="px-6 py-4 text-xs font-mono text-slate-500">{letter.referenceNumber}</td>
+                  <tr key={letter.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(letter.id) ? 'bg-slate-50' : ''}`}>
+                    <td className="px-6 py-4">
+                      <input 
+                        type="checkbox" 
+                        checked={selectedIds.includes(letter.id)}
+                        onChange={() => handleSelectRow(letter.id)}
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                      />
+                    </td>
+                    <td className="px-6 py-4 text-xs font-mono text-slate-500">
+                      <div className="flex items-center gap-2 group">
+                        <span>{letter.referenceNumber}</span>
+                        <button 
+                          onClick={() => handleCopy(letter.referenceNumber, letter.id)}
+                          className={`p-1 rounded transition-all ${copiedId === letter.id ? 'text-emerald-500 bg-emerald-50' : 'text-slate-300 hover:text-amber-500 hover:bg-amber-50 opacity-0 group-hover:opacity-100'}`}
+                          title="Salin No. Surat"
+                        >
+                          {copiedId === letter.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        </button>
+                      </div>
+                    </td>
                     <td className="px-6 py-4 text-sm text-slate-900">{letter.date}</td>
                     <td className="px-6 py-4 text-sm font-medium text-slate-900">{letter.residentName}</td>
                     <td className="px-6 py-4">
@@ -255,7 +333,7 @@ const LetterManagementPage: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500 text-sm">
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-500 text-sm">
                     Belum ada riwayat surat.
                   </td>
                 </tr>

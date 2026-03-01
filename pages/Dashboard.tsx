@@ -4,9 +4,9 @@ import { sheetService } from '../services/sheetService';
 import { Resident, DueRecord, Announcement } from '../types';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  PieChart, Pie, Cell, Legend 
+  PieChart, Pie, Cell, Legend, Label 
 } from 'recharts';
-import { Users, Bell } from 'lucide-react';
+import { Users, Bell, Home, Heart } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
@@ -95,7 +95,17 @@ const Dashboard: React.FC = () => {
     return Object.entries(buckets).map(([name, value]) => ({ name, value }));
   }, [residents]);
 
-  const COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
+  const houseStatusChartData = useMemo(() => {
+    const counts = residents.reduce((acc, res) => {
+      const status = res.statusRumah || 'Lainnya';
+      acc[status] = (acc[status] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [residents]);
+
+  const COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b', '#06b6d4', '#f43f5e'];
 
   const populationStats = useMemo(() => {
     const calculateAge = (birthDate: string) => {
@@ -115,28 +125,36 @@ const Dashboard: React.FC = () => {
     let females = 0;
     let maleChildren = 0;
     let femaleChildren = 0;
+    let janda = 0;
+    let duda = 0;
 
     residents.forEach(res => {
       res.members.forEach(m => {
         total++;
         const age = calculateAge(m.tanggalLahir);
         const jk = (m.jenisKelamin || '').toLowerCase();
+        const status = (m.statusPerkawinan || '').toLowerCase();
+
         if (jk.includes('laki')) {
           males++;
           if (age <= 17) maleChildren++;
+          if (status.includes('cerai') || status.includes('duda')) duda++;
         } else if (jk.includes('perempuan')) {
           females++;
           if (age <= 17) femaleChildren++;
+          if (status.includes('cerai') || status.includes('janda')) janda++;
         }
       });
     });
 
-    return { total, males, females, maleChildren, femaleChildren };
+    return { total, males, females, maleChildren, femaleChildren, janda, duda };
   }, [residents]);
 
   const stats = [
     { label: 'Total Warga', value: residents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500', icon: Users },
     { label: 'Total Anggota', value: populationStats.total, sub: 'Seluruh Jiwa', color: 'bg-indigo-500', icon: Users },
+    { label: 'Janda', value: populationStats.janda, sub: 'Status Cerai/Janda', color: 'bg-purple-500', icon: Heart },
+    { label: 'Duda', value: populationStats.duda, sub: 'Status Cerai/Duda', color: 'bg-orange-500', icon: Heart },
     { label: 'Laki-Laki', value: populationStats.males, sub: 'Dewasa & Anak', color: 'bg-sky-500', icon: Users },
     { label: 'Perempuan', value: populationStats.females, sub: 'Dewasa & Anak', color: 'bg-pink-500', icon: Users },
     { label: 'Anak Laki-Laki', value: populationStats.maleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-cyan-500', icon: Users },
@@ -209,9 +227,52 @@ const Dashboard: React.FC = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Chart: Data Per Gang */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Chart: Status Rumah */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-bold text-slate-900">Donut Chart: Status Rumah</h3>
+            <Home className="w-5 h-5 text-slate-400" />
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0} debounce={50}>
+              <PieChart>
+                <Pie
+                  data={houseStatusChartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {houseStatusChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
+                  ))}
+                  <Label 
+                    value={residents.length} 
+                    position="center" 
+                    className="text-2xl font-bold fill-slate-900"
+                    style={{ fontSize: '24px', fontWeight: 'bold' }}
+                  />
+                  <Label 
+                    value="Rumah" 
+                    position="center" 
+                    dy={20}
+                    className="text-[10px] fill-slate-400 uppercase font-bold"
+                  />
+                </Pie>
+                <Tooltip 
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
+                />
+                <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Chart: Data Per Gang */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-2">
           <div className="flex items-center justify-between mb-6">
             <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
