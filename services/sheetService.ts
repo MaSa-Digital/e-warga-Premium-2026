@@ -33,12 +33,12 @@ const defaultData = {
   residents: [
     {
       id: '1',
-      noKK: '3201010101010101',
+      noKK: '3201010101010001',
       statusKK: 'Sukaraya',
       statusRumah: 'Milik Sendiri',
-      alamat: 'Jl. Melati No. 5',
-      blok: 'B4',
-      noRumah: '12',
+      alamat: 'Jl. Melati No. 1',
+      blok: 'B1',
+      noRumah: '01',
       rt: '011',
       rw: '008',
       kelurahan: 'Sukaraya',
@@ -46,23 +46,126 @@ const defaultData = {
       kota: 'Bekasi',
       provinsi: 'Jawa Barat',
       gang: 'Mawar',
-      kepalaKeluarga: 'Budi Santoso',
+      kepalaKeluarga: 'Abd Rohman',
       members: [
         { 
-          nik: '3201010101010101', 
-          nama: 'Budi Santoso', 
+          nik: '3201010101010001', 
+          nama: 'Abd Rohman', 
           peran: 'Kepala Keluarga',
           jenisKelamin: 'Laki-Laki',
           agama: 'Islam',
           tempatLahir: 'Bekasi',
           tanggalLahir: '1980-01-01',
           pendidikan: 'S1',
-          pekerjaan: 'Karyawan Swasta',
+          pekerjaan: 'Wiraswasta',
           statusPerkawinan: 'Kawin',
-          noWhatsapp: '08123456789'
+          noWhatsapp: '081200000001'
         }
       ],
-      noWhatsapp: '08123456789'
+      noWhatsapp: '081200000001',
+      status: 'Aktif'
+    },
+    {
+      id: '2',
+      noKK: '3201010101010002',
+      statusKK: 'Sukaraya',
+      statusRumah: 'Milik Sendiri',
+      alamat: 'Jl. Melati No. 2',
+      blok: 'B1',
+      noRumah: '02',
+      rt: '011',
+      rw: '008',
+      kelurahan: 'Sukaraya',
+      kecamatan: 'Karang Bahagia',
+      kota: 'Bekasi',
+      provinsi: 'Jawa Barat',
+      gang: 'Melati',
+      kepalaKeluarga: 'Osa Darmawan',
+      members: [
+        { 
+          nik: '3201010101010002', 
+          nama: 'Osa Darmawan', 
+          peran: 'Kepala Keluarga',
+          jenisKelamin: 'Laki-Laki',
+          agama: 'Islam',
+          tempatLahir: 'Bekasi',
+          tanggalLahir: '1985-02-02',
+          pendidikan: 'S1',
+          pekerjaan: 'Karyawan Swasta',
+          statusPerkawinan: 'Kawin',
+          noWhatsapp: '081200000002'
+        }
+      ],
+      noWhatsapp: '081200000002',
+      status: 'Aktif'
+    },
+    {
+      id: '3',
+      noKK: '3201010101010003',
+      statusKK: 'Sukaraya',
+      statusRumah: 'Milik Sendiri',
+      alamat: 'Jl. Melati No. 3',
+      blok: 'B1',
+      noRumah: '03',
+      rt: '011',
+      rw: '008',
+      kelurahan: 'Sukaraya',
+      kecamatan: 'Karang Bahagia',
+      kota: 'Bekasi',
+      provinsi: 'Jawa Barat',
+      gang: 'Anggrek',
+      kepalaKeluarga: 'Subandriyo',
+      members: [
+        { 
+          nik: '3201010101010003', 
+          nama: 'Subandriyo', 
+          peran: 'Kepala Keluarga',
+          jenisKelamin: 'Laki-Laki',
+          agama: 'Islam',
+          tempatLahir: 'Bekasi',
+          tanggalLahir: '1975-03-03',
+          pendidikan: 'SMA',
+          pekerjaan: 'Wiraswasta',
+          statusPerkawinan: 'Kawin',
+          noWhatsapp: '081200000003'
+        }
+      ],
+      noWhatsapp: '081200000003',
+      status: 'Aktif'
+    },
+    {
+      id: '4',
+      noKK: '3201010101010004',
+      statusKK: 'Sukaraya',
+      statusRumah: 'Milik Sendiri',
+      alamat: 'Jl. Melati No. 4',
+      blok: 'B1',
+      noRumah: '04',
+      rt: '011',
+      rw: '008',
+      kelurahan: 'Sukaraya',
+      kecamatan: 'Karang Bahagia',
+      kota: 'Bekasi',
+      provinsi: 'Jawa Barat',
+      gang: 'Kenanga',
+      kepalaKeluarga: 'Lisna',
+      members: [
+        { 
+          nik: '3201010101010004', 
+          nama: 'Lisna', 
+          peran: 'Kepala Keluarga',
+          jenisKelamin: 'Perempuan',
+          agama: 'Islam',
+          tempatLahir: 'Bekasi',
+          tanggalLahir: '1990-04-04',
+          pendidikan: 'SMA',
+          pekerjaan: 'Ibu Rumah Tangga',
+          statusPerkawinan: 'Kawin',
+          noWhatsapp: '081200000004'
+        }
+      ],
+      noWhatsapp: '081200000004',
+      status: 'Aktif'
     }
   ],
   dues: [],
@@ -86,10 +189,10 @@ const defaultData = {
   letters: [],
   suggestions: [],
   organization: [
-    { id: '1', position: 'Ketua RT', name: 'Budi Santoso', period: '2023-2026', order: 1 },
-    { id: '2', position: 'Sekretaris', name: 'Siti Aminah', period: '2023-2026', order: 2 },
-    { id: '3', position: 'Bendahara', name: 'Agus Setiawan', period: '2023-2026', order: 3 },
-    { id: '4', position: 'Linmas', name: 'Mulyono', period: '2023-2026', order: 4 }
+    { id: '1', position: 'Ketua RT', name: 'Abd Rohman', period: '2023-2026', order: 1 },
+    { id: '2', position: 'Sekretaris', name: 'Osa Darmawan', period: '2023-2026', order: 2 },
+    { id: '3', position: 'Bendahara', name: 'Subandriyo', period: '2023-2026', order: 3 },
+    { id: '4', position: 'Linmas', name: 'Lisna', period: '2023-2026', order: 4 }
   ]
 };
 
@@ -149,11 +252,6 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
-        
-        // Strip attributes that might not exist in Appwrite schema to prevent errors
-        if (collectionKey === 'bankSampah') {
-          delete (data as any).gang;
-        }
         
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {
@@ -221,11 +319,6 @@ export const sheetService = {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
-        
-        // Strip attributes that might not exist in Appwrite schema to prevent errors
-        if (collectionKey === 'bankSampah') {
-          delete (data as any).gang;
-        }
 
         // Stringify complex fields for Appwrite Text columns
         if (data.members && typeof data.members !== 'string') {

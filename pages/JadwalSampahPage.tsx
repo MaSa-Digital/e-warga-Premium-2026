@@ -14,6 +14,7 @@ const JadwalSampahPage: React.FC = () => {
   // Filter & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const [filterMonth, setFilterMonth] = useState('');
   const [filterGang, setFilterGang] = useState('Semua');
   const [itemsPerPage, setItemsPerPage] = useState<number | 'all'>(10);
 
@@ -46,7 +47,10 @@ const JadwalSampahPage: React.FC = () => {
     const matchesDate = filterDate ? s.date === filterDate : true;
     const matchesGang = filterGang !== 'Semua' ? (s.gang || []).includes(filterGang) : true;
     
-    return matchesSearch && matchesDate && matchesGang;
+    const sDate = new Date(s.date);
+    const matchesMonth = filterMonth ? (sDate.getMonth() + 1).toString() === filterMonth : true;
+
+    return matchesSearch && matchesDate && matchesGang && matchesMonth;
   });
 
   // Sort by date descending (newest first)
@@ -235,7 +239,7 @@ const JadwalSampahPage: React.FC = () => {
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input 
               type="text" 
               placeholder="Cari catatan..." 
@@ -249,6 +253,25 @@ const JadwalSampahPage: React.FC = () => {
               onChange={(e) => setFilterDate(e.target.value)}
               className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"
             />
+            <select 
+              value={filterMonth} 
+              onChange={(e) => setFilterMonth(e.target.value)}
+              className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"
+            >
+              <option value="">Semua Bulan</option>
+              <option value="1">Januari</option>
+              <option value="2">Februari</option>
+              <option value="3">Maret</option>
+              <option value="4">April</option>
+              <option value="5">Mei</option>
+              <option value="6">Juni</option>
+              <option value="7">Juli</option>
+              <option value="8">Agustus</option>
+              <option value="9">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
             <select 
               value={filterGang} 
               onChange={(e) => setFilterGang(e.target.value)}

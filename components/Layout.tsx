@@ -26,6 +26,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'warga'] },
     { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ['admin', 'warga'] },
     { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ['admin'] },
+    { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
     { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ['admin'] },
     { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin'] },
     { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'warga'] },
