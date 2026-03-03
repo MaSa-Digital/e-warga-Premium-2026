@@ -17,6 +17,7 @@ const GuestBookPage: React.FC = () => {
     visitTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     purpose: '',
     hostResidentId: '',
+    hostName: '',
     vehicleNumber: '',
     photo: ''
   });
@@ -53,11 +54,23 @@ const GuestBookPage: React.FC = () => {
         visitTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         purpose: '',
         hostResidentId: '',
+        hostName: '',
         vehicleNumber: '',
         photo: ''
       });
     }
     setIsModalOpen(true);
+  };
+
+  const handleHostChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const selectedResident = residents.find(r => `${r.kepalaKeluarga} - Blok ${r.blok}/${r.noRumah}` === value);
+    
+    setFormData({
+      ...formData,
+      hostName: value,
+      hostResidentId: selectedResident ? selectedResident.id : ''
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,7 +99,8 @@ const GuestBookPage: React.FC = () => {
     }
   };
 
-  const getResidentName = (id?: string) => {
+  const getResidentName = (id?: string, name?: string) => {
+    if (name) return name;
     if (!id) return '-';
     const resident = residents.find(r => r.id === id);
     return resident ? resident.kepalaKeluarga : 'Unknown Resident';
@@ -142,7 +156,7 @@ const GuestBookPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{guest.name}</td>
                     <td className="px-6 py-4 text-slate-600">{guest.purpose}</td>
-                    <td className="px-6 py-4 text-slate-600">{getResidentName(guest.hostResidentId)}</td>
+                    <td className="px-6 py-4 text-slate-600">{getResidentName(guest.hostResidentId, guest.hostName)}</td>
                     <td className="px-6 py-4">
                       {guest.vehicleNumber ? (
                         <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs font-mono font-bold">
@@ -243,16 +257,19 @@ const GuestBookPage: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Mengunjungi Warga (Opsional)</label>
-                    <select 
-                      value={formData.hostResidentId} 
-                      onChange={(e) => setFormData({...formData, hostResidentId: e.target.value})} 
+                    <input 
+                      type="text" 
+                      list="resident-list"
+                      value={formData.hostName || ''} 
+                      onChange={handleHostChange} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    >
-                      <option value="">-- Tidak Spesifik --</option>
+                      placeholder="Ketik nama warga atau pilih dari list..."
+                    />
+                    <datalist id="resident-list">
                       {residents.map(r => (
-                        <option key={r.id} value={r.id}>{r.kepalaKeluarga} - Blok {r.blok}/{r.noRumah}</option>
+                        <option key={r.id} value={`${r.kepalaKeluarga} - Blok ${r.blok}/${r.noRumah}`} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Nomor Kendaraan (Opsional)</label>

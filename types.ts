@@ -158,7 +158,8 @@ export interface AppUser {
 
 export interface MudikRecord {
   id: string;
-  residentId: string;
+  residentId?: string;
+  residentName?: string;
   startDate: string;
   endDate: string;
   destination: string;
@@ -183,6 +184,7 @@ export interface GuestBookEntry {
   visitTime: string;
   purpose: string;
   hostResidentId?: string;
+  hostName?: string;
   vehicleNumber?: string;
   photo?: string;
 }

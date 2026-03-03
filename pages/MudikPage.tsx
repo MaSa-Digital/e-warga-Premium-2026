@@ -13,7 +13,8 @@ const MudikPage: React.FC = () => {
   
   const [formData, setFormData] = useState<Partial<MudikRecord>>({
     residentId: '',
-    startDate: '',
+    residentName: '',
+    startDate: new Date().toISOString().split('T')[0],
     endDate: '',
     destination: '',
     emergencyContact: '',
@@ -49,6 +50,7 @@ const MudikPage: React.FC = () => {
       setEditingId(null);
       setFormData({
         residentId: '',
+        residentName: '',
         startDate: new Date().toISOString().split('T')[0],
         endDate: '',
         destination: '',
@@ -58,6 +60,17 @@ const MudikPage: React.FC = () => {
       });
     }
     setIsModalOpen(true);
+  };
+
+  const handleResidentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const selectedResident = residents.find(r => `${r.kepalaKeluarga} - Blok ${r.blok}/${r.noRumah}` === value);
+    
+    setFormData({
+      ...formData,
+      residentName: value,
+      residentId: selectedResident ? selectedResident.id : ''
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,7 +99,9 @@ const MudikPage: React.FC = () => {
     }
   };
 
-  const getResidentName = (id: string) => {
+  const getResidentName = (id?: string, name?: string) => {
+    if (name) return name;
+    if (!id) return 'Unknown Resident';
     const resident = residents.find(r => r.id === id);
     return resident ? resident.kepalaKeluarga : 'Unknown Resident';
   };
@@ -135,7 +150,7 @@ const MudikPage: React.FC = () => {
               ) : (
                 mudikRecords.map((record) => (
                   <tr key={record.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId)}</td>
+                    <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId, record.residentName)}</td>
                     <td className="px-6 py-4 text-slate-600">{record.destination}</td>
                     <td className="px-6 py-4 text-slate-600 text-xs">
                       {record.startDate} s/d {record.endDate || '?'}
@@ -199,17 +214,20 @@ const MudikPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2 col-span-2">
                     <label className="text-xs font-bold text-slate-500">Nama Warga</label>
-                    <select 
+                    <input 
+                      type="text" 
                       required 
-                      value={formData.residentId} 
-                      onChange={(e) => setFormData({...formData, residentId: e.target.value})} 
+                      list="resident-list"
+                      value={formData.residentName || ''} 
+                      onChange={handleResidentChange} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    >
-                      <option value="">Pilih Warga</option>
+                      placeholder="Ketik nama warga atau pilih dari list..."
+                    />
+                    <datalist id="resident-list">
                       {residents.map(r => (
-                        <option key={r.id} value={r.id}>{r.kepalaKeluarga} - Blok {r.blok}/{r.noRumah}</option>
+                        <option key={r.id} value={`${r.kepalaKeluarga} - Blok ${r.blok}/${r.noRumah}`} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Tanggal Berangkat</label>
