@@ -1,5 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { AppUser } from '../types';
+import { sheetService } from '../services/sheetService';
 
 interface Profile {
   name: string;
@@ -12,12 +14,14 @@ interface Profile {
   rt: string;
   rw: string;
   gangs: string[];
+  appUser?: AppUser;
 }
 
 interface ProfileContextType {
   profile: Profile;
   updateProfile: (newProfile: Partial<Profile>) => void;
-  loginAsAdmin: (password: string) => boolean;
+  login: (username: string, password?: string) => Promise<boolean>;
+  loginAsAdmin: (password: string) => Promise<boolean>; // Deprecated but kept for compatibility if needed
   logout: () => void;
 }
 
@@ -50,20 +54,34 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   };
 
-  const loginAsAdmin = (password: string) => {
-    if (password === 'admin123') {
-      const adminProfile: Profile = {
-        ...profile,
-        name: 'Admin RT011',
-        email: 'rtsebelaspnr@gmail.com',
-        role: 'admin',
-        photo: 'https://picsum.photos/seed/admin/200/200'
-      };
-      setProfile(adminProfile);
-      localStorage.setItem('user_profile', JSON.stringify(adminProfile));
-      return true;
+  const login = async (username: string, password?: string) => {
+    try {
+      const users = await sheetService.getUsers();
+      // Simple check. In production, use hashing.
+      const user = users.find(u => u.username === username && u.password === password);
+      
+      if (user) {
+        const adminProfile: Profile = {
+          ...profile,
+          name: user.name,
+          email: `${user.username}@rt011.com`,
+          role: 'admin',
+          photo: `https://ui-avatars.com/api/?name=${user.name}&background=random`,
+          appUser: user
+        };
+        setProfile(adminProfile);
+        localStorage.setItem('user_profile', JSON.stringify(adminProfile));
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Login error', error);
+      return false;
     }
-    return false;
+  };
+
+  const loginAsAdmin = async (password: string) => {
+    return login('admin', password);
   };
 
   const logout = () => {
@@ -72,7 +90,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   return (
-    <ProfileContext.Provider value={{ profile, updateProfile, loginAsAdmin, logout }}>
+    <ProfileContext.Provider value={{ profile, updateProfile, login, loginAsAdmin, logout }}>
       {children}
     </ProfileContext.Provider>
   );

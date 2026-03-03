@@ -81,4 +81,56 @@ export const ICONS = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
     </svg>
   ),
+  UserGroup: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+    </svg>
+  ),
+  Mudik: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+    </svg>
+  ),
 };
+
+export const NAV_ITEMS = [
+  { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ['admin', 'warga'] },
+  { 
+    name: 'Data Warga', 
+    path: '/warga', 
+    icon: ICONS.Users, 
+    roles: ['admin', 'warga'],
+    subItems: [
+      { name: 'Semua Warga', path: '/warga' },
+      { name: 'Pindah', path: '/warga?filter=pindah' },
+      { name: 'Meninggal', path: '/warga?filter=meninggal' },
+      { name: 'Janda & Duda', path: '/warga?filter=janda-duda' }
+    ]
+  },
+  { 
+    name: 'Warga Mudik', 
+    path: '/mudik', 
+    icon: ICONS.Mudik, 
+    roles: ['admin', 'warga'],
+    subItems: [
+      { name: 'Data Mudik', path: '/mudik' },
+      { name: 'Petugas Jaga', path: '/mudik/jaga' },
+      { name: 'Buku Tamu', path: '/mudik/tamu' },
+      { name: 'Paket', path: '/mudik/paket' }
+    ]
+  },
+  { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'warga'] },
+  { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
+  { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'warga'] },
+  { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ['admin', 'warga'] },
+  { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ['admin'] },
+  { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
+  { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ['admin'] },
+  { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin'] },
+  { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'warga'] },
+  { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'warga'] },
+  { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'warga'] },
+  { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin'] },
+  { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ['admin'] },
+  { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ['admin'] },
+];

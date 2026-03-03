@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ICONS, COLORS } from '../constants';
+import { ICONS, COLORS, NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
 import { Heart } from 'lucide-react';
 
@@ -12,42 +12,34 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const location = useLocation();
-  const { profile, loginAsAdmin, logout } = useProfile();
+  const { profile, login, logout } = useProfile();
 
-  const navItems = [
-    { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ['admin', 'warga'] },
-    { 
-      name: 'Data Warga', 
-      path: '/warga', 
-      icon: ICONS.Users, 
-      roles: ['admin', 'warga'],
-      subItems: [
-        { name: 'Semua Warga', path: '/warga' },
-        { name: 'Pindah', path: '/warga?filter=pindah' },
-        { name: 'Meninggal', path: '/warga?filter=meninggal' },
-        { name: 'Janda & Duda', path: '/warga?filter=janda-duda' }
-      ]
-    },
-    { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'warga'] },
-    { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
-    { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'warga'] },
-    { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ['admin', 'warga'] },
-    { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ['admin'] },
-    { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
-    { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ['admin'] },
-    { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin'] },
-    { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'warga'] },
-    { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'warga'] },
-    { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'warga'] },
-    { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin'] },
-    { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ['admin'] },
-  ];
+  const filteredNavItems = NAV_ITEMS.filter(item => {
+    // 1. Check basic role (admin vs warga)
+    if (!item.roles.includes(profile.role)) return false;
 
-  const filteredNavItems = navItems.filter(item => item.roles.includes(profile.role));
+    // 2. If admin, check specific permissions
+    if (profile.role === 'admin') {
+      // If no appUser (legacy admin or just logged in as generic admin), show all
+      if (!profile.appUser) return true;
+      
+      // If Full Access, show all
+      if (profile.appUser.role === 'Full Access') return true;
+
+      // Always show Dashboard
+      if (item.path === '/') return true;
+      
+      // Check allowedMenus
+      return profile.appUser.allowedMenus?.includes(item.path);
+    }
+
+    return true;
+  });
 
   const toggleSubMenu = (name: string) => {
     if (expandedMenu === name) {
@@ -57,10 +49,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginAsAdmin(password)) {
+    const success = await login(username, password);
+    if (success) {
       setIsLoginModalOpen(false);
+      setUsername('');
       setPassword('');
       setLoginError(false);
     } else {
@@ -275,17 +269,28 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Username</label>
+                    <input 
+                      type="text" 
+                      required
+                      autoFocus
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
+                      placeholder="admin"
+                    />
+                  </div>
+                  <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Kata Sandi</label>
                     <input 
                       type="password" 
                       required
-                      autoFocus
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className={`w-full px-4 py-3 border rounded-2xl text-sm outline-none transition-all ${loginError ? 'border-rose-500 bg-rose-50' : 'border-slate-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10'}`}
                       placeholder="••••••••"
                     />
-                    {loginError && <p className="text-xs text-rose-500 font-medium">Kata sandi salah. Silakan coba lagi.</p>}
+                    {loginError && <p className="text-xs text-rose-500 font-medium">Username atau kata sandi salah.</p>}
                   </div>
                   <button 
                     type="submit"

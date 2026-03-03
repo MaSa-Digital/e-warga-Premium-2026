@@ -146,3 +146,54 @@ export interface OrganizationMember {
   photo?: string;
   order: number;
 }
+
+export interface AppUser {
+  id: string;
+  username: string;
+  password?: string; // Optional because we might not return it in list
+  role: 'Full Access' | 'Read' | 'Write';
+  allowedMenus: string[]; // List of menu paths or names
+  name: string;
+}
+
+export interface MudikRecord {
+  id: string;
+  residentId: string;
+  startDate: string;
+  endDate: string;
+  destination: string;
+  emergencyContact: string;
+  status: 'Berangkat' | 'Kembali';
+  notes: string;
+}
+
+export interface SecurityGuard {
+  id: string;
+  name: string;
+  shift: 'Pagi' | 'Siang' | 'Malam';
+  date: string;
+  location: string;
+  notes: string;
+}
+
+export interface GuestBookEntry {
+  id: string;
+  name: string;
+  visitDate: string;
+  visitTime: string;
+  purpose: string;
+  hostResidentId?: string;
+  vehicleNumber?: string;
+  photo?: string;
+}
+
+export interface Package {
+  id: string;
+  recipientResidentId: string;
+  courier: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  status: 'Diterima Satpam' | 'Diambil Warga';
+  pickupDate?: string;
+  photo?: string;
+}

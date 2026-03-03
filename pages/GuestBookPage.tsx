@@ -1,0 +1,282 @@
+import React, { useState, useEffect } from 'react';
+import { sheetService } from '../services/sheetService';
+import { GuestBookEntry, Resident } from '../types';
+import { useProfile } from '../context/ProfileContext';
+
+const GuestBookPage: React.FC = () => {
+  const { profile } = useProfile();
+  const [guests, setGuests] = useState<GuestBookEntry[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  
+  const [formData, setFormData] = useState<Partial<GuestBookEntry>>({
+    name: '',
+    visitDate: new Date().toISOString().split('T')[0],
+    visitTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    purpose: '',
+    hostResidentId: '',
+    vehicleNumber: '',
+    photo: ''
+  });
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setIsLoading(true);
+    try {
+      const [guestData, residentData] = await Promise.all([
+        sheetService.getGuestBookEntries(),
+        sheetService.getResidents()
+      ]);
+      setGuests(guestData);
+      setResidents(residentData);
+    } catch (error) {
+      console.error('Failed to fetch data', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOpenModal = (guest?: GuestBookEntry) => {
+    if (guest) {
+      setEditingId(guest.id);
+      setFormData({ ...guest });
+    } else {
+      setEditingId(null);
+      setFormData({
+        name: '',
+        visitDate: new Date().toISOString().split('T')[0],
+        visitTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        purpose: '',
+        hostResidentId: '',
+        vehicleNumber: '',
+        photo: ''
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingId) {
+        await sheetService.updateGuestBookEntry({ ...formData, id: editingId } as GuestBookEntry);
+      } else {
+        await sheetService.addGuestBookEntry({ ...formData, id: Date.now().toString() } as GuestBookEntry);
+      }
+      fetchData();
+      setIsModalOpen(false);
+    } catch (error) {
+      console.error('Error saving record', error);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+      try {
+        await sheetService.deleteGuestBookEntry(id);
+        fetchData();
+      } catch (error) {
+        console.error('Error deleting record', error);
+      }
+    }
+  };
+
+  const getResidentName = (id?: string) => {
+    if (!id) return '-';
+    const resident = residents.find(r => r.id === id);
+    return resident ? resident.kepalaKeluarga : 'Unknown Resident';
+  };
+
+  const canEdit = profile.role === 'admin' || (profile.appUser && profile.appUser.role !== 'Read');
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Buku Tamu</h1>
+          <p className="text-slate-500">Catatan kunjungan tamu lingkungan.</p>
+        </div>
+        {canEdit && (
+          <button 
+            onClick={() => handleOpenModal()}
+            className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
+          >
+            + Catat Tamu
+          </button>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <th className="px-6 py-4">Waktu</th>
+                <th className="px-6 py-4">Nama Tamu</th>
+                <th className="px-6 py-4">Tujuan / Keperluan</th>
+                <th className="px-6 py-4">Mengunjungi</th>
+                <th className="px-6 py-4">Kendaraan</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
+                </tr>
+              ) : guests.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Belum ada data tamu.</td>
+                </tr>
+              ) : (
+                guests.map((guest) => (
+                  <tr key={guest.id} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-6 py-4 text-slate-600 text-xs">
+                      <div className="font-bold text-slate-900">{guest.visitDate}</div>
+                      <div>{guest.visitTime}</div>
+                    </td>
+                    <td className="px-6 py-4 font-medium text-slate-900">{guest.name}</td>
+                    <td className="px-6 py-4 text-slate-600">{guest.purpose}</td>
+                    <td className="px-6 py-4 text-slate-600">{getResidentName(guest.hostResidentId)}</td>
+                    <td className="px-6 py-4">
+                      {guest.vehicleNumber ? (
+                        <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs font-mono font-bold">
+                          {guest.vehicleNumber}
+                        </span>
+                      ) : '-'}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      {canEdit && (
+                        <div className="flex justify-end gap-2">
+                          <button 
+                            onClick={() => handleOpenModal(guest)}
+                            className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(guest.id)}
+                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+              <h2 className="text-xl font-bold text-slate-900">{editingId ? 'Edit Tamu' : 'Catat Tamu Baru'}</h2>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto p-6">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500">Nama Tamu</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.name} 
+                      onChange={(e) => setFormData({...formData, name: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Nama Lengkap Tamu"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Tanggal Berkunjung</label>
+                    <input 
+                      type="date" 
+                      required 
+                      value={formData.visitDate} 
+                      onChange={(e) => setFormData({...formData, visitDate: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Jam Berkunjung</label>
+                    <input 
+                      type="time" 
+                      required 
+                      value={formData.visitTime} 
+                      onChange={(e) => setFormData({...formData, visitTime: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                    />
+                  </div>
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500">Keperluan</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.purpose} 
+                      onChange={(e) => setFormData({...formData, purpose: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: Silaturahmi, Mengantar Paket"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Mengunjungi Warga (Opsional)</label>
+                    <select 
+                      value={formData.hostResidentId} 
+                      onChange={(e) => setFormData({...formData, hostResidentId: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    >
+                      <option value="">-- Tidak Spesifik --</option>
+                      {residents.map(r => (
+                        <option key={r.id} value={r.id}>{r.kepalaKeluarga} - Blok {r.blok}/{r.noRumah}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Nomor Kendaraan (Opsional)</label>
+                    <input 
+                      type="text" 
+                      value={formData.vehicleNumber} 
+                      onChange={(e) => setFormData({...formData, vehicleNumber: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="B 1234 ABC"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors">Batal</button>
+                  <button type="submit" className="px-5 py-2.5 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">Simpan</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default GuestBookPage;

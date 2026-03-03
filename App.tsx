@@ -17,6 +17,11 @@ import ReportChartsPage from './pages/ReportChartsPage';
 import ReportPage from './pages/ReportPage';
 import SuggestionBoxPage from './pages/SuggestionBoxPage';
 import OrganizationPage from './pages/OrganizationPage';
+import UserManagementPage from './pages/UserManagementPage';
+import MudikPage from './pages/MudikPage';
+import SecuritySchedulePage from './pages/SecuritySchedulePage';
+import GuestBookPage from './pages/GuestBookPage';
+import PackagePage from './pages/PackagePage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -27,6 +32,10 @@ const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/warga" element={<ResidentList />} />
+            <Route path="/mudik" element={<MudikPage />} />
+            <Route path="/mudik/jaga" element={<SecuritySchedulePage />} />
+            <Route path="/mudik/tamu" element={<GuestBookPage />} />
+            <Route path="/mudik/paket" element={<PackagePage />} />
             <Route path="/iuran" element={<DuesManagement />} />
             <Route path="/kas-rt" element={<KasRTPage />} />
             <Route path="/kas-gang" element={<KasGangPage />} />
@@ -39,6 +48,7 @@ const App: React.FC = () => {
             <Route path="/laporan" element={<ReportPage />} />
             <Route path="/saran" element={<SuggestionBoxPage />} />
             <Route path="/organisasi" element={<OrganizationPage />} />
+            <Route path="/users" element={<UserManagementPage />} />
             <Route path="/pengaturan" element={<SettingsPage />} />
           </Routes>
         </Layout>

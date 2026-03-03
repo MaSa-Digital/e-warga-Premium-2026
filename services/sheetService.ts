@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -25,6 +25,11 @@ const COLLECTIONS = {
   letters: import.meta.env.VITE_APPWRITE_LETTERS_COLLECTION_ID,
   suggestions: import.meta.env.VITE_APPWRITE_SUGGESTIONS_COLLECTION_ID,
   organization: import.meta.env.VITE_APPWRITE_ORGANIZATION_COLLECTION_ID,
+  users: import.meta.env.VITE_APPWRITE_USERS_COLLECTION_ID,
+  mudik: import.meta.env.VITE_APPWRITE_MUDIK_COLLECTION_ID,
+  security: import.meta.env.VITE_APPWRITE_SECURITY_COLLECTION_ID,
+  guestbook: import.meta.env.VITE_APPWRITE_GUESTBOOK_COLLECTION_ID,
+  packages: import.meta.env.VITE_APPWRITE_PACKAGES_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -193,7 +198,21 @@ const defaultData = {
     { id: '2', position: 'Sekretaris', name: 'Osa Darmawan', period: '2023-2026', order: 2 },
     { id: '3', position: 'Bendahara', name: 'Subandriyo', period: '2023-2026', order: 3 },
     { id: '4', position: 'Linmas', name: 'Lisna', period: '2023-2026', order: 4 }
-  ]
+  ],
+  users: [
+    { 
+      id: 'admin', 
+      username: 'admin', 
+      password: '123', // In a real app, hash this!
+      role: 'Full Access', 
+      allowedMenus: [], // Empty means all for Full Access, or we can list all
+      name: 'Super Admin' 
+    }
+  ],
+  mudik: [],
+  security: [],
+  guestbook: [],
+  packages: []
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -228,6 +247,9 @@ export const sheetService = {
           }
           if (item.gang && collectionKey === 'garbageSchedules' && typeof item.gang === 'string') {
             try { item.gang = JSON.parse(item.gang); } catch (e) { item.gang = []; }
+          }
+          if (item.allowedMenus && collectionKey === 'users' && typeof item.allowedMenus === 'string') {
+            try { item.allowedMenus = JSON.parse(item.allowedMenus); } catch (e) { item.allowedMenus = []; }
           }
           // Convert numeric fields back from strings if they were stored as strings
           if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
@@ -278,6 +300,9 @@ export const sheetService = {
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
           data.gang = JSON.stringify(data.gang);
+        }
+        if (data.allowedMenus && collectionKey === 'users' && Array.isArray(data.allowedMenus)) {
+          data.allowedMenus = JSON.stringify(data.allowedMenus);
         }
 
         // Convert numeric fields for Appwrite
@@ -345,6 +370,9 @@ export const sheetService = {
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
           data.gang = JSON.stringify(data.gang);
+        }
+        if (data.allowedMenus && collectionKey === 'users' && Array.isArray(data.allowedMenus)) {
+          data.allowedMenus = JSON.stringify(data.allowedMenus);
         }
 
         // Convert numeric fields for Appwrite
@@ -457,6 +485,31 @@ export const sheetService = {
   addOrganizationMember: async (member: OrganizationMember) => sheetService.addToCollection('organization', member),
   updateOrganizationMember: async (member: OrganizationMember) => sheetService.updateInCollection('organization', member),
   deleteOrganizationMember: async (id: string) => sheetService.deleteFromCollection('organization', id),
+
+  getUsers: async (): Promise<AppUser[]> => sheetService.fetchCollection<AppUser>('users'),
+  addUser: async (user: AppUser) => sheetService.addToCollection('users', user),
+  updateUser: async (user: AppUser) => sheetService.updateInCollection('users', user),
+  deleteUser: async (id: string) => sheetService.deleteFromCollection('users', id),
+
+  getMudikRecords: async (): Promise<MudikRecord[]> => sheetService.fetchCollection<MudikRecord>('mudik'),
+  addMudikRecord: async (record: MudikRecord) => sheetService.addToCollection('mudik', record),
+  updateMudikRecord: async (record: MudikRecord) => sheetService.updateInCollection('mudik', record),
+  deleteMudikRecord: async (id: string) => sheetService.deleteFromCollection('mudik', id),
+
+  getSecurityGuards: async (): Promise<SecurityGuard[]> => sheetService.fetchCollection<SecurityGuard>('security'),
+  addSecurityGuard: async (guard: SecurityGuard) => sheetService.addToCollection('security', guard),
+  updateSecurityGuard: async (guard: SecurityGuard) => sheetService.updateInCollection('security', guard),
+  deleteSecurityGuard: async (id: string) => sheetService.deleteFromCollection('security', id),
+
+  getGuestBookEntries: async (): Promise<GuestBookEntry[]> => sheetService.fetchCollection<GuestBookEntry>('guestbook'),
+  addGuestBookEntry: async (entry: GuestBookEntry) => sheetService.addToCollection('guestbook', entry),
+  updateGuestBookEntry: async (entry: GuestBookEntry) => sheetService.updateInCollection('guestbook', entry),
+  deleteGuestBookEntry: async (id: string) => sheetService.deleteFromCollection('guestbook', id),
+
+  getPackages: async (): Promise<Package[]> => sheetService.fetchCollection<Package>('packages'),
+  addPackage: async (pkg: Package) => sheetService.addToCollection('packages', pkg),
+  updatePackage: async (pkg: Package) => sheetService.updateInCollection('packages', pkg),
+  deletePackage: async (id: string) => sheetService.deleteFromCollection('packages', id),
 
   // ... other methods can be implemented similarly
   getTrashSchedule: async (): Promise<TrashSchedule[]> => {

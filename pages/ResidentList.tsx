@@ -83,6 +83,8 @@ const ResidentList: React.FC = () => {
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
   const [editingMemberIndex, setEditingMemberIndex] = useState<number | null>(null);
 
+  const canEdit = profile.role === 'admin' && (!profile.appUser || profile.appUser.role !== 'Read');
+
   const filteredResidents = residents.filter(r => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = 
@@ -529,7 +531,7 @@ const ResidentList: React.FC = () => {
             accept=".xlsx, .xls" 
             className="hidden" 
           />
-          {profile.role === 'admin' && (
+          {canEdit && (
             <>
               <button 
                 onClick={() => fileInputRef.current?.click()}
@@ -547,15 +549,17 @@ const ResidentList: React.FC = () => {
               </button>
             </>
           )}
-          <button 
-            onClick={openAddModal}
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            Tambah Keluarga
-          </button>
+          {canEdit && (
+            <button 
+              onClick={openAddModal}
+              className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              Tambah Keluarga
+            </button>
+          )}
         </div>
       </div>
 
@@ -579,12 +583,14 @@ const ResidentList: React.FC = () => {
                 <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
                   {selectedIds.length} Terpilih
                 </span>
-                <button 
-                  onClick={handleBulkDelete}
-                  className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
-                >
-                  Hapus
-                </button>
+                {canEdit && (
+                  <button 
+                    onClick={handleBulkDelete}
+                    className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
+                  >
+                    Hapus
+                  </button>
+                )}
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -735,7 +741,7 @@ const ResidentList: React.FC = () => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       </button>
-                      {profile.role === 'admin' && (
+                      {canEdit && (
                         <>
                           <button 
                             onClick={() => openEditModal(r)}

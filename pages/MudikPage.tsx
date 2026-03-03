@@ -1,0 +1,291 @@
+import React, { useState, useEffect } from 'react';
+import { sheetService } from '../services/sheetService';
+import { MudikRecord, Resident } from '../types';
+import { useProfile } from '../context/ProfileContext';
+
+const MudikPage: React.FC = () => {
+  const { profile } = useProfile();
+  const [mudikRecords, setMudikRecords] = useState<MudikRecord[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  
+  const [formData, setFormData] = useState<Partial<MudikRecord>>({
+    residentId: '',
+    startDate: '',
+    endDate: '',
+    destination: '',
+    emergencyContact: '',
+    status: 'Berangkat',
+    notes: ''
+  });
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setIsLoading(true);
+    try {
+      const [mudikData, residentsData] = await Promise.all([
+        sheetService.getMudikRecords(),
+        sheetService.getResidents()
+      ]);
+      setMudikRecords(mudikData);
+      setResidents(residentsData);
+    } catch (error) {
+      console.error('Failed to fetch data', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOpenModal = (record?: MudikRecord) => {
+    if (record) {
+      setEditingId(record.id);
+      setFormData({ ...record });
+    } else {
+      setEditingId(null);
+      setFormData({
+        residentId: '',
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: '',
+        destination: '',
+        emergencyContact: '',
+        status: 'Berangkat',
+        notes: ''
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingId) {
+        await sheetService.updateMudikRecord({ ...formData, id: editingId } as MudikRecord);
+      } else {
+        await sheetService.addMudikRecord({ ...formData, id: Date.now().toString() } as MudikRecord);
+      }
+      fetchData();
+      setIsModalOpen(false);
+    } catch (error) {
+      console.error('Error saving record', error);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+      try {
+        await sheetService.deleteMudikRecord(id);
+        fetchData();
+      } catch (error) {
+        console.error('Error deleting record', error);
+      }
+    }
+  };
+
+  const getResidentName = (id: string) => {
+    const resident = residents.find(r => r.id === id);
+    return resident ? resident.kepalaKeluarga : 'Unknown Resident';
+  };
+
+  const canEdit = profile.role === 'admin' || (profile.appUser && profile.appUser.role !== 'Read');
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Data Warga Mudik</h1>
+          <p className="text-slate-500">Pantau warga yang sedang bepergian/mudik.</p>
+        </div>
+        {canEdit && (
+          <button 
+            onClick={() => handleOpenModal()}
+            className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
+          >
+            + Catat Mudik
+          </button>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <th className="px-6 py-4">Nama Warga</th>
+                <th className="px-6 py-4">Tujuan</th>
+                <th className="px-6 py-4">Tanggal</th>
+                <th className="px-6 py-4">Kontak Darurat</th>
+                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
+                </tr>
+              ) : mudikRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Belum ada data mudik.</td>
+                </tr>
+              ) : (
+                mudikRecords.map((record) => (
+                  <tr key={record.id} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId)}</td>
+                    <td className="px-6 py-4 text-slate-600">{record.destination}</td>
+                    <td className="px-6 py-4 text-slate-600 text-xs">
+                      {record.startDate} s/d {record.endDate || '?'}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">{record.emergencyContact}</td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
+                        record.status === 'Berangkat' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
+                      }`}>
+                        {record.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      {canEdit && (
+                        <div className="flex justify-end gap-2">
+                          <button 
+                            onClick={() => handleOpenModal(record)}
+                            className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(record.id)}
+                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+              <h2 className="text-xl font-bold text-slate-900">{editingId ? 'Edit Data Mudik' : 'Catat Warga Mudik'}</h2>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto p-6">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500">Nama Warga</label>
+                    <select 
+                      required 
+                      value={formData.residentId} 
+                      onChange={(e) => setFormData({...formData, residentId: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    >
+                      <option value="">Pilih Warga</option>
+                      {residents.map(r => (
+                        <option key={r.id} value={r.id}>{r.kepalaKeluarga} - Blok {r.blok}/{r.noRumah}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Tanggal Berangkat</label>
+                    <input 
+                      type="date" 
+                      required 
+                      value={formData.startDate} 
+                      onChange={(e) => setFormData({...formData, startDate: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Tanggal Kembali (Rencana)</label>
+                    <input 
+                      type="date" 
+                      value={formData.endDate} 
+                      onChange={(e) => setFormData({...formData, endDate: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Tujuan Mudik</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.destination} 
+                      onChange={(e) => setFormData({...formData, destination: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: Surabaya"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Kontak Darurat</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.emergencyContact} 
+                      onChange={(e) => setFormData({...formData, emergencyContact: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="No HP / Keluarga"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status</label>
+                    <select 
+                      value={formData.status} 
+                      onChange={(e) => setFormData({...formData, status: e.target.value as any})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    >
+                      <option value="Berangkat">Berangkat</option>
+                      <option value="Kembali">Kembali</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500">Catatan Tambahan</label>
+                    <textarea 
+                      value={formData.notes} 
+                      onChange={(e) => setFormData({...formData, notes: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: Titip kunci di satpam, lampu teras nyala"
+                      rows={3}
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors">Batal</button>
+                  <button type="submit" className="px-5 py-2.5 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">Simpan</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default MudikPage;
