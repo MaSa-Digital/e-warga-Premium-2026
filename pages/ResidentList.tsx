@@ -57,7 +57,7 @@ const ResidentList: React.FC = () => {
 
   const [customPekerjaanHead, setCustomPekerjaanHead] = useState('');
   const [customPekerjaanMember, setCustomPekerjaanMember] = useState('');
-  const [showPindah, setShowPindah] = useState(false);
+  // const [showPindah, setShowPindah] = useState(false); // Removed in favor of navigation filter
 
   useEffect(() => {
     fetchResidents();
@@ -95,17 +95,35 @@ const ResidentList: React.FC = () => {
         (m.nama || '').toLowerCase().includes(searchLower) ||
         (m.nik || '').toLowerCase().includes(searchLower)
       );
-    const matchesStatus = showPindah ? r.status === 'Pindah' : r.status === 'Aktif';
-    const matchesGang = filterGang ? r.gang === filterGang : true;
-    const matchesBlok = filterBlok ? r.blok === filterBlok : true;
     
+    let matchesStatus = true;
     let matchesSpecialFilter = true;
-    if (filterParam === 'janda-duda') {
+
+    if (filterParam === 'pindah') {
+      matchesStatus = r.status === 'Pindah';
+    } else if (filterParam === 'meninggal') {
+      matchesStatus = r.status === 'Meninggal';
+    } else if (filterParam === 'janda-duda') {
+      matchesStatus = r.status === 'Aktif' || !r.status; // Default to Aktif if undefined
       matchesSpecialFilter = r.members.some(m => {
         const status = (m.statusPerkawinan || '').toLowerCase();
         return status.includes('janda') || status.includes('duda') || status.includes('cerai');
       });
+    } else {
+      // Default view (Semua Warga) - usually shows Aktif only, or maybe all?
+      // Let's assume default view shows 'Aktif' unless user explicitly toggles something.
+      // But wait, the previous logic had a 'showPindah' toggle.
+      // If we use navigation, we should stick to navigation.
+      // Let's make default view show 'Aktif'.
+      matchesStatus = r.status === 'Aktif' || !r.status;
     }
+
+    // Override status check if manual toggle is used (optional, but maybe confusing if mixed with nav)
+    // Let's remove the manual toggle button if we rely on nav, or keep it as a local override?
+    // The user requested navigation menu items. Let's rely on filterParam.
+    
+    const matchesGang = filterGang ? r.gang === filterGang : true;
+    const matchesBlok = filterBlok ? r.blok === filterBlok : true;
     
     return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesSpecialFilter;
   });
@@ -206,12 +224,26 @@ const ResidentList: React.FC = () => {
 
   const handleBulkDelete = async () => {
     if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data warga terpilih?`)) {
+      setLoading(true);
       try {
-        await Promise.all(selectedIds.map(id => sheetService.deleteResident(id)));
-        fetchResidents();
+        // Process in batches of 3 to avoid rate limits and CORS errors
+        const batchSize = 3;
+        for (let i = 0; i < selectedIds.length; i += batchSize) {
+          const batch = selectedIds.slice(i, i + batchSize);
+          await Promise.all(batch.map(id => sheetService.deleteResident(id)));
+          // Small delay between batches
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        
+        await fetchResidents();
         setSelectedIds([]);
       } catch (error) {
         console.error('Error deleting multiple residents:', error);
+        alert('Terjadi kesalahan saat menghapus data. Sebagian data mungkin sudah terhapus.');
+        // Refresh to show current state even if error occurred
+        fetchResidents();
+      } finally {
+        setLoading(false);
       }
     }
   };
@@ -592,13 +624,7 @@ const ResidentList: React.FC = () => {
               </select>
             </div>
             <div className="flex items-center gap-2 ml-auto md:ml-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Status:</span>
-              <button 
-                onClick={() => setShowPindah(!showPindah)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${showPindah ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}
-              >
-                {showPindah ? 'Pindah' : 'Aktif'}
-              </button>
+              {/* Status filter is now handled via navigation */}
             </div>
           </div>
         </div>
@@ -686,7 +712,11 @@ const ResidentList: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${r.status === 'Pindah' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      r.status === 'Pindah' ? 'bg-rose-100 text-rose-600' : 
+                      r.status === 'Meninggal' ? 'bg-slate-100 text-slate-600' : 
+                      'bg-emerald-100 text-emerald-600'
+                    }`}>
                       {r.status || 'Aktif'}
                     </span>
                   </td>
@@ -864,6 +894,7 @@ const ResidentList: React.FC = () => {
                     <select name="status" value={residentData.status} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Aktif">Aktif</option>
                       <option value="Pindah">Pindah</option>
+                      <option value="Meninggal">Meninggal</option>
                     </select>
                   </div>
                 </div>

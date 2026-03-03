@@ -41,7 +41,7 @@ export interface Resident {
   jenisKelamin?: string;
   members: FamilyMember[];
   noWhatsapp: string;
-  status: 'Aktif' | 'Pindah';
+  status: 'Aktif' | 'Pindah' | 'Meninggal';
 }
 
 export interface DueRecord {

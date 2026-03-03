@@ -14,13 +14,24 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(false);
+  const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const location = useLocation();
   const { profile, loginAsAdmin, logout } = useProfile();
 
   const navItems = [
     { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ['admin', 'warga'] },
-    { name: 'Data Warga', path: '/warga', icon: ICONS.Users, roles: ['admin', 'warga'] },
-    { name: 'Data Janda & Duda', path: '/warga?filter=janda-duda', icon: Heart, roles: ['admin', 'warga'] },
+    { 
+      name: 'Data Warga', 
+      path: '/warga', 
+      icon: ICONS.Users, 
+      roles: ['admin', 'warga'],
+      subItems: [
+        { name: 'Semua Warga', path: '/warga' },
+        { name: 'Pindah', path: '/warga?filter=pindah' },
+        { name: 'Meninggal', path: '/warga?filter=meninggal' },
+        { name: 'Janda & Duda', path: '/warga?filter=janda-duda' }
+      ]
+    },
     { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'warga'] },
     { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
     { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'warga'] },
@@ -37,6 +48,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   ];
 
   const filteredNavItems = navItems.filter(item => item.roles.includes(profile.role));
+
+  const toggleSubMenu = (name: string) => {
+    if (expandedMenu === name) {
+      setExpandedMenu(null);
+    } else {
+      setExpandedMenu(name);
+    }
+  };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +104,69 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
           <nav className="flex-1 px-4 space-y-1 mt-4 overflow-y-auto custom-scrollbar">
             {filteredNavItems.map((item) => {
-              const isActive = location.pathname === item.path;
+              // Check if any subItem is active
+              const isSubActive = item.subItems?.some(sub => 
+                location.pathname + location.search === sub.path || 
+                (sub.path === '/warga' && location.pathname === '/warga' && !location.search)
+              );
+              const isActive = location.pathname === item.path && !item.subItems;
+              const isExpanded = expandedMenu === item.name || (expandedMenu === null && isSubActive);
+
+              if (item.subItems) {
+                return (
+                  <div key={item.name}>
+                    <button
+                      onClick={() => toggleSubMenu(item.name)}
+                      className={`
+                        w-full flex items-center justify-between px-4 py-2.5 rounded-xl transition-all duration-200
+                        ${isSubActive || isExpanded
+                          ? 'bg-slate-800 text-white' 
+                          : 'text-slate-400 hover:bg-slate-800 hover:text-white'}
+                      `}
+                    >
+                      <div className="flex items-center gap-3">
+                        <item.icon />
+                        <span className="text-sm">{item.name}</span>
+                      </div>
+                      <svg 
+                        xmlns="http://www.w3.org/2000/svg" 
+                        className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} 
+                        fill="none" 
+                        viewBox="0 0 24 24" 
+                        stroke="currentColor"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    
+                    {isExpanded && (
+                      <div className="mt-1 ml-4 pl-4 border-l border-slate-700 space-y-1">
+                        {item.subItems.map((sub) => {
+                          const isSubItemActive = location.pathname + location.search === sub.path || 
+                            (sub.path === '/warga' && location.pathname === '/warga' && !location.search);
+                          
+                          return (
+                            <Link
+                              key={sub.path}
+                              to={sub.path}
+                              onClick={() => setIsSidebarOpen(false)}
+                              className={`
+                                block px-4 py-2 rounded-lg text-sm transition-all duration-200
+                                ${isSubItemActive 
+                                  ? 'text-amber-500 font-semibold bg-slate-800' 
+                                  : 'text-slate-400 hover:text-white hover:bg-slate-800'}
+                              `}
+                            >
+                              {sub.name}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <Link
                   key={item.path}
