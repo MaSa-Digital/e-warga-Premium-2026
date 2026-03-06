@@ -11,6 +11,7 @@ export interface FamilyMember {
   pekerjaan: string;
   statusPerkawinan: string;
   noWhatsapp: string;
+  status?: 'Aktif' | 'Meninggal' | 'Pindah';
 }
 
 export interface Resident {

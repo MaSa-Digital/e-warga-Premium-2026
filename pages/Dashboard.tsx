@@ -35,16 +35,20 @@ const Dashboard: React.FC = () => {
     fetchData();
   }, []);
 
+  const activeResidents = residents.filter(r => r.status === 'Aktif' || !r.status);
+
   const gangChartData = useMemo(() => {
-    const gangCounts = residents.reduce((acc, res) => {
+    const gangCounts = activeResidents.reduce((acc, res) => {
       const gang = (res.gang || 'Lainnya').trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
       if (!acc[gang]) {
         acc[gang] = { LakiLaki: 0, Perempuan: 0 };
       }
       res.members.forEach(m => {
-        const jk = (m.jenisKelamin || '').toLowerCase();
-        if (jk.includes('laki')) acc[gang].LakiLaki++;
-        else if (jk.includes('perempuan')) acc[gang].Perempuan++;
+        if (m.status === 'Aktif' || !m.status) {
+          const jk = (m.jenisKelamin || '').toLowerCase();
+          if (jk.includes('laki')) acc[gang].LakiLaki++;
+          else if (jk.includes('perempuan')) acc[gang].Perempuan++;
+        }
       });
       return acc;
     }, {} as Record<string, { LakiLaki: number, Perempuan: number }>);
@@ -59,7 +63,7 @@ const Dashboard: React.FC = () => {
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [residents]);
+  }, [activeResidents]);
 
   const ageChartData = useMemo(() => {
     const calculateAge = (birthDate: string) => {
@@ -82,29 +86,31 @@ const Dashboard: React.FC = () => {
       '51+ (Lansia)': 0
     };
 
-    residents.forEach(res => {
+    activeResidents.forEach(res => {
       res.members.forEach(member => {
-        const age = calculateAge(member.tanggalLahir);
-        if (age <= 12) buckets['0-12 (Anak)']++;
-        else if (age <= 18) buckets['13-18 (Remaja)']++;
-        else if (age <= 35) buckets['19-35 (Pemuda)']++;
-        else if (age <= 50) buckets['36-50 (Dewasa)']++;
-        else buckets['51+ (Lansia)']++;
+        if (member.status === 'Aktif' || !member.status) {
+          const age = calculateAge(member.tanggalLahir);
+          if (age <= 12) buckets['0-12 (Anak)']++;
+          else if (age <= 18) buckets['13-18 (Remaja)']++;
+          else if (age <= 35) buckets['19-35 (Pemuda)']++;
+          else if (age <= 50) buckets['36-50 (Dewasa)']++;
+          else buckets['51+ (Lansia)']++;
+        }
       });
     });
 
     return Object.entries(buckets).map(([name, value]) => ({ name, value }));
-  }, [residents]);
+  }, [activeResidents]);
 
   const houseStatusChartData = useMemo(() => {
-    const counts = residents.reduce((acc, res) => {
+    const counts = activeResidents.reduce((acc, res) => {
       const status = res.statusRumah || 'Lainnya';
       acc[status] = (acc[status] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [residents]);
+  }, [activeResidents]);
 
   const COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b', '#06b6d4', '#f43f5e'];
 
@@ -129,30 +135,32 @@ const Dashboard: React.FC = () => {
     let janda = 0;
     let duda = 0;
 
-    residents.forEach(res => {
+    activeResidents.forEach(res => {
       res.members.forEach(m => {
-        total++;
-        const age = calculateAge(m.tanggalLahir);
-        const jk = (m.jenisKelamin || '').toLowerCase();
-        const status = (m.statusPerkawinan || '').toLowerCase();
+        if (m.status === 'Aktif' || !m.status) {
+          total++;
+          const age = calculateAge(m.tanggalLahir);
+          const jk = (m.jenisKelamin || '').toLowerCase();
+          const status = (m.statusPerkawinan || '').toLowerCase();
 
-        if (jk.includes('laki')) {
-          males++;
-          if (age <= 17) maleChildren++;
-          if (status.includes('cerai') || status.includes('duda')) duda++;
-        } else if (jk.includes('perempuan')) {
-          females++;
-          if (age <= 17) femaleChildren++;
-          if (status.includes('cerai') || status.includes('janda')) janda++;
+          if (jk.includes('laki')) {
+            males++;
+            if (age <= 17) maleChildren++;
+            if (status.includes('cerai') || status.includes('duda')) duda++;
+          } else if (jk.includes('perempuan')) {
+            females++;
+            if (age <= 17) femaleChildren++;
+            if (status.includes('cerai') || status.includes('janda')) janda++;
+          }
         }
       });
     });
 
     return { total, males, females, maleChildren, femaleChildren, janda, duda };
-  }, [residents]);
+  }, [activeResidents]);
 
   const stats = [
-    { label: 'Total Warga', value: residents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500', icon: Users },
+    { label: 'Total Warga', value: activeResidents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500', icon: Users },
     { label: 'Total Anggota', value: populationStats.total, sub: 'Seluruh Jiwa', color: 'bg-indigo-500', icon: Users },
     { label: 'Janda', value: populationStats.janda, sub: 'Status Cerai/Janda', color: 'bg-purple-500', icon: Heart },
     { label: 'Duda', value: populationStats.duda, sub: 'Status Cerai/Duda', color: 'bg-orange-500', icon: Heart },
@@ -299,7 +307,7 @@ const Dashboard: React.FC = () => {
                     <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
                   ))}
                   <Label 
-                    value={residents.length} 
+                    value={activeResidents.length} 
                     position="center" 
                     className="text-2xl font-bold fill-slate-900"
                     style={{ fontSize: '24px', fontWeight: 'bold' }}

@@ -85,54 +85,58 @@ const ResidentList: React.FC = () => {
 
   const canEdit = profile.role === 'admin' && (!profile.appUser || profile.appUser.role !== 'Read');
 
-  const filteredResidents = residents.filter(r => {
+  const allIndividuals = residents.flatMap(r => 
+    r.members.map(m => ({
+      ...m,
+      residentId: r.id,
+      noKK: r.noKK,
+      alamat: r.alamat,
+      blok: r.blok,
+      noRumah: r.noRumah,
+      rt: r.rt,
+      rw: r.rw,
+      gang: r.gang,
+      familyStatus: r.status,
+      fullResident: r
+    }))
+  );
+
+  const filteredIndividuals = allIndividuals.filter(ind => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = 
-      (r.kepalaKeluarga || '').toLowerCase().includes(searchLower) ||
-      (r.blok || '').toLowerCase().includes(searchLower) ||
-      (r.noRumah || '').toLowerCase().includes(searchLower) ||
-      (r.gang || '').toLowerCase().includes(searchLower) ||
-      (r.noKK || '').toLowerCase().includes(searchLower) ||
-      r.members.some(m => 
-        (m.nama || '').toLowerCase().includes(searchLower) ||
-        (m.nik || '').toLowerCase().includes(searchLower)
-      );
+      (ind.nama || '').toLowerCase().includes(searchLower) ||
+      (ind.nik || '').toLowerCase().includes(searchLower) ||
+      (ind.blok || '').toLowerCase().includes(searchLower) ||
+      (ind.noRumah || '').toLowerCase().includes(searchLower) ||
+      (ind.gang || '').toLowerCase().includes(searchLower) ||
+      (ind.noKK || '').toLowerCase().includes(searchLower);
     
     let matchesStatus = true;
     let matchesSpecialFilter = true;
 
     if (filterParam === 'pindah') {
-      matchesStatus = r.status === 'Pindah';
+      matchesStatus = ind.status === 'Pindah' || ind.familyStatus === 'Pindah';
     } else if (filterParam === 'meninggal') {
-      matchesStatus = r.status === 'Meninggal';
+      matchesStatus = ind.status === 'Meninggal';
     } else if (filterParam === 'janda-duda') {
-      matchesStatus = r.status === 'Aktif' || !r.status; // Default to Aktif if undefined
-      matchesSpecialFilter = r.members.some(m => {
-        const status = (m.statusPerkawinan || '').toLowerCase();
-        return status.includes('janda') || status.includes('duda') || status.includes('cerai');
-      });
+      // Show active families only for janda/duda list
+      matchesStatus = (ind.familyStatus === 'Aktif' || !ind.familyStatus) && (ind.status === 'Aktif' || !ind.status);
+      const status = (ind.statusPerkawinan || '').toLowerCase();
+      matchesSpecialFilter = status.includes('janda') || status.includes('duda') || status.includes('cerai');
     } else {
-      // Default view (Semua Warga) - usually shows Aktif only, or maybe all?
-      // Let's assume default view shows 'Aktif' unless user explicitly toggles something.
-      // But wait, the previous logic had a 'showPindah' toggle.
-      // If we use navigation, we should stick to navigation.
-      // Let's make default view show 'Aktif'.
-      matchesStatus = r.status === 'Aktif' || !r.status;
+      // Default: Show active individuals in active families
+      matchesStatus = (ind.status === 'Aktif' || !ind.status) && (ind.familyStatus === 'Aktif' || !ind.familyStatus);
     }
 
-    // Override status check if manual toggle is used (optional, but maybe confusing if mixed with nav)
-    // Let's remove the manual toggle button if we rely on nav, or keep it as a local override?
-    // The user requested navigation menu items. Let's rely on filterParam.
-    
-    const matchesGang = filterGang ? r.gang === filterGang : true;
-    const matchesBlok = filterBlok ? r.blok === filterBlok : true;
+    const matchesGang = filterGang ? ind.gang === filterGang : true;
+    const matchesBlok = filterBlok ? ind.blok === filterBlok : true;
     
     return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesSpecialFilter;
   });
 
-  const displayedResidents = displayLimit === 'all' 
-    ? filteredResidents 
-    : filteredResidents.slice(0, displayLimit);
+  const displayedIndividuals = displayLimit === 'all' 
+    ? filteredIndividuals 
+    : filteredIndividuals.slice(0, displayLimit);
 
   const gangs = Array.from(new Set(residents.map(r => r.gang).filter(Boolean))).sort();
   const bloks = Array.from(new Set(residents.map(r => r.blok).filter(Boolean))).sort();
@@ -173,7 +177,8 @@ const ResidentList: React.FC = () => {
         pendidikan: 'SD',
         pekerjaan: type === 'Istri' ? 'Ibu Rumah Tangga' : 'Belum/Tidak Bekerja',
         statusPerkawinan: type === 'Istri' ? 'Kawin' : 'Belum Kawin',
-        noWhatsapp: ''
+        noWhatsapp: '',
+        status: 'Aktif'
       });
     }
     setIsMemberFormOpen(true);
@@ -212,7 +217,7 @@ const ResidentList: React.FC = () => {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      setSelectedIds(displayedResidents.map(r => r.id));
+      setSelectedIds(displayedIndividuals.map(ind => ind.residentId));
     } else {
       setSelectedIds([]);
     }
@@ -279,7 +284,8 @@ const ResidentList: React.FC = () => {
       pendidikan: 'SLTA',
       pekerjaan: 'Karyawan Swasta',
       statusPerkawinan: 'Kawin',
-      noWhatsapp: ''
+      noWhatsapp: '',
+      status: 'Aktif'
     });
     setAdditionalMembers([]);
     setCustomPekerjaanHead('');
@@ -392,6 +398,7 @@ const ResidentList: React.FC = () => {
           'Provinsi': r.provinsi,
           'Status Rumah': r.statusRumah,
           'Status Warga': r.status,
+          'Status Individu': m.status || 'Aktif',
           'NIK': m.nik,
           'Nama': m.nama,
           'Peran': m.peran,
@@ -467,7 +474,8 @@ const ResidentList: React.FC = () => {
             pendidikan: row['Pendidikan'] || 'SLTA',
             pekerjaan: row['Pekerjaan'] || 'Lainnya',
             statusPerkawinan: row['Status Perkawinan'] || 'Kawin',
-            noWhatsapp: String(row['WhatsApp'] || '')
+            noWhatsapp: String(row['WhatsApp'] || ''),
+            status: row['Status Individu'] || 'Aktif'
           });
         });
 
@@ -617,94 +625,89 @@ const ResidentList: React.FC = () => {
                   <input 
                     type="checkbox" 
                     onChange={handleSelectAll}
-                    checked={displayedResidents.length > 0 && displayedResidents.every(r => selectedIds.includes(r.id))}
+                    checked={displayedIndividuals.length > 0 && displayedIndividuals.every(ind => selectedIds.includes(ind.residentId))}
                     className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                   />
                 </th>
                 <th className="px-6 py-4">No KK</th>
                 <th className="px-6 py-4">NIK</th>
                 <th className="px-6 py-4">Nama</th>
+                <th className="px-6 py-4">Peran</th>
                 <th className="px-6 py-4">L/P</th>
                 <th className="px-6 py-4">Tempat, Tgl Lahir</th>
                 <th className="px-6 py-4">Pekerjaan</th>
                 <th className="px-6 py-4">Alamat & Blok</th>
                 <th className="px-6 py-4">WhatsApp</th>
-                <th className="px-6 py-4">Anggota</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {displayedResidents.map((r) => (
-                <tr key={r.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(r.id) ? 'bg-slate-50' : ''}`}>
+              {displayedIndividuals.map((ind) => (
+                <tr key={`${ind.residentId}-${ind.nik}`} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(ind.residentId) ? 'bg-slate-50' : ''}`}>
                   <td className="px-6 py-4">
                     <input 
                       type="checkbox" 
-                      checked={selectedIds.includes(r.id)}
-                      onChange={() => handleSelectRow(r.id)}
+                      checked={selectedIds.includes(ind.residentId)}
+                      onChange={() => handleSelectRow(ind.residentId)}
                       className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                     />
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-xs text-slate-400 font-mono">{r.noKK}</div>
+                    <div className="text-xs text-slate-400 font-mono">{ind.noKK}</div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-xs text-slate-400 font-mono">
-                      {r.members.find(m => m.peran === 'Kepala Keluarga')?.nik || r.members[0]?.nik}
+                      {ind.nik}
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-900 text-sm">{r.kepalaKeluarga}</div>
+                    <div className="font-semibold text-slate-900 text-sm">{ind.nama}</div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-xs text-slate-600 font-medium">{ind.peran}</div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-xs text-slate-600">
-                      {r.members.find(m => m.peran === 'Kepala Keluarga')?.jenisKelamin === 'Laki-Laki' ? 'L' : 'P'}
+                      {ind.jenisKelamin === 'Laki-Laki' ? 'L' : 'P'}
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-xs text-slate-600">
-                      {(() => {
-                        const head = r.members.find(m => m.peran === 'Kepala Keluarga') || r.members[0];
-                        return head ? `${head.tempatLahir}, ${head.tanggalLahir}` : '-';
-                      })()}
+                      {ind.tempatLahir}, {ind.tanggalLahir}
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-xs text-slate-600 truncate max-w-[120px]">
-                      {r.members.find(m => m.peran === 'Kepala Keluarga')?.pekerjaan || r.members[0]?.pekerjaan}
+                      {ind.pekerjaan}
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-sm text-slate-700">{r.alamat}</div>
-                    <div className="text-xs text-slate-400">{r.gang} • Blok {r.blok} No {r.noRumah} • RT {r.rt}/RW {r.rw}</div>
+                    <div className="text-sm text-slate-700">{ind.alamat}</div>
+                    <div className="text-xs text-slate-400">{ind.gang} • Blok {ind.blok} No {ind.noRumah} • RT {ind.rt}/RW {ind.rw}</div>
                   </td>
                   <td className="px-6 py-4">
-                    <a href={`https://wa.me/${r.noWhatsapp}`} className="inline-flex items-center text-emerald-600 hover:text-emerald-700 text-sm font-medium">
+                    <a href={`https://wa.me/${ind.noWhatsapp}`} className="inline-flex items-center text-emerald-600 hover:text-emerald-700 text-sm font-medium">
                       <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.246 2.248 3.484 5.232 3.484 8.412-.003 6.557-5.338 11.892-11.893 11.892-1.997-.001-3.951-.5-5.688-1.448l-6.309 1.656zm6.224-3.92s.149.088.407.234c1.562.884 3.35 1.352 5.182 1.353 5.817 0 10.547-4.728 10.55-10.547.002-2.82-1.1-5.47-3.098-7.468-1.999-1.999-4.648-3.099-7.464-3.1-5.821 0-10.548 4.732-10.551 10.549 0 2.052.54 4.053 1.562 5.8l-.234-.408-1.082 3.951 4.052-1.064h.268z" />
                       </svg>
-                      {r.noWhatsapp}
+                      {ind.noWhatsapp}
                     </a>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-800">
-                      {r.members.length} Orang
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      r.status === 'Pindah' ? 'bg-rose-100 text-rose-600' : 
-                      r.status === 'Meninggal' ? 'bg-slate-100 text-slate-600' : 
+                      ind.status === 'Meninggal' || ind.familyStatus === 'Meninggal' ? 'bg-slate-100 text-slate-600' : 
+                      ind.status === 'Pindah' || ind.familyStatus === 'Pindah' ? 'bg-rose-100 text-rose-600' : 
                       'bg-emerald-100 text-emerald-600'
                     }`}>
-                      {r.status || 'Aktif'}
+                      {ind.status || ind.familyStatus || 'Aktif'}
                     </span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
                       <button 
                         onClick={() => {
-                          setSelectedResident(r);
+                          setSelectedResident(ind.fullResident);
                           setIsDetailModalOpen(true);
                         }}
                         className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
@@ -718,7 +721,7 @@ const ResidentList: React.FC = () => {
                       {canEdit && (
                         <>
                           <button 
-                            onClick={() => openEditModal(r)}
+                            onClick={() => openEditModal(ind.fullResident)}
                             className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                             title="Edit"
                           >
@@ -727,7 +730,7 @@ const ResidentList: React.FC = () => {
                             </svg>
                           </button>
                           <button 
-                            onClick={() => handleDelete(r.id)}
+                            onClick={() => handleDelete(ind.residentId)}
                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                             title="Hapus"
                           >
@@ -801,7 +804,14 @@ const ResidentList: React.FC = () => {
                           <p className="text-sm font-bold text-slate-900">{m.nama}</p>
                           <p className="text-xs text-slate-500">{m.peran} • {m.nik}</p>
                         </div>
-                        <span className="px-2 py-0.5 rounded bg-white border border-slate-100 text-[10px] font-bold text-slate-600 uppercase">{m.jenisKelamin}</span>
+                        <div className="flex items-center gap-2">
+                          {m.status && m.status !== 'Aktif' && (
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${m.status === 'Meninggal' ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                              {m.status}
+                            </span>
+                          )}
+                          <span className="px-2 py-0.5 rounded bg-white border border-slate-100 text-[10px] font-bold text-slate-600 uppercase">{m.jenisKelamin}</span>
+                        </div>
                       </div>
                       <div className="grid grid-cols-2 gap-y-2 gap-x-4 mt-3 pt-3 border-t border-slate-100">
                         <div>
@@ -964,6 +974,14 @@ const ResidentList: React.FC = () => {
                     </select>
                   </div>
                   <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status Individu</label>
+                    <select name="status" value={headData.status || 'Aktif'} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                      <option value="Aktif">Aktif</option>
+                      <option value="Meninggal">Meninggal</option>
+                      <option value="Pindah">Pindah</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">WhatsApp</label>
                     <input type="tel" name="noWhatsapp" value={headData.noWhatsapp} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
@@ -993,6 +1011,11 @@ const ResidentList: React.FC = () => {
                           <p className="text-xs text-slate-500">{m.peran} • {m.nik}</p>
                         </div>
                         <div className="flex items-center gap-2">
+                          {m.status && m.status !== 'Aktif' && (
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${m.status === 'Meninggal' ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                              {m.status}
+                            </span>
+                          )}
                           <span className="text-[10px] font-bold text-slate-400 uppercase mr-2">{m.jenisKelamin}</span>
                           <button 
                             type="button" 
@@ -1207,6 +1230,14 @@ const ResidentList: React.FC = () => {
                   </select>
                 </div>
               )}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500">Status Warga</label>
+                <select name="status" value={newMember.status || 'Aktif'} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                  <option value="Aktif">Aktif</option>
+                  <option value="Meninggal">Meninggal</option>
+                  <option value="Pindah">Pindah</option>
+                </select>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">WhatsApp</label>
                 <input type="tel" name="noWhatsapp" value={newMember.noWhatsapp} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
