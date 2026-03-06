@@ -22,6 +22,7 @@ import MudikPage from './pages/MudikPage';
 import SecuritySchedulePage from './pages/SecuritySchedulePage';
 import GuestBookPage from './pages/GuestBookPage';
 import PackagePage from './pages/PackagePage';
+import ImportExportPage from './pages/ImportExportPage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -50,6 +51,7 @@ const App: React.FC = () => {
             <Route path="/organisasi" element={<OrganizationPage />} />
             <Route path="/users" element={<UserManagementPage />} />
             <Route path="/pengaturan" element={<SettingsPage />} />
+            <Route path="/import-export" element={<ImportExportPage />} />
           </Routes>
         </Layout>
       </HashRouter>

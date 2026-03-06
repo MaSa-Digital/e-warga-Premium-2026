@@ -524,31 +524,6 @@ const ResidentList: React.FC = () => {
           <p className="text-slate-500 text-sm">Kelola data keluarga, alamat, dan kontak warga.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleImport} 
-            accept=".xlsx, .xls" 
-            className="hidden" 
-          />
-          {canEdit && (
-            <>
-              <button 
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all shadow-sm"
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                Import
-              </button>
-              <button 
-                onClick={handleExport}
-                className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all shadow-sm"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </button>
-            </>
-          )}
           {canEdit && (
             <button 
               onClick={openAddModal}

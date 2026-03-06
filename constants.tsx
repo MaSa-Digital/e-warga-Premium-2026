@@ -133,4 +133,5 @@ export const NAV_ITEMS = [
   { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin'] },
   { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ['admin'] },
   { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ['admin'] },
+  { name: 'Import/Export', path: '/import-export', icon: ICONS.DocumentText, roles: ['admin'] },
 ];

@@ -6,13 +6,14 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell, Legend, Label 
 } from 'recharts';
-import { Users, Bell, Home, Heart } from 'lucide-react';
+import { Users, Bell, Home, Heart, Eye, X } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
   const [dues, setDues] = useState<DueRecord[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -179,7 +180,7 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="p-6 space-y-4">
           {announcements.length > 0 ? announcements.slice(0, 3).map((ann) => (
-            <div key={ann.id} className="flex gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
+            <div key={ann.id} className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
               <div className="w-12 h-12 bg-white rounded-lg flex-shrink-0 flex flex-col items-center justify-center border border-slate-200">
                 <span className="text-[10px] uppercase font-bold text-slate-400">
                   {new Date(ann.date).toLocaleString('id-ID', { month: 'short' })}
@@ -188,16 +189,63 @@ const Dashboard: React.FC = () => {
                   {new Date(ann.date).getDate()}
                 </span>
               </div>
-              <div>
-                <h4 className="font-semibold text-slate-900 text-sm">{ann.title}</h4>
-                <p className="text-xs text-slate-500 mt-1 line-clamp-2">{ann.content}</p>
+              <div className="flex-1 min-w-0">
+                <h4 className="font-semibold text-slate-900 text-sm truncate">{ann.title}</h4>
               </div>
+              <button 
+                onClick={() => setSelectedAnnouncement(ann)}
+                className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                title="Lihat Detail"
+              >
+                <Eye className="w-5 h-5" />
+              </button>
             </div>
           )) : (
             <p className="text-sm text-slate-400 italic text-center py-8">Belum ada pengumuman aktif.</p>
           )}
         </div>
       </div>
+
+      {/* Detail Announcement Modal */}
+      {selectedAnnouncement && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-300">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center text-amber-600">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900">Detail Pengumuman</h3>
+                  <p className="text-xs text-slate-500">{new Date(selectedAnnouncement.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setSelectedAnnouncement(null)}
+                className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-8">
+              <h2 className="text-xl font-bold text-slate-900 mb-4">{selectedAnnouncement.title}</h2>
+              <div className="prose prose-slate prose-sm max-w-none text-slate-600 leading-relaxed">
+                {selectedAnnouncement.content.split('\n').map((line, i) => (
+                  <p key={i} className="mb-2">{line}</p>
+                ))}
+              </div>
+            </div>
+            <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
+              <button 
+                onClick={() => setSelectedAnnouncement(null)}
+                className="px-6 py-2 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

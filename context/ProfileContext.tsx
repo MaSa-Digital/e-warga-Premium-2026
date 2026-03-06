@@ -26,11 +26,11 @@ interface ProfileContextType {
 }
 
 const defaultProfile: Profile = {
-  name: 'Warga RT011',
-  email: '-',
+  name: 'Admin RT011',
+  email: 'admin@rt011.com',
   phone: '-',
-  role: 'warga',
-  photo: 'https://picsum.photos/seed/user/200/200',
+  role: 'admin',
+  photo: 'https://ui-avatars.com/api/?name=Admin&background=0f172a&color=fff',
   systemName: 'Premium System',
   perumahan: 'Perum. Puri Nirwana Residence',
   rt: '011',
@@ -43,7 +43,8 @@ const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
 export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [profile, setProfile] = useState<Profile>(() => {
     const saved = localStorage.getItem('user_profile');
-    return saved ? JSON.parse(saved) : defaultProfile;
+    const p = saved ? JSON.parse(saved) : defaultProfile;
+    return { ...p, role: 'admin' }; // Force admin for full access
   });
 
   const updateProfile = (newProfile: Partial<Profile>) => {

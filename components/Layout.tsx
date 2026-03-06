@@ -19,27 +19,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const location = useLocation();
   const { profile, login, logout } = useProfile();
 
-  const filteredNavItems = NAV_ITEMS.filter(item => {
-    // 1. Check basic role (admin vs warga)
-    if (!item.roles.includes(profile.role)) return false;
-
-    // 2. If admin, check specific permissions
-    if (profile.role === 'admin') {
-      // If no appUser (legacy admin or just logged in as generic admin), show all
-      if (!profile.appUser) return true;
-      
-      // If Full Access, show all
-      if (profile.appUser.role === 'Full Access') return true;
-
-      // Always show Dashboard
-      if (item.path === '/') return true;
-      
-      // Check allowedMenus
-      return profile.appUser.allowedMenus?.includes(item.path);
-    }
-
-    return true;
-  });
+  const filteredNavItems = NAV_ITEMS;
 
   const toggleSubMenu = (name: string) => {
     if (expandedMenu === name) {
