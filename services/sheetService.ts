@@ -276,27 +276,35 @@ export const sheetService = {
         const { id, ...data } = item;
         
         // Stringify complex fields for Appwrite Text columns
-        if (data.members && typeof data.members !== 'string') {
-          // Extract head of family data for top-level attributes in Appwrite
-          const membersArray = Array.isArray(data.members) ? data.members : [];
-          const head = membersArray.find((m: any) => m.peran === 'Kepala Keluarga') || membersArray[0];
-          
-          if (head) {
-            data.nik = head.nik || '';
-            data.nama = head.nama || data.kepalaKeluarga || '';
-            data.tempatLahir = head.tempatLahir || '';
-            data.tanggalLahir = head.tanggalLahir || '';
-            data.pekerjaan = head.pekerjaan || '';
+        if (collectionKey === 'residents') {
+          // Ensure required fields are present
+          data.nik = data.nik || '';
+          data.nama = data.nama || data.kepalaKeluarga || '';
+          data.alamat = data.alamat || '';
+          data.noKK = data.noKK || '';
+
+          if (data.members && typeof data.members !== 'string') {
+            // Extract head of family data for top-level attributes in Appwrite
+            const membersArray = Array.isArray(data.members) ? data.members : [];
+            const head = membersArray.find((m: any) => m.peran === 'Kepala Keluarga') || membersArray[0];
             
-            // Normalize jenisKelamin to match Appwrite Enum (Laki-Laki / Perempuan)
-            let jk = String(head.jenisKelamin || '').trim();
-            if (jk.toLowerCase().startsWith('l')) jk = 'Laki-Laki';
-            else if (jk.toLowerCase().startsWith('p')) jk = 'Perempuan';
-            else jk = 'Laki-Laki'; // Default fallback
-            data.jenisKelamin = jk;
+            if (head) {
+              data.nik = head.nik || data.nik;
+              data.nama = head.nama || data.nama;
+              data.tempatLahir = head.tempatLahir || '';
+              data.tanggalLahir = head.tanggalLahir || '';
+              data.pekerjaan = head.pekerjaan || '';
+              
+              // Normalize jenisKelamin to match Appwrite Enum (Laki-Laki / Perempuan)
+              let jk = String(head.jenisKelamin || '').trim();
+              if (jk.toLowerCase().startsWith('l')) jk = 'Laki-Laki';
+              else if (jk.toLowerCase().startsWith('p')) jk = 'Perempuan';
+              else jk = 'Laki-Laki'; // Default fallback
+              data.jenisKelamin = jk;
+            }
+            
+            data.members = JSON.stringify(data.members);
           }
-          
-          data.members = JSON.stringify(data.members);
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
           data.gang = JSON.stringify(data.gang);
@@ -346,27 +354,35 @@ export const sheetService = {
         const { id, ...data } = item;
 
         // Stringify complex fields for Appwrite Text columns
-        if (data.members && typeof data.members !== 'string') {
-          // Extract head of family data for top-level attributes in Appwrite
-          const membersArray = Array.isArray(data.members) ? data.members : [];
-          const head = membersArray.find((m: any) => m.peran === 'Kepala Keluarga') || membersArray[0];
-          
-          if (head) {
-            data.nik = head.nik || '';
-            data.nama = head.nama || data.kepalaKeluarga || '';
-            data.tempatLahir = head.tempatLahir || '';
-            data.tanggalLahir = head.tanggalLahir || '';
-            data.pekerjaan = head.pekerjaan || '';
-            
-            // Normalize jenisKelamin to match Appwrite Enum (Laki-Laki / Perempuan)
-            let jk = String(head.jenisKelamin || '').trim();
-            if (jk.toLowerCase().startsWith('l')) jk = 'Laki-Laki';
-            else if (jk.toLowerCase().startsWith('p')) jk = 'Perempuan';
-            else jk = 'Laki-Laki'; // Default fallback
-            data.jenisKelamin = jk;
-          }
+        if (collectionKey === 'residents') {
+          // Ensure required fields are present
+          data.nik = data.nik || '';
+          data.nama = data.nama || data.kepalaKeluarga || '';
+          data.alamat = data.alamat || '';
+          data.noKK = data.noKK || '';
 
-          data.members = JSON.stringify(data.members);
+          if (data.members && typeof data.members !== 'string') {
+            // Extract head of family data for top-level attributes in Appwrite
+            const membersArray = Array.isArray(data.members) ? data.members : [];
+            const head = membersArray.find((m: any) => m.peran === 'Kepala Keluarga') || membersArray[0];
+            
+            if (head) {
+              data.nik = head.nik || data.nik;
+              data.nama = head.nama || data.nama;
+              data.tempatLahir = head.tempatLahir || '';
+              data.tanggalLahir = head.tanggalLahir || '';
+              data.pekerjaan = head.pekerjaan || '';
+              
+              // Normalize jenisKelamin to match Appwrite Enum (Laki-Laki / Perempuan)
+              let jk = String(head.jenisKelamin || '').trim();
+              if (jk.toLowerCase().startsWith('l')) jk = 'Laki-Laki';
+              else if (jk.toLowerCase().startsWith('p')) jk = 'Perempuan';
+              else jk = 'Laki-Laki'; // Default fallback
+              data.jenisKelamin = jk;
+            }
+            
+            data.members = JSON.stringify(data.members);
+          }
         }
         if (data.gang && collectionKey === 'garbageSchedules' && Array.isArray(data.gang)) {
           data.gang = JSON.stringify(data.gang);

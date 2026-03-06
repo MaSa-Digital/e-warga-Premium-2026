@@ -21,7 +21,7 @@ const ImportExportPage: React.FC = () => {
   const [filterBlok, setFilterBlok] = useState('');
   const [filterGang, setFilterGang] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
-  const [filterYear, setFilterYear] = useState(new Date().getFullYear().toString());
+  const [filterYear, setFilterYear] = useState('');
 
   const gangs = ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'];
   const bloks = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -214,34 +214,36 @@ const ImportExportPage: React.FC = () => {
         alert('Data warga berhasil diimpor!');
       } else if (activeTab === 'mudik') {
         for (const row of data) {
-          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === String(row['Nama Warga'] || '').toLowerCase());
+          const residentName = row['Nama Warga'] || row['Nama_Warga'] || row['nama_warga'] || '';
+          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === String(residentName).toLowerCase());
           const record: MudikRecord = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             residentId: resident?.id || '',
-            residentName: row['Nama Warga'] || '',
-            destination: row['Tujuan'] || '',
-            startDate: row['Tanggal Berangkat'] ? new Date(row['Tanggal Berangkat']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            endDate: row['Tanggal Kembali'] ? new Date(row['Tanggal Kembali']).toISOString().split('T')[0] : '',
-            emergencyContact: String(row['Kontak Darurat'] || ''),
-            status: (row['Status'] === 'Berangkat' || row['Status'] === 'Kembali') ? row['Status'] : 'Berangkat',
-            notes: row['Catatan'] || ''
+            residentName: residentName,
+            destination: row['Tujuan'] || row['tujuan'] || '',
+            startDate: (row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']) ? new Date(row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            endDate: (row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']) ? new Date(row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']).toISOString().split('T')[0] : '',
+            emergencyContact: String(row['Kontak Darurat'] || row['Kontak_Darurat'] || row['kontak_darurat'] || ''),
+            status: (row['Status'] === 'Berangkat' || row['Status'] === 'Kembali' || row['status'] === 'Berangkat' || row['status'] === 'Kembali') ? (row['Status'] || row['status']) : 'Berangkat',
+            notes: row['Catatan'] || row['catatan'] || ''
           };
           await sheetService.addMudikRecord(record);
         }
         alert('Data mudik berhasil diimpor!');
       } else if (activeTab === 'iuran') {
         for (const row of data) {
-          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === String(row['Nama Warga'] || '').toLowerCase());
+          const residentName = row['Nama Warga'] || row['Nama_Warga'] || row['nama_warga'] || '';
+          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === String(residentName).toLowerCase());
           if (!resident) continue;
           const record: DueRecord = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             residentId: resident.id,
-            type: (row['Jenis Iuran'] === 'Bulanan' || row['Jenis Iuran'] === 'Gang' || row['Jenis Iuran'] === 'Sampah') ? row['Jenis Iuran'] : 'Bulanan',
-            month: Number(row['Bulan']) || (new Date().getMonth() + 1),
-            year: Number(row['Tahun']) || new Date().getFullYear(),
-            amount: Number(row['Jumlah']) || 0,
-            status: row['Status'] === 'Lunas' ? 'Lunas' : 'Belum',
-            date: row['Tanggal Bayar'] ? new Date(row['Tanggal Bayar']).toISOString().split('T')[0] : ''
+            type: (row['Jenis Iuran'] === 'Bulanan' || row['Jenis Iuran'] === 'Gang' || row['Jenis Iuran'] === 'Sampah' || row['Jenis_Iuran'] === 'Bulanan' || row['Jenis_Iuran'] === 'Gang' || row['Jenis_Iuran'] === 'Sampah') ? (row['Jenis Iuran'] || row['Jenis_Iuran']) : 'Bulanan',
+            month: Number(row['Bulan'] || row['bulan']) || (new Date().getMonth() + 1),
+            year: Number(row['Tahun'] || row['tahun']) || new Date().getFullYear(),
+            amount: Number(row['Jumlah'] || row['jumlah']) || 0,
+            status: (row['Status'] === 'Lunas' || row['status'] === 'Lunas') ? 'Lunas' : 'Belum',
+            date: (row['Tanggal Bayar'] || row['Tanggal_Bayar'] || row['tanggal_bayar']) ? new Date(row['Tanggal Bayar'] || row['Tanggal_Bayar'] || row['tanggal_bayar']).toISOString().split('T')[0] : ''
           };
           await sheetService.addDue(record);
         }
@@ -250,14 +252,14 @@ const ImportExportPage: React.FC = () => {
         for (const row of data) {
           const record: Transaction = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            date: row['Tanggal'] ? new Date(row['Tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            description: row['Keterangan'] || '',
-            type: (row['Tipe'] === 'Masuk' || row['Tipe'] === 'Keluar') ? row['Tipe'] : 'Masuk',
-            category: row['Kategori'] || 'Lainnya',
-            amount: Number(row['Jumlah']) || 0,
-            paymentMethod: (row['Metode Pembayaran'] === 'Tunai' || row['Metode Pembayaran'] === 'Transfer') ? row['Metode Pembayaran'] : 'Tunai',
+            date: (row['Tanggal'] || row['tanggal']) ? new Date(row['Tanggal'] || row['tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            description: row['Keterangan'] || row['keterangan'] || '',
+            type: (row['Tipe'] === 'Keluar' || row['tipe'] === 'Keluar') ? 'Keluar' : 'Masuk',
+            category: row['Kategori'] || row['kategori'] || 'Lainnya',
+            amount: Number(row['Jumlah'] || row['jumlah'] || 0),
+            paymentMethod: (row['Metode Pembayaran'] === 'Transfer' || row['Metode_Pembayaran'] === 'Transfer' || row['metode'] === 'Transfer') ? 'Transfer' : 'Tunai',
             quantity: 1,
-            unitPrice: Number(row['Jumlah']) || 0
+            unitPrice: Number(row['Jumlah'] || row['jumlah'] || 0)
           };
           await sheetService.addKasRT(record);
         }
@@ -266,33 +268,36 @@ const ImportExportPage: React.FC = () => {
         for (const row of data) {
           const record: KasGangRecord = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            gangName: row['Gang'] || 'Gang 1',
-            date: row['Tanggal'] ? new Date(row['Tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            description: row['Keterangan'] || '',
-            type: (row['Tipe'] === 'Masuk' || row['Tipe'] === 'Keluar') ? row['Tipe'] : 'Masuk',
-            category: row['Kategori'] || 'Lainnya',
-            amount: Number(row['Jumlah']) || 0,
-            paymentMethod: (row['Metode Pembayaran'] === 'Tunai' || row['Metode Pembayaran'] === 'Transfer') ? row['Metode Pembayaran'] : 'Tunai',
+            gangName: row['Gang'] || row['gang'] || 'Gang 1',
+            date: (row['Tanggal'] || row['tanggal']) ? new Date(row['Tanggal'] || row['tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            description: row['Keterangan'] || row['keterangan'] || '',
+            type: (row['Tipe'] === 'Keluar' || row['tipe'] === 'Keluar') ? 'Keluar' : 'Masuk',
+            category: row['Kategori'] || row['kategori'] || 'Lainnya',
+            amount: Number(row['Jumlah'] || row['jumlah'] || 0),
+            paymentMethod: (row['Metode Pembayaran'] === 'Transfer' || row['Metode_Pembayaran'] === 'Transfer' || row['metode'] === 'Transfer') ? 'Transfer' : 'Tunai',
             quantity: 1,
-            unitPrice: Number(row['Jumlah']) || 0
+            unitPrice: Number(row['Jumlah'] || row['jumlah'] || 0)
           };
           await sheetService.addKasGang(record);
         }
         alert('Data Kas Gang berhasil diimpor!');
       } else if (activeTab === 'bank-sampah') {
         for (const row of data) {
-          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === String(row['Nama Warga'] || '').toLowerCase());
+          const residentName = row['Nama Warga'] || row['Nama_Warga'] || '';
+          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === String(residentName).toLowerCase());
+          
           const record: WasteDeposit = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             residentId: resident?.id || '1',
-            date: row['Tanggal'] ? new Date(row['Tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            wasteType: row['Jenis Sampah'] || 'Lainnya',
-            weight: Number(row['Berat (kg)']) || 0,
-            pricePerKg: Number(row['Harga/kg']) || 0,
-            totalValue: Number(row['Total Nilai']) || 0,
-            transactionType: (row['Tipe Transaksi'] === 'Pemasukan' || row['Tipe Transaksi'] === 'Pengeluaran') ? row['Tipe Transaksi'] : 'Pemasukan',
-            paymentMethod: 'Tunai',
-            description: row['Keterangan'] || ''
+            date: (row['Tanggal'] || row['tanggal']) ? new Date(row['Tanggal'] || row['tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            wasteType: row['Jenis Sampah'] || row['Jenis_Sampah'] || 'Lainnya',
+            weight: Number(row['Berat (kg)'] || row['Berat_Kg'] || row['berat'] || 0),
+            pricePerKg: Number(row['Harga/kg'] || row['Harga_Per_Kg'] || row['harga'] || 0),
+            totalValue: Number(row['Total Nilai'] || row['Total_Nilai'] || row['total'] || 0),
+            transactionType: (row['Tipe Transaksi'] === 'Pengeluaran' || row['Tipe_Transaksi'] === 'Pengeluaran' || row['Tipe'] === 'Pengeluaran' || row['tipe'] === 'Pengeluaran') ? 'Pengeluaran' : 'Pemasukan',
+            paymentMethod: (row['Metode Pembayaran'] === 'Transfer' || row['Metode_Pembayaran'] === 'Transfer' || row['Metode'] === 'Transfer' || row['metode'] === 'Transfer') ? 'Transfer' : 'Tunai',
+            description: row['Keterangan'] || row['keterangan'] || '',
+            gang: row['Gang'] || row['gang'] || 'Gang 1'
           };
           await sheetService.addBankSampah(record);
         }
