@@ -129,12 +129,13 @@ export const excelService = {
       const resident = residents.find(res => res.id === r.residentId);
       return {
         'Tanggal': r.date,
-        'Nama Warga': resident ? resident.kepalaKeluarga : 'Unknown',
+        'Gang': r.gang || (resident ? resident.gang : '-'),
         'Jenis Sampah': r.wasteType,
         'Berat (kg)': r.weight,
         'Harga/kg': r.pricePerKg,
         'Total Nilai': r.totalValue,
         'Tipe Transaksi': r.transactionType,
+        'Metode Pembayaran': r.paymentMethod,
         'Keterangan': r.description
       };
     });

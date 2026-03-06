@@ -110,7 +110,8 @@ const ImportExportPage: React.FC = () => {
           const date = new Date(b.date);
           const matchMonth = filterMonth ? (date.getMonth() + 1).toString() === filterMonth : true;
           const matchYear = filterYear ? date.getFullYear().toString() === filterYear : true;
-          return matchMonth && matchYear;
+          const matchGang = filterGang ? b.gang === filterGang : true;
+          return matchMonth && matchYear && matchGang;
         });
       default:
         return [];
@@ -297,7 +298,7 @@ const ImportExportPage: React.FC = () => {
             transactionType: (row['Tipe Transaksi'] === 'Pengeluaran' || row['Tipe_Transaksi'] === 'Pengeluaran' || row['Tipe'] === 'Pengeluaran' || row['tipe'] === 'Pengeluaran') ? 'Pengeluaran' : 'Pemasukan',
             paymentMethod: (row['Metode Pembayaran'] === 'Transfer' || row['Metode_Pembayaran'] === 'Transfer' || row['Metode'] === 'Transfer' || row['metode'] === 'Transfer') ? 'Transfer' : 'Tunai',
             description: row['Keterangan'] || row['keterangan'] || '',
-            gang: row['Gang'] || row['gang'] || 'Gang 1'
+            gang: row['Gang'] || row['gang'] || (resident ? resident.gang : 'Gang 1')
           };
           await sheetService.addBankSampah(record);
         }
@@ -383,7 +384,7 @@ const ImportExportPage: React.FC = () => {
               </>
             )}
 
-            {activeTab === 'kas-gang' && (
+            {(activeTab === 'kas-gang' || activeTab === 'bank-sampah') && (
               <div>
                 <label className="text-xs font-bold text-slate-500 uppercase">Gang</label>
                 <select 
