@@ -340,27 +340,6 @@ const BankSampahPage: React.FC = () => {
           <p className="text-slate-500 text-sm">Tabungan warga melalui pengelolaan sampah daur ulang.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleImport} 
-            accept=".xlsx, .xls" 
-            className="hidden" 
-          />
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all border border-slate-200"
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            Impor XLS
-          </button>
-          <button 
-            onClick={handleExport}
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all border border-slate-200"
-          >
-            <Download className="w-4 h-4 mr-2" />
-            Ekspor XLS
-          </button>
           {selectedIds.length > 0 && (
             <div className="flex items-center gap-3 animate-fadeIn">
               <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">

@@ -282,8 +282,8 @@ const Dashboard: React.FC = () => {
             <h3 className="font-bold text-slate-900">Donut Chart: Status Rumah</h3>
             <Home className="w-5 h-5 text-slate-400" />
           </div>
-          <div className="h-[300px] w-full">
-            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0} debounce={50}>
+          <div className="h-[300px] w-full relative">
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={houseStatusChartData}
@@ -293,6 +293,7 @@ const Dashboard: React.FC = () => {
                   outerRadius={100}
                   paddingAngle={5}
                   dataKey="value"
+                  isAnimationActive={false}
                 >
                   {houseStatusChartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
@@ -325,8 +326,8 @@ const Dashboard: React.FC = () => {
             <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
           </div>
-          <div className="h-[300px] w-full">
-            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0} debounce={50}>
+          <div className="h-[300px] w-full relative">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={gangChartData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} dy={10} />
@@ -336,8 +337,8 @@ const Dashboard: React.FC = () => {
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
                 />
                 <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ fontSize: '10px', paddingBottom: '20px' }} />
-                <Bar dataKey="Laki-Laki" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Laki-Laki" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -349,8 +350,8 @@ const Dashboard: React.FC = () => {
             <h3 className="font-bold text-slate-900">Klasifikasi Usia Warga</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
           </div>
-          <div className="h-[300px] w-full">
-            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0} debounce={50}>
+          <div className="h-[300px] w-full relative">
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={ageChartData}
@@ -360,6 +361,7 @@ const Dashboard: React.FC = () => {
                   outerRadius={100}
                   paddingAngle={5}
                   dataKey="value"
+                  isAnimationActive={false}
                 >
                   {ageChartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

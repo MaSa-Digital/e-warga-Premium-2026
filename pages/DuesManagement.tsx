@@ -239,27 +239,6 @@ const DuesManagement: React.FC = () => {
           <p className="text-slate-500 text-sm">Monitor pembayaran bulanan, iuran gang, dan iuran sampah.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleImport} 
-            accept=".xlsx, .xls" 
-            className="hidden" 
-          />
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center px-4 py-2 bg-white text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all border border-slate-200"
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            Impor XLS
-          </button>
-          <button 
-            onClick={handleExport}
-            className="inline-flex items-center justify-center px-4 py-2 bg-white text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all border border-slate-200"
-          >
-            <Download className="w-4 h-4 mr-2" />
-            Ekspor XLS
-          </button>
         </div>
       </div>
 

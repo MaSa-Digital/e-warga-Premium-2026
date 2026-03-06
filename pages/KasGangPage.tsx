@@ -228,27 +228,6 @@ const KasGangPage: React.FC = () => {
           <p className="text-slate-500 text-sm">Pengelolaan dana iuran per-lorong / gang warga.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-           <input 
-             type="file" 
-             ref={fileInputRef} 
-             onChange={handleImport} 
-             accept=".xlsx, .xls" 
-             className="hidden" 
-           />
-           <button 
-             onClick={() => fileInputRef.current?.click()}
-             className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 flex items-center gap-2"
-           >
-             <Upload className="w-4 h-4" />
-             Impor XLS
-           </button>
-           <button 
-             onClick={handleExport}
-             className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 flex items-center gap-2"
-           >
-             <Download className="w-4 h-4" />
-             Ekspor XLS
-           </button>
            <button 
             onClick={openAddModal}
             className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/20"
