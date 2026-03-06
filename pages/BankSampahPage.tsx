@@ -151,7 +151,7 @@ const BankSampahPage: React.FC = () => {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      setSelectedIds(deposits.map(d => d.id));
+      setSelectedIds(displayDeposits.map(d => d.id));
     } else {
       setSelectedIds([]);
     }
@@ -232,21 +232,33 @@ const BankSampahPage: React.FC = () => {
           return String(val);
         };
 
-        const importedDeposits: WasteDeposit[] = data.map(row => ({
-          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-          residentId: residents[0]?.id || '1',
-          date: formatDate(row.Tanggal),
-          transactionType: (row.Tipe === 'Pemasukan' || row.Tipe === 'Pengeluaran') ? row.Tipe : 'Pemasukan',
-          paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
-          wasteType: row.Jenis_Sampah || 'Lainnya',
-          description: row.Keterangan || '',
-          weight: Number(row.Berat_Kg) || 0,
-          pricePerKg: Number(row.Harga_Satuan) || 0,
-          totalValue: Number(row.Total_Nilai) || (Number(row.Berat_Kg) * Number(row.Harga_Satuan)) || 0
-        }));
+        const importedDeposits: WasteDeposit[] = data.map(row => {
+          const type = (row.Tipe || row.TransactionType || '').toLowerCase();
+          const isKeluar = type.includes('keluar') || type.includes('pengeluaran') || type.includes('out');
+          
+          const method = (row.Metode || row.PaymentMethod || '').toLowerCase();
+          const isTransfer = method.includes('transfer') || method.includes('bank');
+
+          const weight = Number(row.Berat_Kg || row.Berat || row.Weight || 0);
+          const price = Number(row.Harga_Satuan || row.Harga_Per_Kg || row.Price || 0);
+          const total = Number(row.Total_Nilai || row.Total || row.Amount || (weight * price) || 0);
+
+          return {
+            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            residentId: residents[0]?.id || '1',
+            date: formatDate(row.Tanggal || row.Date),
+            transactionType: isKeluar ? 'Pengeluaran' : 'Pemasukan',
+            paymentMethod: isTransfer ? 'Transfer' : 'Tunai',
+            wasteType: row.Jenis_Sampah || row.WasteType || 'Lainnya',
+            description: row.Keterangan || row.Description || '',
+            weight: weight,
+            pricePerKg: price,
+            totalValue: total
+          };
+        });
 
         if (window.confirm(`Impor ${importedDeposits.length} data transaksi bank sampah?`)) {
-          await Promise.all(importedDeposits.map(d => sheetService.addBankSampah(d)));
+          await sheetService.bulkAddToCollection('bankSampah', importedDeposits);
           const updatedData = await sheetService.getBankSampah();
           setDeposits(updatedData);
           alert('Impor berhasil!');
@@ -512,7 +524,7 @@ const BankSampahPage: React.FC = () => {
                          <input 
                            type="checkbox" 
                            onChange={handleSelectAll}
-                           checked={selectedIds.length === deposits.length && deposits.length > 0}
+                           checked={displayDeposits.length > 0 && displayDeposits.every(d => selectedIds.includes(d.id))}
                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                          />
                        </th>

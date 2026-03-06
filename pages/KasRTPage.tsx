@@ -117,7 +117,7 @@ const KasRTPage: React.FC = () => {
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      setSelectedIds(transactions.map(t => t.id));
+      setSelectedIds(displayTransactions.map(t => t.id));
     } else {
       setSelectedIds([]);
     }
@@ -214,21 +214,33 @@ const KasRTPage: React.FC = () => {
           return String(val);
         };
 
-        const importedTransactions: Transaction[] = data.map(row => ({
-          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-          date: formatDate(row.Tanggal),
-          type: (row.Jenis === 'Masuk' || row.Jenis === 'Keluar') ? row.Jenis : 'Masuk',
-          paymentMethod: (row.Metode === 'Tunai' || row.Metode === 'Transfer') ? row.Metode : 'Tunai',
-          category: row.Kategori || 'Lainnya',
-          description: row.Keterangan || '',
-          unitPrice: Number(row.Harga_Satuan) || 0,
-          quantity: Number(row.Qty) || 1,
-          amount: Number(row.Total) || (Number(row.Harga_Satuan) * Number(row.Qty)) || 0,
-          notes: row.Catatan || ''
-        }));
+        const importedTransactions: Transaction[] = data.map(row => {
+          const type = (row.Jenis || row.Tipe || '').toLowerCase();
+          const isKeluar = type.includes('keluar') || type.includes('pengeluaran') || type.includes('out');
+          
+          const method = (row.Metode || '').toLowerCase();
+          const isTransfer = method.includes('transfer') || method.includes('bank');
+
+          const unitPrice = Number(row.Harga_Satuan || row['Harga Satuan'] || row.Harga || 0);
+          const quantity = Number(row.Qty || row.Jumlah_Barang || row.Kuantitas || 1);
+          const total = Number(row.Total || row.Jumlah || row.Amount || (unitPrice * quantity) || 0);
+
+          return {
+            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            date: formatDate(row.Tanggal || row.Date),
+            type: isKeluar ? 'Keluar' : 'Masuk',
+            paymentMethod: isTransfer ? 'Transfer' : 'Tunai',
+            category: row.Kategori || row.Category || 'Lainnya',
+            description: row.Keterangan || row.Description || '',
+            unitPrice: unitPrice,
+            quantity: quantity,
+            amount: total,
+            notes: row.Catatan || row.Notes || ''
+          };
+        });
 
         if (window.confirm(`Impor ${importedTransactions.length} transaksi?`)) {
-          await Promise.all(importedTransactions.map(t => sheetService.addKasRT(t)));
+          await sheetService.bulkAddToCollection('kasRT', importedTransactions);
           const updatedData = await sheetService.getKasRT();
           setTransactions(updatedData);
           alert('Impor berhasil!');
@@ -445,7 +457,7 @@ const KasRTPage: React.FC = () => {
                    <input 
                      type="checkbox" 
                      onChange={handleSelectAll}
-                     checked={selectedIds.length === transactions.length && transactions.length > 0}
+                     checked={displayTransactions.length > 0 && displayTransactions.every(t => selectedIds.includes(t.id))}
                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                    />
                 </th>

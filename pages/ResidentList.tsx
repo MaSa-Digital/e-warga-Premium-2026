@@ -481,12 +481,11 @@ const ResidentList: React.FC = () => {
           };
         });
 
-        for (const res of residentsToSave) {
-          await sheetService.addResident(res);
+        if (window.confirm(`Impor ${residentsToSave.length} data keluarga warga?`)) {
+          await sheetService.bulkAddToCollection('residents', residentsToSave);
+          await fetchResidents();
+          alert('Data warga berhasil diimpor!');
         }
-
-        await fetchResidents();
-        alert('Data warga berhasil diimpor!');
       } catch (error) {
         console.error('Error importing data:', error);
         alert('Gagal mengimpor data. Pastikan format file benar.');
@@ -618,7 +617,7 @@ const ResidentList: React.FC = () => {
                   <input 
                     type="checkbox" 
                     onChange={handleSelectAll}
-                    checked={selectedIds.length === filteredResidents.length && filteredResidents.length > 0}
+                    checked={displayedResidents.length > 0 && displayedResidents.every(r => selectedIds.includes(r.id))}
                     className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                   />
                 </th>

@@ -131,23 +131,24 @@ const DuesManagement: React.FC = () => {
 
         const importedDues: DueRecord[] = data.map(row => {
           // Find resident by name
-          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === (row.Nama_Warga || '').toLowerCase());
-          const monthIndex = months.indexOf(row.Bulan);
+          const residentName = row.Nama_Warga || row.Nama || row.Kepala_Keluarga || '';
+          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === residentName.toLowerCase());
+          const monthIndex = months.indexOf(row.Bulan || row.Month);
           
           return {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             residentId: resident?.id || residents[0]?.id || '1',
             type: (row.Tipe_Iuran === 'Bulanan' || row.Tipe_Iuran === 'Gang' || row.Tipe_Iuran === 'Sampah') ? row.Tipe_Iuran : 'Bulanan',
-            amount: Number(row.Jumlah) || 0,
-            month: monthIndex !== -1 ? monthIndex + 1 : (Number(row.Bulan) || 1),
-            year: Number(row.Tahun) || new Date().getFullYear(),
+            amount: Number(row.Jumlah || row.Amount || row.Total || 0),
+            month: monthIndex !== -1 ? monthIndex + 1 : (Number(row.Bulan || row.Month) || 1),
+            year: Number(row.Tahun || row.Year) || new Date().getFullYear(),
             status: 'Lunas',
-            date: formatDate(row.Tanggal)
+            date: formatDate(row.Tanggal || row.Date)
           };
         });
 
         if (window.confirm(`Impor ${importedDues.length} data iuran warga?`)) {
-          await Promise.all(importedDues.map(d => sheetService.addDue(d)));
+          await sheetService.bulkAddToCollection('dues', importedDues);
           await fetchData();
           alert('Impor berhasil!');
         }
