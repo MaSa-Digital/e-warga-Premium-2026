@@ -240,10 +240,17 @@ const ReportChartsPage: React.FC = () => {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={bankSampahChartData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 40 }}
+              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
+              <XAxis 
+                dataKey="name" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
+                interval={0}
+                height={80}
+              />
               <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} tickFormatter={(value) => `Rp ${value.toLocaleString('id-ID', { notation: 'compact' })}`} />
               <Tooltip 
                 formatter={(value: number) => [`Rp ${value.toLocaleString('id-ID')}`, '']}
@@ -296,14 +303,16 @@ const ReportChartsPage: React.FC = () => {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={scheduleChartData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 40 }}
+              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis 
                 dataKey="name" 
                 axisLine={false} 
                 tickLine={false} 
-                tick={{ fontSize: 12, fill: '#64748b' }} 
+                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
+                interval={0}
+                height={80}
                 label={{ value: scheduleMonth === 'Semua' ? 'Bulan' : 'Tanggal', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#94a3b8' }}
               />
               <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} allowDecimals={false} />
@@ -359,14 +368,16 @@ const ReportChartsPage: React.FC = () => {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={kasRTChartData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 40 }}
+              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis 
                 dataKey="name" 
                 axisLine={false} 
                 tickLine={false} 
-                tick={{ fontSize: 12, fill: '#64748b' }} 
+                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
+                interval={0}
+                height={80}
                 label={{ value: kasRTMonth === 'Semua' ? 'Bulan' : 'Tanggal', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#94a3b8' }}
               />
               <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} tickFormatter={(value) => `Rp ${value.toLocaleString('id-ID', { notation: 'compact' })}`} />

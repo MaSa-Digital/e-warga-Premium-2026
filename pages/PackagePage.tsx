@@ -18,12 +18,22 @@ const PackagePage: React.FC = () => {
     arrivalTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     status: 'Diterima Satpam',
     pickupDate: '',
-    photo: ''
+    photo: '',
+    receivedBy: profile.name
   });
+
+  const [residentSearch, setResidentSearch] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (formData.status === 'Diterima Satpam' && !formData.receivedBy) {
+      setFormData(prev => ({ ...prev, receivedBy: profile.name }));
+    }
+  }, [formData.status, profile.name]);
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -45,8 +55,11 @@ const PackagePage: React.FC = () => {
     if (pkg) {
       setEditingId(pkg.id);
       setFormData({ ...pkg });
+      const resident = residents.find(r => r.id === pkg.recipientResidentId);
+      setResidentSearch(resident ? resident.kepalaKeluarga : '');
     } else {
       setEditingId(null);
+      setResidentSearch('');
       setFormData({
         recipientResidentId: '',
         courier: '',
@@ -54,7 +67,8 @@ const PackagePage: React.FC = () => {
         arrivalTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         status: 'Diterima Satpam',
         pickupDate: '',
-        photo: ''
+        photo: '',
+        receivedBy: profile.name
       });
     }
     setIsModalOpen(true);
@@ -133,6 +147,7 @@ const PackagePage: React.FC = () => {
                 <th className="px-6 py-4">Waktu Terima</th>
                 <th className="px-6 py-4">Penerima</th>
                 <th className="px-6 py-4">Kurir</th>
+                <th className="px-6 py-4">Diterima Oleh</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Diambil Pada</th>
                 <th className="px-6 py-4 text-right">Aksi</th>
@@ -156,6 +171,7 @@ const PackagePage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(pkg.recipientResidentId)}</td>
                     <td className="px-6 py-4 text-slate-600">{pkg.courier}</td>
+                    <td className="px-6 py-4 text-slate-600 text-xs font-medium">{pkg.receivedBy || '-'}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
                         pkg.status === 'Diterima Satpam' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
@@ -226,19 +242,52 @@ const PackagePage: React.FC = () => {
             <div className="overflow-y-auto p-6">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2 col-span-2">
+                  <div className="space-y-2 col-span-2 relative">
                     <label className="text-xs font-bold text-slate-500">Penerima (Warga)</label>
-                    <select 
-                      required 
-                      value={formData.recipientResidentId} 
-                      onChange={(e) => setFormData({...formData, recipientResidentId: e.target.value})} 
+                    <input 
+                      type="text"
+                      required
+                      placeholder="Ketik nama warga..."
+                      value={residentSearch}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setResidentSearch(val);
+                        setShowSuggestions(true);
+                        const match = residents.find(r => r.kepalaKeluarga.toLowerCase() === val.toLowerCase());
+                        if (match) {
+                          setFormData({...formData, recipientResidentId: match.id});
+                        } else {
+                          setFormData({...formData, recipientResidentId: ''});
+                        }
+                      }}
+                      onFocus={() => setShowSuggestions(true)}
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    >
-                      <option value="">Pilih Penerima</option>
-                      {residents.map(r => (
-                        <option key={r.id} value={r.id}>{r.kepalaKeluarga} - Blok {r.blok}/{r.noRumah}</option>
-                      ))}
-                    </select>
+                    />
+                    {showSuggestions && residentSearch && (
+                      <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                        {residents
+                          .filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase()))
+                          .map(r => (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => {
+                                setResidentSearch(r.kepalaKeluarga);
+                                setFormData({...formData, recipientResidentId: r.id});
+                                setShowSuggestions(false);
+                              }}
+                              className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                            >
+                              <div className="font-bold text-slate-900">{r.kepalaKeluarga}</div>
+                              <div className="text-xs text-slate-500">Blok {r.blok}/{r.noRumah}</div>
+                            </button>
+                          ))
+                        }
+                        {residents.filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase())).length === 0 && (
+                          <div className="px-4 py-2 text-sm text-slate-500">Warga tidak ditemukan</div>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Tanggal Terima</label>
@@ -275,13 +324,32 @@ const PackagePage: React.FC = () => {
                     <label className="text-xs font-bold text-slate-500">Status</label>
                     <select 
                       value={formData.status} 
-                      onChange={(e) => setFormData({...formData, status: e.target.value as any})} 
+                      onChange={(e) => {
+                        const newStatus = e.target.value as any;
+                        setFormData({
+                          ...formData, 
+                          status: newStatus,
+                          receivedBy: newStatus === 'Diterima Satpam' ? (formData.receivedBy || profile.name) : formData.receivedBy
+                        });
+                      }} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
                     >
                       <option value="Diterima Satpam">Diterima Satpam</option>
                       <option value="Diambil Warga">Diambil Warga</option>
                     </select>
                   </div>
+                  {formData.status === 'Diterima Satpam' && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-500">Diterima Oleh (Satpam)</label>
+                      <input 
+                        type="text" 
+                        value={formData.receivedBy || ''} 
+                        onChange={(e) => setFormData({...formData, receivedBy: e.target.value})} 
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                        placeholder="Nama Satpam"
+                      />
+                    </div>
+                  )}
                   {formData.status === 'Diambil Warga' && (
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500">Tanggal Diambil</label>

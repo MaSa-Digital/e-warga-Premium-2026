@@ -198,4 +198,5 @@ export interface Package {
   status: 'Diterima Satpam' | 'Diambil Warga';
   pickupDate?: string;
   photo?: string;
+  receivedBy?: string;
 }
