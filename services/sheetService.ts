@@ -347,6 +347,29 @@ export const sheetService = {
     sheetService.saveLocalData(data);
   },
 
+  // Bulk adder with rate limiting for Appwrite
+  bulkAddToCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, items: any[]): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
+      // Process in small batches or with delay to avoid 429
+      for (let i = 0; i < items.length; i++) {
+        await sheetService.addToCollection(collectionKey, items[i]);
+        // Small delay every 5 items to be safe
+        if (i > 0 && i % 5 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+      return;
+    }
+    
+    // Local storage bulk add
+    const data = sheetService.getLocalData();
+    if (!data[collectionKey]) {
+      data[collectionKey] = (defaultData as any)[collectionKey] || [];
+    }
+    data[collectionKey] = [...items, ...data[collectionKey]];
+    sheetService.saveLocalData(data);
+  },
+
   // Generic updater
   updateInCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, item: any): Promise<void> => {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {

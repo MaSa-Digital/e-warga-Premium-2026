@@ -10,6 +10,7 @@ const GuestBookPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   
   const [formData, setFormData] = useState<Partial<GuestBookEntry>>({
     name: '',
@@ -93,10 +94,37 @@ const GuestBookPage: React.FC = () => {
       try {
         await sheetService.deleteGuestBookEntry(id);
         fetchData();
+        setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
       } catch (error) {
         console.error('Error deleting record', error);
       }
     }
+  };
+
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => sheetService.deleteGuestBookEntry(id)));
+        fetchData();
+        setSelectedIds([]);
+      } catch (error) {
+        console.error('Error bulk deleting records', error);
+      }
+    }
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === guests.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(guests.map(r => r.id));
+    }
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
   };
 
   const getResidentName = (id?: string, name?: string) => {
@@ -115,14 +143,27 @@ const GuestBookPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Buku Tamu</h1>
           <p className="text-slate-500">Catatan kunjungan tamu lingkungan.</p>
         </div>
-        {canEdit && (
-          <button 
-            onClick={() => handleOpenModal()}
-            className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
-          >
-            + Catat Tamu
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {selectedIds.length > 0 && canEdit && (
+            <button 
+              onClick={handleBulkDelete}
+              className="px-4 py-2 bg-rose-50 text-rose-600 font-bold rounded-xl hover:bg-rose-100 transition-all flex items-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Hapus ({selectedIds.length})
+            </button>
+          )}
+          {canEdit && (
+            <button 
+              onClick={() => handleOpenModal()}
+              className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
+            >
+              + Catat Tamu
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -130,6 +171,14 @@ const GuestBookPage: React.FC = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <th className="px-6 py-4 w-10">
+                  <input 
+                    type="checkbox" 
+                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                    checked={guests.length > 0 && selectedIds.length === guests.length}
+                    onChange={toggleSelectAll}
+                  />
+                </th>
                 <th className="px-6 py-4">Waktu</th>
                 <th className="px-6 py-4">Nama Tamu</th>
                 <th className="px-6 py-4">Tujuan / Keperluan</th>
@@ -149,7 +198,15 @@ const GuestBookPage: React.FC = () => {
                 </tr>
               ) : (
                 guests.map((guest) => (
-                  <tr key={guest.id} className="hover:bg-slate-50/50 transition-colors">
+                  <tr key={guest.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(guest.id) ? 'bg-slate-50' : ''}`}>
+                    <td className="px-6 py-4">
+                      <input 
+                        type="checkbox" 
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                        checked={selectedIds.includes(guest.id)}
+                        onChange={() => toggleSelectOne(guest.id)}
+                      />
+                    </td>
                     <td className="px-6 py-4 text-slate-600 text-xs">
                       <div className="font-bold text-slate-900">{guest.visitDate}</div>
                       <div>{guest.visitTime}</div>
