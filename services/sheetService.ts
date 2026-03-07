@@ -204,8 +204,8 @@ const defaultData = {
       id: 'admin', 
       username: 'admin', 
       password: '123', // In a real app, hash this!
-      role: 'Full Access', 
-      allowedMenus: [], // Empty means all for Full Access, or we can list all
+      role: 'admin', 
+      allowedMenus: [], // Empty means all for admin
       name: 'Super Admin' 
     }
   ],
@@ -549,6 +549,59 @@ export const sheetService = {
   addPackage: async (pkg: Package) => sheetService.addToCollection('packages', pkg),
   updatePackage: async (pkg: Package) => sheetService.updateInCollection('packages', pkg),
   deletePackage: async (id: string) => sheetService.deleteFromCollection('packages', id),
+
+  // New registration logic
+  registerUser: async (userData: any, residentData: any): Promise<void> => {
+    // 1. Check if resident exists by NIK
+    const residents = await sheetService.getResidents();
+    const existingResident = residents.find(r => r.nik === residentData.nik);
+
+    let residentId = '';
+    let noKK = residentData.noKK;
+
+    if (existingResident) {
+      residentId = existingResident.id;
+      noKK = existingResident.noKK;
+    } else {
+      // Create new resident with status 'Menunggu Verifikasi'
+      const newResident: Resident = {
+        ...residentData,
+        id: ID.unique(),
+        status: 'Menunggu Verifikasi',
+        members: [
+          {
+            nik: residentData.nik,
+            nama: residentData.name,
+            peran: 'Kepala Keluarga',
+            jenisKelamin: residentData.jenisKelamin || 'Laki-Laki',
+            agama: '',
+            tempatLahir: '',
+            tanggalLahir: '',
+            pendidikan: '',
+            pekerjaan: '',
+            statusPerkawinan: '',
+            noWhatsapp: residentData.noWhatsapp,
+            status: 'Aktif'
+          }
+        ]
+      };
+      await sheetService.addResident(newResident);
+      residentId = newResident.id;
+    }
+
+    // 2. Create user account
+    const newUser: AppUser = {
+      id: ID.unique(),
+      username: userData.username,
+      password: userData.password,
+      role: 'warga',
+      name: residentData.name,
+      residentId: residentId,
+      noKK: noKK,
+      allowedMenus: []
+    };
+    await sheetService.addUser(newUser);
+  },
 
   // ... other methods can be implemented similarly
   getTrashSchedule: async (): Promise<TrashSchedule[]> => {

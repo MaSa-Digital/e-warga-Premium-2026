@@ -102,6 +102,7 @@ export const NAV_ITEMS = [
     roles: ['admin', 'petugas', 'warga'],
     subItems: [
       { name: 'Semua Warga', path: '/warga' },
+      { name: 'Verifikasi Baru', path: '/warga?filter=verifikasi' },
       { name: 'Pindah', path: '/warga?filter=pindah' },
       { name: 'Meninggal', path: '/warga?filter=meninggal' },
       { name: 'Janda & Duda', path: '/warga?filter=janda-duda' }

@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ICONS, COLORS, NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
-import { Heart } from 'lucide-react';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -11,13 +10,25 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const location = useLocation();
-  const { profile, login, logout } = useProfile();
+  const [regData, setRegData] = useState({
+    username: '',
+    password: '',
+    name: '',
+    nik: '',
+    noKK: '',
+    noWhatsapp: '',
+    alamat: '',
+    gang: ''
+  });
+  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+
+  const { profile, login, register, logout } = useProfile();
 
   const filteredNavItems = NAV_ITEMS.filter(item => 
     item.roles.includes(profile.role)
@@ -33,16 +44,302 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(username, password);
-    if (success) {
-      setIsLoginModalOpen(false);
+    setLoginError(false);
+    setStatusMessage(null);
+    
+    const result = await login(username, password);
+    if (result.success) {
       setUsername('');
       setPassword('');
-      setLoginError(false);
     } else {
       setLoginError(true);
+      setStatusMessage({ type: 'error', text: result.message || 'Login gagal.' });
     }
   };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMessage(null);
+    
+    const result = await register(
+      { username: regData.username, password: regData.password },
+      { 
+        name: regData.name, 
+        nik: regData.nik, 
+        noKK: regData.noKK, 
+        noWhatsapp: regData.noWhatsapp,
+        alamat: regData.alamat,
+        gang: regData.gang,
+        kepalaKeluarga: regData.name,
+        status: 'Menunggu Verifikasi'
+      }
+    );
+
+    if (result.success) {
+      setStatusMessage({ type: 'success', text: 'Pendaftaran berhasil! Silakan tunggu verifikasi dari Admin.' });
+      setIsRegisterMode(false);
+      setRegData({
+        username: '',
+        password: '',
+        name: '',
+        nik: '',
+        noKK: '',
+        noWhatsapp: '',
+        alamat: '',
+        gang: ''
+      });
+    } else {
+      setStatusMessage({ type: 'error', text: result.message || 'Pendaftaran gagal.' });
+    }
+  };
+
+  if (!profile.isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-[1000px] grid lg:grid-cols-2 bg-white rounded-[40px] overflow-hidden shadow-2xl shadow-black/50">
+          {/* Left Side - Branding */}
+          <div className="hidden lg:flex flex-col justify-between p-12 bg-slate-900 text-white relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/20 rounded-full blur-3xl -mr-32 -mt-32" />
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl -ml-32 -mb-32" />
+            
+            <div className="relative z-10">
+              <div className="w-16 h-16 bg-amber-500 rounded-2xl flex items-center justify-center font-black text-2xl text-slate-900 mb-8 shadow-xl shadow-amber-500/20">EW</div>
+              <h1 className="text-5xl font-black tracking-tight leading-none mb-4">E-Warga<br/><span className="text-amber-500">Premium</span></h1>
+              <p className="text-slate-400 text-lg max-w-sm">Sistem manajemen warga modern untuk lingkungan yang lebih teratur dan transparan.</p>
+            </div>
+
+            <div className="relative z-10 space-y-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-amber-500">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="font-bold">Aman & Terverifikasi</h4>
+                  <p className="text-xs text-slate-500">Data warga terlindungi dengan enkripsi cloud.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-emerald-500">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="font-bold">Real-time Update</h4>
+                  <p className="text-xs text-slate-500">Informasi iuran dan pengumuman instan.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 pt-8 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-500 uppercase tracking-widest font-bold">
+              <span>RT {profile.rt} / RW {profile.rw}</span>
+              <span>v2.5.0 Stable</span>
+            </div>
+          </div>
+
+          {/* Right Side - Form */}
+          <div className="p-8 sm:p-12 lg:p-16 flex flex-col justify-center">
+            <div className="mb-10">
+              <h2 className="text-3xl font-black text-slate-900 mb-2">
+                {isRegisterMode ? 'Daftar Warga' : 'Selamat Datang'}
+              </h2>
+              <p className="text-slate-500">
+                {isRegisterMode 
+                  ? 'Lengkapi data diri Anda untuk bergabung ke sistem.' 
+                  : 'Silakan masuk untuk mengakses layanan warga.'}
+              </p>
+            </div>
+
+            {statusMessage && (
+              <div className={`mb-6 p-4 rounded-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-300 ${
+                statusMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-rose-50 text-rose-700 border border-rose-100'
+              }`}>
+                {statusMessage.type === 'success' ? (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                ) : (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                )}
+                <p className="text-sm font-medium">{statusMessage.text}</p>
+              </div>
+            )}
+
+            {!isRegisterMode ? (
+              <form onSubmit={handleLogin} className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Username</label>
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                    <input 
+                      type="text" 
+                      required
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
+                      placeholder="Masukkan username"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Kata Sandi</label>
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                    </div>
+                    <input 
+                      type="password" 
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </div>
+                <button 
+                  type="submit"
+                  className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 active:scale-[0.98] mt-4"
+                >
+                  Masuk Sekarang
+                </button>
+                <div className="pt-6 text-center">
+                  <p className="text-sm text-slate-500">
+                    Belum terdaftar?{' '}
+                    <button 
+                      type="button"
+                      onClick={() => { setIsRegisterMode(true); setStatusMessage(null); }}
+                      className="text-amber-600 font-bold hover:underline"
+                    >
+                      Daftar Warga Baru
+                    </button>
+                  </p>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleRegister} className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Nama Lengkap</label>
+                    <input 
+                      type="text" required
+                      value={regData.name}
+                      onChange={(e) => setRegData({...regData, name: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="Nama Sesuai KTP"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">NIK</label>
+                    <input 
+                      type="text" required
+                      value={regData.nik}
+                      onChange={(e) => setRegData({...regData, nik: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="16 Digit NIK"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">No. KK</label>
+                    <input 
+                      type="text" required
+                      value={regData.noKK}
+                      onChange={(e) => setRegData({...regData, noKK: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="16 Digit No. KK"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">No. WhatsApp</label>
+                    <input 
+                      type="text" required
+                      value={regData.noWhatsapp}
+                      onChange={(e) => setRegData({...regData, noWhatsapp: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="0812..."
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Alamat/Blok</label>
+                    <input 
+                      type="text" required
+                      value={regData.alamat}
+                      onChange={(e) => setRegData({...regData, alamat: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="Contoh: Blok B1 No. 01"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Gang</label>
+                    <select 
+                      required
+                      value={regData.gang}
+                      onChange={(e) => setRegData({...regData, gang: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                    >
+                      <option value="">Pilih Gang</option>
+                      {profile.gangs.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="h-px bg-slate-100 my-2" />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Username Baru</label>
+                    <input 
+                      type="text" required
+                      value={regData.username}
+                      onChange={(e) => setRegData({...regData, username: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="Untuk login"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Password Baru</label>
+                    <input 
+                      type="password" required
+                      value={regData.password}
+                      onChange={(e) => setRegData({...regData, password: e.target.value})}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-amber-500 transition-all"
+                      placeholder="Min. 6 Karakter"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 pt-4">
+                  <button 
+                    type="submit"
+                    className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-sm hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-500/20 active:scale-[0.98]"
+                  >
+                    Daftar Sekarang
+                  </button>
+                  <button 
+                    type="button"
+                    onClick={() => { setIsRegisterMode(false); setStatusMessage(null); }}
+                    className="w-full py-4 bg-slate-100 text-slate-600 rounded-2xl font-bold text-sm hover:bg-slate-200 transition-all"
+                  >
+                    Kembali ke Login
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
@@ -80,7 +377,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
           <nav className="flex-1 px-4 space-y-1 mt-4 overflow-y-auto custom-scrollbar">
             {filteredNavItems.map((item) => {
-              // Check if any subItem is active
               const isSubActive = item.subItems?.some(sub => 
                 location.pathname + location.search === sub.path || 
                 (sub.path === '/warga' && location.pathname === '/warga' && !location.search)
@@ -188,29 +484,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </button>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            {profile.role === 'warga' ? (
-              <button 
-                onClick={() => setIsLoginModalOpen(true)}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-amber-500 text-slate-900 rounded-xl text-[10px] sm:text-xs font-bold hover:bg-amber-400 transition-all shadow-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                </svg>
-                <span className="hidden xs:inline">Login Admin</span>
-                <span className="xs:hidden">Admin</span>
-              </button>
-            ) : (
-              <button 
-                onClick={logout}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-rose-500 text-white rounded-xl text-[10px] sm:text-xs font-bold hover:bg-rose-600 transition-all shadow-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                <span className="hidden xs:inline">Logout</span>
-                <span className="xs:hidden">Keluar</span>
-              </button>
-            )}
             <div className="text-right">
               <h2 className="text-[10px] sm:text-sm font-semibold text-slate-900 truncate max-w-[80px] sm:max-w-none">{profile.perumahan}</h2>
               <p className="text-[8px] sm:text-xs text-slate-500">RT {profile.rt} / RW {profile.rw}</p>
@@ -218,9 +491,19 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             <div className="h-8 w-px bg-slate-200 mx-1 sm:mx-2"></div>
             <div className="hidden xs:block text-right">
               <h2 className="text-[10px] sm:text-sm font-semibold text-slate-900">{profile.name}</h2>
-              <p className="text-[8px] sm:text-xs text-slate-500">{profile.role}</p>
+              <p className="text-[8px] sm:text-xs text-slate-500 capitalize">{profile.role}</p>
             </div>
-            <img src={profile.photo} className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-slate-100 shadow-sm object-cover" alt="Profile" />
+            <div className="relative group">
+              <img src={profile.photo} className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-slate-100 shadow-sm object-cover cursor-pointer" alt="Profile" />
+              <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                <button 
+                  onClick={logout}
+                  className="w-full flex items-center gap-3 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
+                >
+                  Keluar Sistem
+                </button>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -228,66 +511,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         <div className="flex-1 overflow-y-auto p-4 md:p-8">
           {children}
         </div>
-
-        {/* Login Modal */}
-        {isLoginModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-300">
-              <div className="p-8">
-                <div className="flex justify-between items-center mb-6">
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900">Login Admin</h3>
-                    <p className="text-sm text-slate-500">Masukkan kata sandi untuk akses penuh.</p>
-                  </div>
-                  <button 
-                    onClick={() => setIsLoginModalOpen(false)}
-                    className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-
-                <form onSubmit={handleLogin} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Username</label>
-                    <input 
-                      type="text" 
-                      required
-                      autoFocus
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
-                      placeholder="admin"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Kata Sandi</label>
-                    <input 
-                      type="password" 
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className={`w-full px-4 py-3 border rounded-2xl text-sm outline-none transition-all ${loginError ? 'border-rose-500 bg-rose-50' : 'border-slate-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10'}`}
-                      placeholder="••••••••"
-                    />
-                    {loginError && <p className="text-xs text-rose-500 font-medium">Username atau kata sandi salah.</p>}
-                  </div>
-                  <button 
-                    type="submit"
-                    className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20 active:scale-[0.98]"
-                  >
-                    Masuk Sekarang
-                  </button>
-                  <p className="text-center text-xs text-slate-400">
-                    Lupa kata sandi? Hubungi pengembang sistem.
-                  </p>
-                </form>
-              </div>
-            </div>
-          </div>
-        )}
       </main>
 
       <style>{`

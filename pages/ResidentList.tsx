@@ -137,6 +137,8 @@ const ResidentList: React.FC = () => {
       matchesStatus = ind.status === 'Pindah' || ind.familyStatus === 'Pindah';
     } else if (filterParam === 'meninggal') {
       matchesStatus = ind.status === 'Meninggal';
+    } else if (filterParam === 'verifikasi') {
+      matchesStatus = ind.familyStatus === 'Menunggu Verifikasi';
     } else if (filterParam === 'janda-duda') {
       // Show active families only for janda/duda list
       matchesStatus = (ind.familyStatus === 'Aktif' || !ind.familyStatus) && (ind.status === 'Aktif' || !ind.status);
@@ -268,6 +270,35 @@ const ResidentList: React.FC = () => {
         alert('Terjadi kesalahan saat menghapus data. Sebagian data mungkin sudah terhapus.');
         // Refresh to show current state even if error occurred
         fetchResidents();
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const handleVerify = async (resident: Resident, approve: boolean) => {
+    if (window.confirm(`Apakah Anda yakin ingin ${approve ? 'menyetujui' : 'menolak'} pendaftaran ini?`)) {
+      setLoading(true);
+      try {
+        if (approve) {
+          await sheetService.updateResident({
+            ...resident,
+            status: 'Aktif'
+          });
+        } else {
+          // If rejected, we might want to delete the resident and the user
+          // For now, just delete the resident
+          await sheetService.deleteResident(resident.id);
+          // Ideally also find and delete the associated user
+          const users = await sheetService.getUsers();
+          const user = users.find(u => u.residentId === resident.id);
+          if (user) {
+            await sheetService.deleteUser(user.id);
+          }
+        }
+        await fetchResidents();
+      } catch (error) {
+        console.error('Error verifying resident:', error);
       } finally {
         setLoading(false);
       }
@@ -725,15 +756,38 @@ const ResidentList: React.FC = () => {
                   </td>
                   <td className="px-6 py-4">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      ind.familyStatus === 'Menunggu Verifikasi' ? 'bg-amber-100 text-amber-700' :
                       ind.status === 'Meninggal' || ind.familyStatus === 'Meninggal' ? 'bg-slate-100 text-slate-600' : 
                       ind.status === 'Pindah' || ind.familyStatus === 'Pindah' ? 'bg-rose-100 text-rose-600' : 
                       'bg-emerald-100 text-emerald-600'
                     }`}>
-                      {ind.status || ind.familyStatus || 'Aktif'}
+                      {ind.familyStatus === 'Menunggu Verifikasi' ? 'Menunggu Verifikasi' : (ind.status || ind.familyStatus || 'Aktif')}
                     </span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
+                      {ind.familyStatus === 'Menunggu Verifikasi' && (profile.role === 'admin' || profile.role === 'petugas') && (
+                        <>
+                          <button 
+                            onClick={() => handleVerify(ind.fullResident, true)}
+                            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                            title="Setujui"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          </button>
+                          <button 
+                            onClick={() => handleVerify(ind.fullResident, false)}
+                            className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            title="Tolak"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </>
+                      )}
                       <button 
                         onClick={() => {
                           setSelectedResident(ind.fullResident);

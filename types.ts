@@ -42,7 +42,7 @@ export interface Resident {
   jenisKelamin?: string;
   members: FamilyMember[];
   noWhatsapp: string;
-  status: 'Aktif' | 'Pindah' | 'Meninggal';
+  status: 'Aktif' | 'Pindah' | 'Meninggal' | 'Menunggu Verifikasi';
   isPetugas?: boolean;
 }
 
@@ -154,7 +154,7 @@ export interface AppUser {
   id: string;
   username: string;
   password?: string; // Optional because we might not return it in list
-  role: 'Full Access' | 'Read' | 'Write' | 'Petugas' | 'Warga';
+  role: 'admin' | 'petugas' | 'warga';
   allowedMenus: string[]; // List of menu paths or names
   name: string;
   residentId?: string;
