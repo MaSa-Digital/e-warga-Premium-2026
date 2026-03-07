@@ -19,7 +19,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const location = useLocation();
   const { profile, login, logout } = useProfile();
 
-  const filteredNavItems = NAV_ITEMS;
+  const filteredNavItems = NAV_ITEMS.filter(item => 
+    item.roles.includes(profile.role)
+  );
 
   const toggleSubMenu = (name: string) => {
     if (expandedMenu === name) {

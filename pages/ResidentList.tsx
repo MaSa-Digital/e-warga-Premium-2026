@@ -83,11 +83,22 @@ const ResidentList: React.FC = () => {
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
   const [editingMemberIndex, setEditingMemberIndex] = useState<number | null>(null);
 
-  const canEdit = profile.role === 'admin' && (!profile.appUser || profile.appUser.role !== 'Read');
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas' || profile.role === 'warga';
+  
+  const canModifyResident = (resident: Resident) => {
+    if (profile.role === 'admin' || profile.role === 'petugas') return true;
+    if (profile.role === 'warga' && profile.appUser?.noKK === resident.noKK) return true;
+    return false;
+  };
+
+  const canDeleteResident = () => {
+    return profile.role === 'admin';
+  };
 
   const allIndividuals = residents.flatMap(r => 
-    r.members.map(m => ({
+    r.members.map((m, idx) => ({
       ...m,
+      uid: `${r.id}-${idx}`,
       residentId: r.id,
       noKK: r.noKK,
       alamat: r.alamat,
@@ -102,14 +113,22 @@ const ResidentList: React.FC = () => {
   );
 
   const filteredIndividuals = allIndividuals.filter(ind => {
-    const searchLower = searchTerm.toLowerCase();
-    const matchesSearch = 
-      (ind.nama || '').toLowerCase().includes(searchLower) ||
-      (ind.nik || '').toLowerCase().includes(searchLower) ||
-      (ind.blok || '').toLowerCase().includes(searchLower) ||
-      (ind.noRumah || '').toLowerCase().includes(searchLower) ||
-      (ind.gang || '').toLowerCase().includes(searchLower) ||
-      (ind.noKK || '').toLowerCase().includes(searchLower);
+    const searchLower = searchTerm.trim().toLowerCase();
+    
+    const searchString = `
+      ${ind.nama} 
+      ${ind.nik} 
+      ${ind.noKK} 
+      ${ind.blok} 
+      ${ind.noRumah} 
+      ${ind.gang} 
+      RT ${ind.rt} 
+      RW ${ind.rw} 
+      ${ind.alamat} 
+      ${ind.pekerjaan}
+    `.toLowerCase();
+
+    const matchesSearch = searchString.includes(searchLower);
     
     let matchesStatus = true;
     let matchesSpecialFilter = true;
@@ -550,7 +569,7 @@ const ResidentList: React.FC = () => {
           <div className="relative flex-1 w-full max-w-md">
             <input 
               type="text" 
-              placeholder="Cari nama, blok, atau gang..." 
+              placeholder="Cari Nama, NIK, No KK, Blok, atau Gang..." 
               className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -644,7 +663,7 @@ const ResidentList: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {displayedIndividuals.map((ind) => (
-                <tr key={`${ind.residentId}-${ind.nik}`} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(ind.residentId) ? 'bg-slate-50' : ''}`}>
+                <tr key={ind.uid} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(ind.residentId) ? 'bg-slate-50' : ''}`}>
                   <td className="px-6 py-4">
                     <input 
                       type="checkbox" 
@@ -662,7 +681,17 @@ const ResidentList: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-900 text-sm">{ind.nama}</div>
+                    <div className="flex items-center gap-2">
+                      <div className="font-semibold text-slate-900 text-sm">{ind.nama}</div>
+                      {ind.fullResident.isPetugas && (
+                        <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded flex items-center gap-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                          </svg>
+                          PETUGAS
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-xs text-slate-600 font-medium">{ind.peran}</div>
@@ -718,27 +747,27 @@ const ResidentList: React.FC = () => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       </button>
-                      {canEdit && (
-                        <>
-                          <button 
-                            onClick={() => openEditModal(ind.fullResident)}
-                            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Edit"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
-                          <button 
-                            onClick={() => handleDelete(ind.residentId)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                            title="Hapus"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </>
+                      {canModifyResident(ind.fullResident) && (
+                        <button 
+                          onClick={() => openEditModal(ind.fullResident)}
+                          className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                          title="Edit"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                      )}
+                      {canDeleteResident() && (
+                        <button 
+                          onClick={() => handleDelete(ind.residentId)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Hapus"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
                       )}
                     </div>
                   </td>
@@ -864,15 +893,15 @@ const ResidentList: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Nomor KK</label>
-                    <input type="text" name="noKK" required value={residentData.noKK} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" placeholder="3201..." />
+                    <input type="text" name="noKK" required value={residentData.noKK || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" placeholder="3201..." />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Status KK</label>
-                    <input type="text" name="statusKK" value={residentData.statusKK} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                    <input type="text" name="statusKK" value={residentData.statusKK || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Status Rumah</label>
-                    <select name="statusRumah" value={residentData.statusRumah} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="statusRumah" value={residentData.statusRumah || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Milik Sendiri">Milik Sendiri</option>
                       <option value="Kontrak">Kontrak</option>
                       <option value="Sewa">Sewa</option>
@@ -881,12 +910,24 @@ const ResidentList: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Status Warga</label>
-                    <select name="status" value={residentData.status} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="status" value={residentData.status || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Aktif">Aktif</option>
                       <option value="Pindah">Pindah</option>
                       <option value="Meninggal">Meninggal</option>
                     </select>
                   </div>
+                  {profile.role === 'admin' && (
+                    <div className="space-y-2 flex items-center gap-3 pt-6">
+                      <input 
+                        type="checkbox" 
+                        id="isPetugas"
+                        checked={residentData.isPetugas || false} 
+                        onChange={(e) => setResidentData({...residentData, isPetugas: e.target.checked})} 
+                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500" 
+                      />
+                      <label htmlFor="isPetugas" className="text-sm font-bold text-slate-700 cursor-pointer">Tunjuk Sebagai Petugas</label>
+                    </div>
+                  )}
                 </div>
               </section>
 
@@ -896,22 +937,22 @@ const ResidentList: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">NIK</label>
-                    <input type="text" name="nik" required value={headData.nik} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    <input type="text" name="nik" required value={headData.nik || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Nama Lengkap</label>
-                    <input type="text" name="nama" required value={headData.nama} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    <input type="text" name="nama" required value={headData.nama || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Jenis Kelamin</label>
-                    <select name="jenisKelamin" value={headData.jenisKelamin} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="jenisKelamin" value={headData.jenisKelamin || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Laki-Laki">Laki-Laki</option>
                       <option value="Perempuan">Perempuan</option>
                     </select>
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Agama</label>
-                    <select name="agama" value={headData.agama} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="agama" value={headData.agama || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Islam">Islam</option>
                       <option value="Kristen">Kristen</option>
                       <option value="Katolik">Katolik</option>
@@ -922,15 +963,15 @@ const ResidentList: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Tempat Lahir</label>
-                    <input type="text" name="tempatLahir" value={headData.tempatLahir} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    <input type="text" name="tempatLahir" value={headData.tempatLahir || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Tanggal Lahir</label>
-                    <input type="date" name="tanggalLahir" value={headData.tanggalLahir} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    <input type="date" name="tanggalLahir" value={headData.tanggalLahir || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Pendidikan</label>
-                    <select name="pendidikan" value={headData.pendidikan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="pendidikan" value={headData.pendidikan || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Belum Sekolah">Belum Sekolah</option>
                       <option value="TK">TK</option>
                       <option value="SD">SD</option>
@@ -944,7 +985,7 @@ const ResidentList: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Pekerjaan</label>
-                    <select name="pekerjaan" value={headData.pekerjaan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="pekerjaan" value={headData.pekerjaan || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Karyawan Swasta">Karyawan Swasta</option>
                       <option value="PNS">PNS</option>
                       <option value="Wiraswasta">Wiraswasta</option>
@@ -956,7 +997,7 @@ const ResidentList: React.FC = () => {
                       <input 
                         type="text" 
                         placeholder="Sebutkan pekerjaan..." 
-                        value={customPekerjaanHead}
+                        value={customPekerjaanHead || ''}
                         onChange={(e) => setCustomPekerjaanHead(e.target.value)}
                         className="w-full px-4 py-2 mt-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
                       />
@@ -964,7 +1005,7 @@ const ResidentList: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Status Perkawinan</label>
-                    <select name="statusPerkawinan" value={headData.statusPerkawinan} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
+                    <select name="statusPerkawinan" value={headData.statusPerkawinan || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none">
                       <option value="Kawin">Kawin</option>
                       <option value="Belum Kawin">Belum Kawin</option>
                       <option value="Cerai Hidup">Cerai Hidup</option>
@@ -983,7 +1024,7 @@ const ResidentList: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">WhatsApp</label>
-                    <input type="tel" name="noWhatsapp" value={headData.noWhatsapp} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                    <input type="tel" name="noWhatsapp" value={headData.noWhatsapp || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
                 </div>
               </section>
@@ -1092,19 +1133,19 @@ const ResidentList: React.FC = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500">Kelurahan</label>
-                      <input type="text" name="kelurahan" value={residentData.kelurahan} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                      <input type="text" name="kelurahan" value={residentData.kelurahan || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500">Kecamatan</label>
-                      <input type="text" name="kecamatan" value={residentData.kecamatan} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                      <input type="text" name="kecamatan" value={residentData.kecamatan || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500">Kota/Kabupaten</label>
-                      <input type="text" name="kota" value={residentData.kota} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                      <input type="text" name="kota" value={residentData.kota || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500">Provinsi</label>
-                      <input type="text" name="provinsi" value={residentData.provinsi} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
+                      <input type="text" name="provinsi" value={residentData.provinsi || ''} onChange={handleResidentChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" readOnly />
                     </div>
                   </div>
                 </div>
@@ -1135,18 +1176,18 @@ const ResidentList: React.FC = () => {
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">NIK</label>
-                <input type="text" name="nik" value={newMember.nik} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                <input type="text" name="nik" value={newMember.nik || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">Nama Lengkap</label>
-                <input type="text" name="nama" value={newMember.nama} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                <input type="text" name="nama" value={newMember.nama || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">Jenis Kelamin</label>
                 {memberFormType === 'Istri' ? (
                   <input type="text" value="Perempuan" readOnly className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50" />
                 ) : (
-                  <select name="jenisKelamin" value={newMember.jenisKelamin} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                  <select name="jenisKelamin" value={newMember.jenisKelamin || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
                     <option value="Laki-Laki">Laki-Laki</option>
                     <option value="Perempuan">Perempuan</option>
                   </select>
@@ -1154,7 +1195,7 @@ const ResidentList: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">Agama</label>
-                <select name="agama" value={newMember.agama} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                <select name="agama" value={newMember.agama || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
                   <option value="Islam">Islam</option>
                   <option value="Kristen">Kristen</option>
                   <option value="Katolik">Katolik</option>
@@ -1166,16 +1207,16 @@ const ResidentList: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500">Tempat Lahir</label>
-                  <input type="text" name="tempatLahir" value={newMember.tempatLahir} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                  <input type="text" name="tempatLahir" value={newMember.tempatLahir || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500">Tanggal Lahir</label>
-                  <input type="date" name="tanggalLahir" value={newMember.tanggalLahir} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                  <input type="date" name="tanggalLahir" value={newMember.tanggalLahir || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
                 </div>
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">Pendidikan</label>
-                <select name="pendidikan" value={newMember.pendidikan} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
+                <select name="pendidikan" value={newMember.pendidikan || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none">
                   <option value="Belum Sekolah">Belum Sekolah</option>
                   <option value="TK">TK</option>
                   <option value="SD">SD</option>

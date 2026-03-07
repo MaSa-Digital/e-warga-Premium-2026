@@ -36,7 +36,8 @@ const SuggestionBoxPage: React.FC = () => {
     e.preventDefault();
     const suggestion: Suggestion = {
       id: Date.now().toString(),
-      name: profile.role === 'admin' ? profile.name : 'Warga Anonim',
+      residentId: profile.appUser?.residentId,
+      name: profile.name || 'Warga Anonim',
       date: new Date().toISOString(),
       subject: newSuggestion.subject,
       content: newSuggestion.content,
@@ -103,6 +104,14 @@ const SuggestionBoxPage: React.FC = () => {
         console.error('Error deleting multiple suggestions:', error);
       }
     }
+  };
+
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
+  const canDelete = profile.role === 'admin';
+  const canManageSuggestion = (s: Suggestion) => {
+    if (profile.role === 'admin' || profile.role === 'petugas') return true;
+    if (profile.role === 'warga' && s.residentId === profile.appUser?.residentId) return true;
+    return false;
   };
 
   return (
@@ -200,36 +209,42 @@ const SuggestionBoxPage: React.FC = () => {
                   }`}>
                     {s.status}
                   </span>
-                  {profile.role === 'admin' && (
+                  {canManageSuggestion(s) && (
                     <div className="flex gap-1">
-                      <button 
-                        onClick={() => handleUpdateStatus(s.id, 'Read')}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Tandai Dibaca"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                      <button 
-                        onClick={() => handleUpdateStatus(s.id, 'Responded')}
-                        className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                        title="Tandai Direspon"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(s.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                        title="Hapus"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
+                      {(profile.role === 'admin' || profile.role === 'petugas') && (
+                        <>
+                          <button 
+                            onClick={() => handleUpdateStatus(s.id, 'Read')}
+                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Tandai Dibaca"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                          </button>
+                          <button 
+                            onClick={() => handleUpdateStatus(s.id, 'Responded')}
+                            className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                            title="Tandai Direspon"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          </button>
+                        </>
+                      )}
+                      {(profile.role === 'admin' || (profile.role === 'warga' && s.residentId === profile.appUser?.residentId)) && (
+                        <button 
+                          onClick={() => handleDelete(s.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Hapus"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

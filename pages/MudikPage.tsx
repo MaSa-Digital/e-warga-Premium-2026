@@ -134,7 +134,7 @@ const MudikPage: React.FC = () => {
     return resident ? resident.kepalaKeluarga : 'Unknown Resident';
   };
 
-  const canEdit = profile.role === 'admin' || (profile.appUser && profile.appUser.role !== 'Read');
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas' || profile.role === 'warga';
 
   return (
     <div className="space-y-6">

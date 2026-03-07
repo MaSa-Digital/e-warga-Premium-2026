@@ -148,7 +148,17 @@ const PackagePage: React.FC = () => {
     return resident ? resident.kepalaKeluarga : 'Unknown Resident';
   };
 
-  const canEdit = profile.role === 'admin' || (profile.appUser && profile.appUser.role !== 'Read');
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
+  const canDelete = profile.role === 'admin';
+
+  const filteredPackages = packages.filter(pkg => {
+    if (profile.role === 'admin' || profile.role === 'petugas') return true;
+    if (profile.role === 'warga') {
+      const resident = residents.find(r => r.id === pkg.residentId);
+      return resident?.noKK === profile.appUser?.noKK;
+    }
+    return false;
+  });
 
   return (
     <div className="space-y-6">

@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff, User, CreditCard } from 'lucide-react';
 import { sheetService } from '../services/sheetService';
-import { AppUser } from '../types';
+import { AppUser, Resident } from '../types';
 import { NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
 
 const UserManagementPage: React.FC = () => {
   const { profile } = useProfile();
   const [users, setUsers] = useState<AppUser[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   
   const [formData, setFormData] = useState<AppUser>({
     id: '',
@@ -22,6 +25,7 @@ const UserManagementPage: React.FC = () => {
 
   useEffect(() => {
     fetchUsers();
+    fetchResidents();
   }, []);
 
   const fetchUsers = async () => {
@@ -33,6 +37,15 @@ const UserManagementPage: React.FC = () => {
       console.error('Failed to fetch users', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const fetchResidents = async () => {
+    try {
+      const data = await sheetService.getResidents();
+      setResidents(data);
+    } catch (error) {
+      console.error('Failed to fetch residents', error);
     }
   };
 
@@ -225,7 +238,7 @@ const UserManagementPage: React.FC = () => {
                     <input 
                       type="text" 
                       required 
-                      value={formData.name} 
+                      value={formData.name || ''} 
                       onChange={(e) => setFormData({...formData, name: e.target.value})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
                     />
@@ -235,20 +248,29 @@ const UserManagementPage: React.FC = () => {
                     <input 
                       type="text" 
                       required 
-                      value={formData.username} 
+                      value={formData.username || ''} 
                       onChange={(e) => setFormData({...formData, username: e.target.value})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
                     />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Password {editingId && '(Kosongkan jika tidak diubah)'}</label>
-                    <input 
-                      type="password" 
-                      required={!editingId} 
-                      value={formData.password} 
-                      onChange={(e) => setFormData({...formData, password: e.target.value})} 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
-                    />
+                    <div className="relative">
+                      <input 
+                        type={showPassword ? "text" : "password"} 
+                        required={!editingId} 
+                        value={formData.password || ''} 
+                        onChange={(e) => setFormData({...formData, password: e.target.value})} 
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none pr-10" 
+                      />
+                      <button 
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Role Akses</label>
@@ -257,12 +279,44 @@ const UserManagementPage: React.FC = () => {
                       onChange={(e) => setFormData({...formData, role: e.target.value as any})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
                     >
-                      <option value="Full Access">Full Access</option>
+                      <option value="Full Access">Full Access (Admin)</option>
+                      <option value="Petugas">Petugas (Tambah & Edit)</option>
+                      <option value="Warga">Warga (Edit Data Sendiri)</option>
                       <option value="Read">Read Only</option>
-                      <option value="Write">Write (Edit)</option>
+                      <option value="Write">Write (Edit Semua)</option>
                     </select>
                   </div>
                 </div>
+
+                {(formData.role === 'Warga' || formData.role === 'Petugas') && (
+                  <div className="space-y-2 pt-4 border-t border-slate-100">
+                    <label className="text-xs font-bold text-slate-500">Hubungkan dengan Data Warga</label>
+                    <select 
+                      value={formData.residentId || ''} 
+                      onChange={(e) => {
+                        const res = residents.find(r => r.id === e.target.value);
+                        setFormData({
+                          ...formData, 
+                          residentId: e.target.value,
+                          noKK: res?.noKK || '',
+                          name: res?.kepalaKeluarga || formData.name
+                        });
+                      }} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    >
+                      <option value="">-- Pilih Warga --</option>
+                      {residents.map(res => (
+                        <option key={res.id} value={res.id}>{res.kepalaKeluarga} - {res.noKK}</option>
+                      ))}
+                    </select>
+                    {formData.noKK && (
+                      <div className="flex items-center gap-2 mt-2 text-xs text-amber-600 font-bold bg-amber-50 p-2 rounded-lg">
+                        <CreditCard size={14} />
+                        Terhubung dengan KK: {formData.noKK}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {formData.role !== 'Full Access' && (
                   <div className="space-y-3 pt-4 border-t border-slate-100">

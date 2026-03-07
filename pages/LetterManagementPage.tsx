@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Letter, Resident } from '../types';
 import { Copy, Check } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
 
 const LetterManagementPage: React.FC = () => {
+  const { profile } = useProfile();
   const [letters, setLetters] = useState<Letter[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,6 +91,19 @@ const LetterManagementPage: React.FC = () => {
 
     return `470/${countStr}/RT.011/${romanMonth}/${year}`;
   };
+
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas' || profile.role === 'warga';
+  const canDelete = profile.role === 'admin';
+
+  const filteredLetters = letters.filter(l => {
+    if (profile.role === 'admin' || profile.role === 'petugas') return true;
+    if (profile.role === 'warga') {
+      // Find the resident associated with this letter
+      const resident = residents.find(r => r.id === l.residentId);
+      return resident?.noKK === profile.appUser?.noKK;
+    }
+    return false;
+  });
 
   const handleEdit = (letter: Letter) => {
     setEditingId(letter.id);
@@ -273,8 +288,8 @@ const LetterManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {letters.length > 0 ? (
-                letters.map((letter) => (
+              {filteredLetters.length > 0 ? (
+                filteredLetters.map((letter) => (
                   <tr key={letter.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(letter.id) ? 'bg-slate-50' : ''}`}>
                     <td className="px-6 py-4">
                       <input 
@@ -311,22 +326,26 @@ const LetterManagementPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        <button 
-                          onClick={() => handleEdit(letter)}
-                          className="p-1 text-slate-400 hover:text-emerald-600 transition-colors"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(letter.id)}
-                          className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
+                        {canEdit && (
+                          <button 
+                            onClick={() => handleEdit(letter)}
+                            className="p-1 text-slate-400 hover:text-emerald-600 transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button 
+                            onClick={() => handleDelete(letter.id)}
+                            className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

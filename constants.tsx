@@ -94,12 +94,12 @@ export const ICONS = {
 };
 
 export const NAV_ITEMS = [
-  { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ['admin', 'warga'] },
+  { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ['admin', 'petugas', 'warga'] },
   { 
     name: 'Data Warga', 
     path: '/warga', 
     icon: ICONS.Users, 
-    roles: ['admin', 'warga'],
+    roles: ['admin', 'petugas', 'warga'],
     subItems: [
       { name: 'Semua Warga', path: '/warga' },
       { name: 'Pindah', path: '/warga?filter=pindah' },
@@ -111,27 +111,27 @@ export const NAV_ITEMS = [
     name: 'Warga Mudik', 
     path: '/mudik', 
     icon: ICONS.Mudik, 
-    roles: ['admin', 'warga'],
+    roles: ['admin', 'petugas', 'warga'],
     subItems: [
       { name: 'Data Mudik', path: '/mudik' },
-      { name: 'Petugas Jaga', path: '/mudik/jaga' },
+      { name: 'Satpam Jaga', path: '/mudik/jaga' },
       { name: 'Buku Tamu', path: '/mudik/tamu' },
       { name: 'Paket', path: '/mudik/paket' }
     ]
   },
-  { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'warga'] },
-  { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
-  { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'warga'] },
-  { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ['admin', 'warga'] },
-  { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ['admin'] },
-  { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ['admin', 'warga'] },
-  { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ['admin'] },
-  { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin'] },
-  { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'warga'] },
-  { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'warga'] },
-  { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'warga'] },
-  { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin'] },
+  { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ['admin', 'petugas'] },
+  { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin', 'petugas'] },
   { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ['admin'] },
   { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ['admin'] },
-  { name: 'Import/Export', path: '/import-export', icon: ICONS.DocumentText, roles: ['admin'] },
+  { name: 'Import/Export', path: '/import-export', icon: ICONS.DocumentText, roles: ['admin', 'petugas'] },
 ];

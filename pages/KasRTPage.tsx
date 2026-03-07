@@ -4,8 +4,10 @@ import { sheetService } from '../services/sheetService';
 import { Transaction } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
 
 const KasRTPage: React.FC = () => {
+  const { profile } = useProfile();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -48,6 +50,9 @@ const KasRTPage: React.FC = () => {
   }, []);
 
   const categories = ['Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Posyandu', 'Konsumsi', 'Kasbon', 'Donasi', 'Jasa', 'Lainnya'];
+
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
+  const canDelete = profile.role === 'admin';
 
   // Calculate Totals
   const totalIncome = transactions
@@ -315,15 +320,17 @@ const KasRTPage: React.FC = () => {
           <p className="text-slate-500 text-sm">Laporan keuangan operasional Rukun Tetangga.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button 
-            onClick={openAddModal}
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            Catat Transaksi
-          </button>
+          {canEdit && (
+            <button 
+              onClick={openAddModal}
+              className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              Catat Transaksi
+            </button>
+          )}
         </div>
       </div>
 
@@ -498,22 +505,26 @@ const KasRTPage: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 text-right">
                      <div className="flex justify-end gap-2">
-                       <button 
-                         onClick={() => handleEdit(t)}
-                         className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                       >
-                         <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                         </svg>
-                       </button>
-                       <button 
-                         onClick={() => handleDelete(t.id)}
-                         className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                       >
-                         <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                         </svg>
-                       </button>
+                       {canEdit && (
+                         <button 
+                           onClick={() => handleEdit(t)}
+                           className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                         >
+                           <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                           </svg>
+                         </button>
+                       )}
+                       {canDelete && (
+                         <button 
+                           onClick={() => handleDelete(t.id)}
+                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                         >
+                           <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                           </svg>
+                         </button>
+                       )}
                      </div>
                   </td>
                 </tr>

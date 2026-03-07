@@ -43,6 +43,7 @@ export interface Resident {
   members: FamilyMember[];
   noWhatsapp: string;
   status: 'Aktif' | 'Pindah' | 'Meninggal';
+  isPetugas?: boolean;
 }
 
 export interface DueRecord {
@@ -132,6 +133,7 @@ export interface Letter {
 
 export interface Suggestion {
   id: string;
+  residentId?: string;
   name: string;
   date: string;
   subject: string;
@@ -152,9 +154,11 @@ export interface AppUser {
   id: string;
   username: string;
   password?: string; // Optional because we might not return it in list
-  role: 'Full Access' | 'Read' | 'Write';
+  role: 'Full Access' | 'Read' | 'Write' | 'Petugas' | 'Warga';
   allowedMenus: string[]; // List of menu paths or names
   name: string;
+  residentId?: string;
+  noKK?: string;
 }
 
 export interface MudikRecord {

@@ -105,13 +105,13 @@ const SecuritySchedulePage: React.FC = () => {
     );
   };
 
-  const canEdit = profile.role === 'admin' || (profile.appUser && profile.appUser.role !== 'Read');
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Jadwal Petugas Jaga</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Jadwal Satpam Jaga</h1>
           <p className="text-slate-500">Kelola jadwal piket keamanan lingkungan.</p>
         </div>
         <div className="flex items-center gap-3">
@@ -131,7 +131,7 @@ const SecuritySchedulePage: React.FC = () => {
               onClick={() => handleOpenModal()}
               className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
             >
-              + Tambah Petugas
+              + Tambah Satpam
             </button>
           )}
         </div>
@@ -151,7 +151,7 @@ const SecuritySchedulePage: React.FC = () => {
                   />
                 </th>
                 <th className="px-6 py-4">Tanggal</th>
-                <th className="px-6 py-4">Nama Petugas</th>
+                <th className="px-6 py-4">Nama Satpam</th>
                 <th className="px-6 py-4">Shift</th>
                 <th className="px-6 py-4">Lokasi Jaga</th>
                 <th className="px-6 py-4">Catatan</th>
@@ -165,7 +165,7 @@ const SecuritySchedulePage: React.FC = () => {
                 </tr>
               ) : guards.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Belum ada jadwal petugas.</td>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Belum ada jadwal satpam.</td>
                 </tr>
               ) : (
                 guards.map((guard) => (
@@ -241,11 +241,11 @@ const SecuritySchedulePage: React.FC = () => {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Nama Petugas</label>
+                    <label className="text-xs font-bold text-slate-500">Nama Satpam</label>
                     <input 
                       type="text" 
                       required 
-                      value={formData.name} 
+                      value={formData.name || ''} 
                       onChange={(e) => setFormData({...formData, name: e.target.value})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
                       placeholder="Nama Lengkap"

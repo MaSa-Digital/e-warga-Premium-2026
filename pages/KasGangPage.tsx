@@ -11,6 +11,9 @@ const KasGangPage: React.FC = () => {
   const [gangRecords, setGangRecords] = useState<KasGangRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
+  const canDelete = profile.role === 'admin';
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');

@@ -290,7 +290,7 @@ const Dashboard: React.FC = () => {
             <h3 className="font-bold text-slate-900">Donut Chart: Status Rumah</h3>
             <Home className="w-5 h-5 text-slate-400" />
           </div>
-          <div className="h-[300px] w-full relative">
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -334,7 +334,7 @@ const Dashboard: React.FC = () => {
             <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
           </div>
-          <div className="h-[300px] w-full relative">
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={gangChartData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -358,7 +358,7 @@ const Dashboard: React.FC = () => {
             <h3 className="font-bold text-slate-900">Klasifikasi Usia Warga</h3>
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
           </div>
-          <div className="h-[300px] w-full relative">
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie

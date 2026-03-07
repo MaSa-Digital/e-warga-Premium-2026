@@ -7,7 +7,7 @@ interface Profile {
   name: string;
   email: string;
   phone: string;
-  role: 'warga' | 'admin';
+  role: 'warga' | 'admin' | 'petugas';
   photo: string;
   systemName: string;
   perumahan: string;
@@ -62,16 +62,21 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const user = users.find(u => u.username === username && u.password === password);
       
       if (user) {
-        const adminProfile: Profile = {
+        let profileRole: 'admin' | 'petugas' | 'warga' = 'admin';
+        if (user.role === 'Warga') profileRole = 'warga';
+        else if (user.role === 'Petugas') profileRole = 'petugas';
+        else if (user.role === 'Read' || user.role === 'Write') profileRole = 'admin'; // Keep as admin for backward compatibility or define specifically
+        
+        const userProfile: Profile = {
           ...profile,
           name: user.name,
           email: `${user.username}@rt011.com`,
-          role: 'admin',
+          role: profileRole,
           photo: `https://ui-avatars.com/api/?name=${user.name}&background=random`,
           appUser: user
         };
-        setProfile(adminProfile);
-        localStorage.setItem('user_profile', JSON.stringify(adminProfile));
+        setProfile(userProfile);
+        localStorage.setItem('user_profile', JSON.stringify(userProfile));
         return true;
       }
       return false;
