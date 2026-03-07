@@ -19,7 +19,7 @@ const UserManagementPage: React.FC = () => {
     username: '',
     password: '',
     name: '',
-    role: 'Read',
+    role: 'warga',
     allowedMenus: []
   });
 
@@ -60,7 +60,7 @@ const UserManagementPage: React.FC = () => {
         username: '',
         password: '',
         name: '',
-        role: 'Read',
+        role: 'warga',
         allowedMenus: []
       });
     }
@@ -127,7 +127,7 @@ const UserManagementPage: React.FC = () => {
     }));
   };
 
-  const isSuperAdmin = profile.role === 'admin' && (!profile.appUser || profile.appUser.role === 'Full Access');
+  const isSuperAdmin = profile.role === 'admin';
 
   if (!isSuperAdmin) {
     return <div className="p-8 text-center text-slate-500">Anda tidak memiliki akses ke halaman ini.</div>;
@@ -176,15 +176,15 @@ const UserManagementPage: React.FC = () => {
                     <td className="px-6 py-4 text-slate-600">{user.username}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
-                        user.role === 'Full Access' ? 'bg-purple-100 text-purple-600' :
-                        user.role === 'Write' ? 'bg-amber-100 text-amber-600' :
+                        user.role === 'admin' ? 'bg-purple-100 text-purple-600' :
+                        user.role === 'petugas' ? 'bg-amber-100 text-amber-600' :
                         'bg-blue-100 text-blue-600'
                       }`}>
                         {user.role}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-xs text-slate-500 max-w-xs truncate">
-                      {user.role === 'Full Access' ? 'Semua Menu' : user.allowedMenus?.length ? `${user.allowedMenus.length} Menu` : 'Tidak ada'}
+                      {user.role === 'admin' ? 'Semua Menu' : user.allowedMenus?.length ? `${user.allowedMenus.length} Menu` : 'Tidak ada'}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
@@ -279,16 +279,14 @@ const UserManagementPage: React.FC = () => {
                       onChange={(e) => setFormData({...formData, role: e.target.value as any})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
                     >
-                      <option value="Full Access">Full Access (Admin)</option>
-                      <option value="Petugas">Petugas (Tambah & Edit)</option>
-                      <option value="Warga">Warga (Edit Data Sendiri)</option>
-                      <option value="Read">Read Only</option>
-                      <option value="Write">Write (Edit Semua)</option>
+                      <option value="admin">Admin (Full Access)</option>
+                      <option value="petugas">Petugas (Operasional)</option>
+                      <option value="warga">Warga (Akses Terbatas)</option>
                     </select>
                   </div>
                 </div>
 
-                {(formData.role === 'Warga' || formData.role === 'Petugas') && (
+                {(formData.role === 'warga' || formData.role === 'petugas') && (
                   <div className="space-y-2 pt-4 border-t border-slate-100">
                     <label className="text-xs font-bold text-slate-500">Hubungkan dengan Data Warga</label>
                     <select 
@@ -318,7 +316,7 @@ const UserManagementPage: React.FC = () => {
                   </div>
                 )}
 
-                {formData.role !== 'Full Access' && (
+                {formData.role !== 'admin' && (
                   <div className="space-y-3 pt-4 border-t border-slate-100">
                     <div className="flex justify-between items-center">
                       <label className="text-sm font-bold text-slate-900">Akses Menu</label>

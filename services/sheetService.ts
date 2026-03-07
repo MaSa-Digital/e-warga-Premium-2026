@@ -550,6 +550,28 @@ export const sheetService = {
   updatePackage: async (pkg: Package) => sheetService.updateInCollection('packages', pkg),
   deletePackage: async (id: string) => sheetService.deleteFromCollection('packages', id),
 
+  // Seed default admin if no users exist
+  checkAndSeedAdmin: async (): Promise<void> => {
+    if (!isAppwriteConfigured) return;
+    try {
+      const users = await sheetService.getUsers();
+      if (users.length === 0) {
+        const defaultAdmin: AppUser = {
+          id: 'admin',
+          username: 'admin',
+          password: '123',
+          role: 'admin',
+          name: 'Super Admin',
+          allowedMenus: []
+        };
+        await sheetService.addUser(defaultAdmin);
+        console.log('Default admin seeded successfully');
+      }
+    } catch (error) {
+      console.error('Error seeding default admin:', error);
+    }
+  },
+
   // New registration logic
   registerUser: async (userData: any, residentData: any): Promise<void> => {
     // 1. Check if resident exists by NIK

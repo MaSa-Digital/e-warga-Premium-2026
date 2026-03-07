@@ -48,6 +48,11 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return saved ? JSON.parse(saved) : defaultProfile;
   });
 
+  useEffect(() => {
+    // Seed default admin if needed on startup
+    sheetService.checkAndSeedAdmin();
+  }, []);
+
   const updateProfile = (newProfile: Partial<Profile>) => {
     setProfile(prev => {
       const updated = { ...prev, ...newProfile };

@@ -136,30 +136,38 @@ const Dashboard: React.FC = () => {
     let femaleChildren = 0;
     let janda = 0;
     let duda = 0;
+    let meninggal = 0;
 
-    activeResidents.forEach(res => {
+    residents.forEach(res => {
       res.members.forEach(m => {
-        if (m.status === 'Aktif' || !m.status) {
-          total++;
-          const age = calculateAge(m.tanggalLahir);
-          const jk = (m.jenisKelamin || '').toLowerCase();
-          const status = (m.statusPerkawinan || '').toLowerCase();
+        const isMeninggal = m.status === 'Meninggal' || res.status === 'Meninggal';
+        if (isMeninggal) {
+          meninggal++;
+        }
 
-          if (jk.includes('laki')) {
-            males++;
-            if (age <= 17) maleChildren++;
-            if (status.includes('cerai') || status.includes('duda')) duda++;
-          } else if (jk.includes('perempuan')) {
-            females++;
-            if (age <= 17) femaleChildren++;
-            if (status.includes('cerai') || status.includes('janda')) janda++;
+        if (m.status === 'Aktif' || !m.status) {
+          if (res.status === 'Aktif' || !res.status) {
+            total++;
+            const age = calculateAge(m.tanggalLahir);
+            const jk = (m.jenisKelamin || '').toLowerCase();
+            const status = (m.statusPerkawinan || '').toLowerCase();
+
+            if (jk.includes('laki')) {
+              males++;
+              if (age <= 17) maleChildren++;
+              if (status.includes('cerai') || status.includes('duda')) duda++;
+            } else if (jk.includes('perempuan')) {
+              females++;
+              if (age <= 17) femaleChildren++;
+              if (status.includes('cerai') || status.includes('janda')) janda++;
+            }
           }
         }
       });
     });
 
-    return { total, males, females, maleChildren, femaleChildren, janda, duda };
-  }, [activeResidents]);
+    return { total, males, females, maleChildren, femaleChildren, janda, duda, meninggal };
+  }, [residents]);
 
   const stats = [
     { label: 'Total Warga', value: activeResidents.length, sub: 'Kepala Keluarga', color: 'bg-blue-500', icon: Users },
@@ -170,6 +178,7 @@ const Dashboard: React.FC = () => {
     { label: 'Perempuan', value: populationStats.females, sub: 'Dewasa & Anak', color: 'bg-pink-500', icon: Users },
     { label: 'Anak Laki-Laki', value: populationStats.maleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-cyan-500', icon: Users },
     { label: 'Anak Perempuan', value: populationStats.femaleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-rose-500', icon: Users },
+    { label: 'Meninggal', value: populationStats.meninggal, sub: 'Data Warga Meninggal', color: 'bg-slate-500', icon: AlertCircle },
   ];
 
   if (loading) {
@@ -327,7 +336,7 @@ const Dashboard: React.FC = () => {
             {/* Chart: Status Rumah */}
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-slate-900">Donut Chart: Status Rumah</h3>
+                <h3 className="font-bold text-slate-900">Status Rumah</h3>
                 <Home className="w-5 h-5 text-slate-400" />
               </div>
               <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
