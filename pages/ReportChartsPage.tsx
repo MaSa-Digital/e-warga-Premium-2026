@@ -1,16 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { sheetService } from '../services/sheetService';
-import { WasteDeposit, GarbageSchedule, Transaction } from '../types';
+import { WasteDeposit, GarbageSchedule, Transaction, MudikRecord, Package, GuestBookEntry } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 const ReportChartsPage: React.FC = () => {
   const [deposits, setDeposits] = useState<WasteDeposit[]>([]);
   const [schedules, setSchedules] = useState<GarbageSchedule[]>([]);
   const [kasRT, setKasRT] = useState<Transaction[]>([]);
+  const [mudik, setMudik] = useState<MudikRecord[]>([]);
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [guestbook, setGuestbook] = useState<GuestBookEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Bank Sampah Filter
   const [bankSampahYear, setBankSampahYear] = useState(new Date().getFullYear().toString());
+  const [bankSampahGang, setBankSampahGang] = useState('Gang 3');
 
   // Jadwal Sampah Filter
   const [scheduleMonth, setScheduleMonth] = useState((new Date().getMonth() + 1).toString());
@@ -20,17 +24,32 @@ const ReportChartsPage: React.FC = () => {
   const [kasRTMonth, setKasRTMonth] = useState((new Date().getMonth() + 1).toString());
   const [kasRTYear, setKasRTYear] = useState(new Date().getFullYear().toString());
 
+  // Mudik Filter
+  const [mudikYear, setMudikYear] = useState(new Date().getFullYear().toString());
+
+  // Package Filter
+  const [packageYear, setPackageYear] = useState(new Date().getFullYear().toString());
+
+  // Guestbook Filter
+  const [guestbookYear, setGuestbookYear] = useState(new Date().getFullYear().toString());
+
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [depositsData, schedulesData, kasRTData] = await Promise.all([
+        const [depositsData, schedulesData, kasRTData, mudikData, packagesData, guestbookData] = await Promise.all([
           sheetService.getBankSampah(),
           sheetService.getGarbageSchedules(),
-          sheetService.getKasRT()
+          sheetService.getKasRT(),
+          sheetService.getMudikRecords(),
+          sheetService.getPackages(),
+          sheetService.getGuestBookEntries()
         ]);
         setDeposits(depositsData);
         setSchedules(schedulesData);
         setKasRT(kasRTData);
+        setMudik(mudikData);
+        setPackages(packagesData);
+        setGuestbook(guestbookData);
       } catch (error) {
         console.error('Error fetching report data:', error);
       } finally {
@@ -44,9 +63,15 @@ const ReportChartsPage: React.FC = () => {
   const bankSampahChartData = useMemo(() => {
     const monthlyData: { [key: string]: { name: string; Pemasukan: number; Pengeluaran: number; sortKey: string } } = {};
 
-    const filteredForChart = bankSampahYear === 'Semua' 
-      ? deposits 
-      : deposits.filter(d => new Date(d.date).getFullYear().toString() === bankSampahYear);
+    let filteredForChart = deposits;
+    
+    if (bankSampahYear !== 'Semua') {
+      filteredForChart = filteredForChart.filter(d => new Date(d.date).getFullYear().toString() === bankSampahYear);
+    }
+    
+    if (bankSampahGang !== 'Semua') {
+      filteredForChart = filteredForChart.filter(d => d.gang === bankSampahGang);
+    }
 
     filteredForChart.forEach(d => {
       const date = new Date(d.date);
@@ -65,9 +90,11 @@ const ReportChartsPage: React.FC = () => {
     });
 
     return Object.values(monthlyData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-  }, [deposits, bankSampahYear]);
+  }, [deposits, bankSampahYear, bankSampahGang]);
 
   const availableBankSampahYears = Array.from(new Set(deposits.map(d => new Date(d.date).getFullYear().toString()))).sort().reverse();
+  
+  const availableGangs = Array.from(new Set(deposits.map(d => d.gang).filter(Boolean))).sort();
 
 
   // --- Jadwal Sampah Chart Logic ---
@@ -205,6 +232,78 @@ const ReportChartsPage: React.FC = () => {
     availableKasRTYears.unshift(new Date().getFullYear().toString());
   }
 
+  // --- Mudik Chart Logic ---
+  const mudikChartData = useMemo(() => {
+    const monthlyData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
+
+    const filtered = mudikYear === 'Semua' 
+      ? mudik 
+      : mudik.filter(m => new Date(m.startDate).getFullYear().toString() === mudikYear);
+
+    filtered.forEach(m => {
+      const date = new Date(m.startDate);
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const monthName = date.toLocaleString('id-ID', { month: 'short', year: 'numeric' });
+
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { name: monthName, Jumlah: 0, sortKey: monthKey };
+      }
+      monthlyData[monthKey].Jumlah += 1;
+    });
+
+    return Object.values(monthlyData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  }, [mudik, mudikYear]);
+
+  const availableMudikYears = Array.from(new Set(mudik.map(m => new Date(m.startDate).getFullYear().toString()))).sort().reverse();
+
+  // --- Package Chart Logic ---
+  const packageChartData = useMemo(() => {
+    const monthlyData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
+
+    const filtered = packageYear === 'Semua' 
+      ? packages 
+      : packages.filter(p => new Date(p.date).getFullYear().toString() === packageYear);
+
+    filtered.forEach(p => {
+      const date = new Date(p.date);
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const monthName = date.toLocaleString('id-ID', { month: 'short', year: 'numeric' });
+
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { name: monthName, Jumlah: 0, sortKey: monthKey };
+      }
+      monthlyData[monthKey].Jumlah += 1;
+    });
+
+    return Object.values(monthlyData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  }, [packages, packageYear]);
+
+  const availablePackageYears = Array.from(new Set(packages.map(p => new Date(p.date).getFullYear().toString()))).sort().reverse();
+
+  // --- Guestbook Chart Logic ---
+  const guestbookChartData = useMemo(() => {
+    const monthlyData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
+
+    const filtered = guestbookYear === 'Semua' 
+      ? guestbook 
+      : guestbook.filter(g => new Date(g.date).getFullYear().toString() === guestbookYear);
+
+    filtered.forEach(g => {
+      const date = new Date(g.date);
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const monthName = date.toLocaleString('id-ID', { month: 'short', year: 'numeric' });
+
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { name: monthName, Jumlah: 0, sortKey: monthKey };
+      }
+      monthlyData[monthKey].Jumlah += 1;
+    });
+
+    return Object.values(monthlyData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  }, [guestbook, guestbookYear]);
+
+  const availableGuestbookYears = Array.from(new Set(guestbook.map(g => new Date(g.date).getFullYear().toString()))).sort().reverse();
+
 
   if (loading) {
     return (
@@ -225,16 +324,28 @@ const ReportChartsPage: React.FC = () => {
       <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <h3 className="font-bold text-slate-900">Statistik Bank Sampah</h3>
-          <select
-            value={bankSampahYear}
-            onChange={(e) => setBankSampahYear(e.target.value)}
-            className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-emerald-500 bg-slate-50 font-medium text-slate-700"
-          >
-            <option value="Semua">Semua Tahun</option>
-            {availableBankSampahYears.map(year => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
+          <div className="flex gap-2">
+            <select
+              value={bankSampahGang}
+              onChange={(e) => setBankSampahGang(e.target.value)}
+              className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-emerald-500 bg-slate-50 font-medium text-slate-700"
+            >
+              <option value="Semua">Semua Gang</option>
+              {availableGangs.map(gang => (
+                <option key={gang} value={gang}>{gang}</option>
+              ))}
+            </select>
+            <select
+              value={bankSampahYear}
+              onChange={(e) => setBankSampahYear(e.target.value)}
+              className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-emerald-500 bg-slate-50 font-medium text-slate-700"
+            >
+              <option value="Semua">Semua Tahun</option>
+              {availableBankSampahYears.map(year => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
+          </div>
         </div>
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -388,6 +499,132 @@ const ReportChartsPage: React.FC = () => {
               <Legend wrapperStyle={{ paddingTop: '20px' }} />
               <Bar dataKey="Pemasukan" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Pemasukan" />
               <Bar dataKey="Pengeluaran" fill="#ef4444" radius={[4, 4, 0, 0]} name="Pengeluaran" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Mudik Chart */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+          <h3 className="font-bold text-slate-900">Statistik Warga Mudik</h3>
+          <select
+            value={mudikYear}
+            onChange={(e) => setMudikYear(e.target.value)}
+            className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500 bg-slate-50 font-medium text-slate-700"
+          >
+            <option value="Semua">Semua Tahun</option>
+            {availableMudikYears.map(year => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+        </div>
+        <div className="h-80 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={mudikChartData}
+              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis 
+                dataKey="name" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
+                interval={0}
+                height={80}
+              />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} allowDecimals={false} />
+              <Tooltip 
+                cursor={{ fill: '#f8fafc' }}
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              />
+              <Legend wrapperStyle={{ paddingTop: '20px' }} />
+              <Bar dataKey="Jumlah" fill="#6366f1" radius={[4, 4, 0, 0]} name="Jumlah Warga Mudik" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Package Chart */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+          <h3 className="font-bold text-slate-900">Statistik Penerimaan Paket</h3>
+          <select
+            value={packageYear}
+            onChange={(e) => setPackageYear(e.target.value)}
+            className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-500 bg-slate-50 font-medium text-slate-700"
+          >
+            <option value="Semua">Semua Tahun</option>
+            {availablePackageYears.map(year => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+        </div>
+        <div className="h-80 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={packageChartData}
+              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis 
+                dataKey="name" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
+                interval={0}
+                height={80}
+              />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} allowDecimals={false} />
+              <Tooltip 
+                cursor={{ fill: '#f8fafc' }}
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              />
+              <Legend wrapperStyle={{ paddingTop: '20px' }} />
+              <Bar dataKey="Jumlah" fill="#14b8a6" radius={[4, 4, 0, 0]} name="Jumlah Paket" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Guestbook Chart */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+          <h3 className="font-bold text-slate-900">Statistik Buku Tamu</h3>
+          <select
+            value={guestbookYear}
+            onChange={(e) => setGuestbookYear(e.target.value)}
+            className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-rose-500 bg-slate-50 font-medium text-slate-700"
+          >
+            <option value="Semua">Semua Tahun</option>
+            {availableGuestbookYears.map(year => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+        </div>
+        <div className="h-80 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={guestbookChartData}
+              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis 
+                dataKey="name" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
+                interval={0}
+                height={80}
+              />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} allowDecimals={false} />
+              <Tooltip 
+                cursor={{ fill: '#f8fafc' }}
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              />
+              <Legend wrapperStyle={{ paddingTop: '20px' }} />
+              <Bar dataKey="Jumlah" fill="#f43f5e" radius={[4, 4, 0, 0]} name="Jumlah Tamu" />
             </BarChart>
           </ResponsiveContainer>
         </div>
