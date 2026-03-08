@@ -9,8 +9,8 @@ const ReportPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [reportType, setReportType] = useState<'Iuran' | 'KasRT' | 'KasGang' | 'BankSampah'>('Iuran');
   const [period, setPeriod] = useState<'Bulanan' | 'Tahunan'>('Bulanan');
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number | 'Semua'>(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState<number | 'Semua'>(new Date().getFullYear());
   const [residents, setResidents] = useState<Resident[]>([]);
 
   useEffect(() => {
@@ -37,8 +37,8 @@ const ReportPage: React.FC = () => {
       if (reportType === 'Iuran') {
         const dues = await sheetService.getDues();
         const filtered = dues.filter(d => {
-          const matchesYear = d.year === selectedYear;
-          const matchesMonth = period === 'Bulanan' ? d.month === selectedMonth : true;
+          const matchesYear = selectedYear === 'Semua' ? true : d.year === selectedYear;
+          const matchesMonth = period === 'Bulanan' ? (selectedMonth === 'Semua' ? true : d.month === selectedMonth) : true;
           return matchesYear && matchesMonth;
         });
 
@@ -51,13 +51,13 @@ const ReportPage: React.FC = () => {
           Jumlah: d.amount,
           Status: d.status
         }));
-        fileName = `Laporan_Iuran_${period}_${selectedYear}${period === 'Bulanan' ? '_' + months[selectedMonth - 1] : ''}`;
+        fileName = `Laporan_Iuran_${period}_${selectedYear}${period === 'Bulanan' && selectedMonth !== 'Semua' ? '_' + months[selectedMonth - 1] : ''}`;
       } else if (reportType === 'KasRT') {
         const transactions = await sheetService.getKasRT();
         const filtered = transactions.filter(t => {
           const date = new Date(t.date);
-          const matchesYear = date.getFullYear() === selectedYear;
-          const matchesMonth = period === 'Bulanan' ? (date.getMonth() + 1) === selectedMonth : true;
+          const matchesYear = selectedYear === 'Semua' ? true : date.getFullYear() === selectedYear;
+          const matchesMonth = period === 'Bulanan' ? (selectedMonth === 'Semua' ? true : (date.getMonth() + 1) === selectedMonth) : true;
           return matchesYear && matchesMonth;
         });
 
@@ -70,13 +70,13 @@ const ReportPage: React.FC = () => {
           Metode: t.paymentMethod,
           Catatan: t.notes || '-'
         }));
-        fileName = `Laporan_KasRT_${period}_${selectedYear}${period === 'Bulanan' ? '_' + months[selectedMonth - 1] : ''}`;
+        fileName = `Laporan_KasRT_${period}_${selectedYear}${period === 'Bulanan' && selectedMonth !== 'Semua' ? '_' + months[selectedMonth - 1] : ''}`;
       } else if (reportType === 'KasGang') {
         const records = await sheetService.getKasGang();
         const filtered = records.filter(r => {
           const date = new Date(r.date);
-          const matchesYear = date.getFullYear() === selectedYear;
-          const matchesMonth = period === 'Bulanan' ? (date.getMonth() + 1) === selectedMonth : true;
+          const matchesYear = selectedYear === 'Semua' ? true : date.getFullYear() === selectedYear;
+          const matchesMonth = period === 'Bulanan' ? (selectedMonth === 'Semua' ? true : (date.getMonth() + 1) === selectedMonth) : true;
           return matchesYear && matchesMonth;
         });
 
@@ -89,13 +89,13 @@ const ReportPage: React.FC = () => {
           Jumlah: r.amount,
           Metode: r.paymentMethod
         }));
-        fileName = `Laporan_KasGang_${period}_${selectedYear}${period === 'Bulanan' ? '_' + months[selectedMonth - 1] : ''}`;
+        fileName = `Laporan_KasGang_${period}_${selectedYear}${period === 'Bulanan' && selectedMonth !== 'Semua' ? '_' + months[selectedMonth - 1] : ''}`;
       } else if (reportType === 'BankSampah') {
         const deposits = await sheetService.getBankSampah();
         const filtered = deposits.filter(d => {
           const date = new Date(d.date);
-          const matchesYear = date.getFullYear() === selectedYear;
-          const matchesMonth = period === 'Bulanan' ? (date.getMonth() + 1) === selectedMonth : true;
+          const matchesYear = selectedYear === 'Semua' ? true : date.getFullYear() === selectedYear;
+          const matchesMonth = period === 'Bulanan' ? (selectedMonth === 'Semua' ? true : (date.getMonth() + 1) === selectedMonth) : true;
           return matchesYear && matchesMonth;
         });
 
@@ -109,7 +109,7 @@ const ReportPage: React.FC = () => {
           Total_Nilai: d.totalValue,
           Metode: d.paymentMethod
         }));
-        fileName = `Laporan_BankSampah_${period}_${selectedYear}${period === 'Bulanan' ? '_' + months[selectedMonth - 1] : ''}`;
+        fileName = `Laporan_BankSampah_${period}_${selectedYear}${period === 'Bulanan' && selectedMonth !== 'Semua' ? '_' + months[selectedMonth - 1] : ''}`;
       }
 
       if (data.length === 0) {
@@ -193,9 +193,10 @@ const ReportPage: React.FC = () => {
                   <label className="text-xs font-bold text-slate-500 uppercase block mb-1">Bulan</label>
                   <select
                     value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                    onChange={(e) => setSelectedMonth(e.target.value === 'Semua' ? 'Semua' : parseInt(e.target.value))}
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500/20"
                   >
+                    <option value="Semua">Semua Bulan</option>
                     {months.map((m, i) => (
                       <option key={m} value={i + 1}>{m}</option>
                     ))}
@@ -206,9 +207,10 @@ const ReportPage: React.FC = () => {
                 <label className="text-xs font-bold text-slate-500 uppercase block mb-1">Tahun</label>
                 <select
                   value={selectedYear}
-                  onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                  onChange={(e) => setSelectedYear(e.target.value === 'Semua' ? 'Semua' : parseInt(e.target.value))}
                   className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500/20"
                 >
+                  <option value="Semua">Semua Tahun</option>
                   {years.map((y) => (
                     <option key={y} value={y}>{y}</option>
                   ))}
@@ -243,7 +245,7 @@ const ReportPage: React.FC = () => {
           </p>
           <div className="pt-4 grid grid-cols-2 gap-4 w-full">
             <div className="bg-slate-800 p-4 rounded-xl">
-              <p className="text-2xl font-bold text-amber-500">{period === 'Bulanan' ? '1' : '12'}</p>
+              <p className="text-2xl font-bold text-amber-500">{period === 'Bulanan' ? (selectedMonth === 'Semua' ? '12' : '1') : '12'}</p>
               <p className="text-[10px] text-slate-500 uppercase font-bold">Bulan Terpilih</p>
             </div>
             <div className="bg-slate-800 p-4 rounded-xl">

@@ -348,7 +348,7 @@ const ReportChartsPage: React.FC = () => {
           </div>
         </div>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={400}>
             <BarChart
               data={bankSampahChartData}
               margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
@@ -411,7 +411,7 @@ const ReportChartsPage: React.FC = () => {
           </div>
         </div>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={400}>
             <BarChart
               data={scheduleChartData}
               margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
@@ -476,7 +476,7 @@ const ReportChartsPage: React.FC = () => {
           </div>
         </div>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={400}>
             <BarChart
               data={kasRTChartData}
               margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
@@ -520,7 +520,7 @@ const ReportChartsPage: React.FC = () => {
           </select>
         </div>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={400}>
             <BarChart
               data={mudikChartData}
               margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
@@ -562,7 +562,7 @@ const ReportChartsPage: React.FC = () => {
           </select>
         </div>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={400}>
             <BarChart
               data={packageChartData}
               margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
@@ -604,7 +604,7 @@ const ReportChartsPage: React.FC = () => {
           </select>
         </div>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={400}>
             <BarChart
               data={guestbookChartData}
               margin={{ top: 20, right: 30, left: 20, bottom: 60 }}

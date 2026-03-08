@@ -18,6 +18,7 @@ const KasRTPage: React.FC = () => {
   // Filter & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const [filterType, setFilterType] = useState('Semua');
   const [filterMethod, setFilterMethod] = useState('Semua');
   const [filterMonth, setFilterMonth] = useState('');
   const [filterYear, setFilterYear] = useState('');
@@ -76,13 +77,14 @@ const KasRTPage: React.FC = () => {
     const matchesSearch = (t.description || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
                           (t.category || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDate = filterDate ? t.date === filterDate : true;
+    const matchesType = filterType !== 'Semua' ? t.type === filterType : true;
     const matchesMethod = filterMethod !== 'Semua' ? t.paymentMethod === filterMethod : true;
     
     const tDate = new Date(t.date);
     const matchesMonth = filterMonth ? (tDate.getMonth() + 1).toString() === filterMonth : true;
     const matchesYear = filterYear ? tDate.getFullYear().toString() === filterYear : true;
 
-    return matchesSearch && matchesDate && matchesMethod && matchesMonth && matchesYear;
+    return matchesSearch && matchesDate && matchesType && matchesMethod && matchesMonth && matchesYear;
   });
 
   // Sort by date descending (newest first)
@@ -401,7 +403,7 @@ const KasRTPage: React.FC = () => {
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <input 
               type="text" 
               placeholder="Cari..." 
@@ -415,6 +417,15 @@ const KasRTPage: React.FC = () => {
               onChange={(e) => setFilterDate(e.target.value)}
               className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500"
             />
+            <select 
+              value={filterType} 
+              onChange={(e) => setFilterType(e.target.value)}
+              className="px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500"
+            >
+              <option value="Semua">Semua Jenis</option>
+              <option value="Masuk">Masuk</option>
+              <option value="Keluar">Keluar</option>
+            </select>
             <select 
               value={filterMethod} 
               onChange={(e) => setFilterMethod(e.target.value)}

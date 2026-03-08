@@ -333,8 +333,20 @@ export const sheetService = {
           if (data.order !== undefined) data.order = Math.round(Number(data.order));
         }
 
-        await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
-        return;
+        let retries = 3;
+        while (retries > 0) {
+          try {
+            await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
+            return;
+          } catch (error: any) {
+            if (error?.code === 429 && retries > 1) {
+              retries--;
+              await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
+              continue;
+            }
+            throw error;
+          }
+        }
       } catch (error) {
         console.error(`Appwrite error adding to ${collectionKey}:`, error);
       }
@@ -353,10 +365,8 @@ export const sheetService = {
       // Process in small batches or with delay to avoid 429
       for (let i = 0; i < items.length; i++) {
         await sheetService.addToCollection(collectionKey, items[i]);
-        // Small delay every 5 items to be safe
-        if (i > 0 && i % 5 === 0) {
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
+        // Delay to avoid rate limit
+        await new Promise(resolve => setTimeout(resolve, 300));
       }
       return;
     }
@@ -434,8 +444,20 @@ export const sheetService = {
           if (data.order !== undefined) data.order = Math.round(Number(data.order));
         }
 
-        await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);
-        return;
+        let retries = 3;
+        while (retries > 0) {
+          try {
+            await databases.updateDocument(DB_ID!, COLLECTIONS[collectionKey]!, id, data);
+            return;
+          } catch (error: any) {
+            if (error?.code === 429 && retries > 1) {
+              retries--;
+              await new Promise(resolve => setTimeout(resolve, 2000));
+              continue;
+            }
+            throw error;
+          }
+        }
       } catch (error) {
         console.error(`Appwrite error updating ${collectionKey}:`, error);
       }
@@ -455,8 +477,20 @@ export const sheetService = {
   deleteFromCollection: async (collectionKey: keyof typeof COLLECTIONS, id: string): Promise<void> => {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
-        await databases.deleteDocument(DB_ID!, COLLECTIONS[collectionKey]!, id);
-        return;
+        let retries = 3;
+        while (retries > 0) {
+          try {
+            await databases.deleteDocument(DB_ID!, COLLECTIONS[collectionKey]!, id);
+            return;
+          } catch (error: any) {
+            if (error?.code === 429 && retries > 1) {
+              retries--;
+              await new Promise(resolve => setTimeout(resolve, 2000));
+              continue;
+            }
+            throw error;
+          }
+        }
       } catch (error) {
         console.error(`Appwrite error deleting from ${collectionKey}:`, error);
       }

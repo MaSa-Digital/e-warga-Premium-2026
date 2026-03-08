@@ -15,7 +15,7 @@ const GuestBookPage: React.FC = () => {
   const [formData, setFormData] = useState<Partial<GuestBookEntry>>({
     name: '',
     visitDate: new Date().toISOString().split('T')[0],
-    visitTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    visitTime: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     purpose: '',
     hostResidentId: '',
     hostName: '',
@@ -52,7 +52,7 @@ const GuestBookPage: React.FC = () => {
       setFormData({
         name: '',
         visitDate: new Date().toISOString().split('T')[0],
-        visitTime: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        visitTime: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
         purpose: '',
         hostResidentId: '',
         hostName: '',

@@ -139,7 +139,7 @@ const JadwalSampahPage: React.FC = () => {
     setEditingId(null);
     setNewSchedule({
       date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+      time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       gang: [],
       notes: ''
     });
