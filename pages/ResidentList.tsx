@@ -485,7 +485,10 @@ const ResidentList: React.FC = () => {
 
         const formatDate = (val: any) => {
           if (!val) return '';
-          if (val instanceof Date) return val.toISOString().split('T')[0];
+          if (val instanceof Date) {
+            const adjustedDate = new Date(val.getTime() - (val.getTimezoneOffset() * 60000));
+            return adjustedDate.toISOString().split('T')[0];
+          }
           return String(val);
         };
 

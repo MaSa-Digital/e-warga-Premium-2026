@@ -138,10 +138,13 @@ const KasGangPage: React.FC = () => {
       Gang: r.gangName,
       Tanggal: r.date,
       Jenis: r.type,
-      Kategori: r.category,
       Metode: r.paymentMethod,
+      Kategori: r.category,
       Keterangan: r.description,
-      Jumlah: r.amount
+      Harga_Satuan: r.unitPrice || r.amount,
+      Qty: r.quantity || 1,
+      Total: r.amount,
+      Catatan: r.notes || ''
     }));
 
     const ws = XLSX.utils.json_to_sheet(dataToExport);

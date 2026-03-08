@@ -45,8 +45,23 @@ export const excelService = {
           'Gang': r.gang,
           'RT': r.rt,
           'RW': r.rw,
+          'Kelurahan': r.kelurahan,
+          'Kecamatan': r.kecamatan,
+          'Kota': r.kota,
+          'Provinsi': r.provinsi,
           'Status Rumah': r.statusRumah,
           'Status Warga': r.status,
+          'Status Individu': 'Aktif',
+          'NIK': '',
+          'Nama': '',
+          'Peran': '',
+          'Jenis Kelamin': '',
+          'Agama': '',
+          'Tempat Lahir': '',
+          'Tanggal Lahir': '',
+          'Pendidikan': '',
+          'Pekerjaan': '',
+          'Status Perkawinan': '',
           'WhatsApp': r.noWhatsapp
         });
       } else {
@@ -60,8 +75,13 @@ export const excelService = {
             'Gang': r.gang,
             'RT': r.rt,
             'RW': r.rw,
+            'Kelurahan': r.kelurahan,
+            'Kecamatan': r.kecamatan,
+            'Kota': r.kota,
+            'Provinsi': r.provinsi,
             'Status Rumah': r.statusRumah,
             'Status Warga': r.status,
+            'Status Individu': m.status || 'Aktif',
             'NIK': m.nik,
             'Nama': m.nama,
             'Peran': m.peran,
@@ -97,46 +117,77 @@ export const excelService = {
   },
 
   formatDues: (records: DueRecord[], residents: Resident[]) => {
+    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     return records.map(r => {
       const resident = residents.find(res => res.id === r.residentId);
       return {
-        'Nama Warga': resident ? resident.kepalaKeluarga : 'Unknown',
-        'Blok/No': resident ? `${resident.blok}/${resident.noRumah}` : '-',
-        'Jenis Iuran': r.type,
-        'Bulan': r.month,
+        'Tanggal': r.date,
+        'Nama_Warga': resident ? resident.kepalaKeluarga : 'Unknown',
+        'Tipe_Iuran': r.type,
+        'Bulan': r.type === 'Bulanan' ? months[r.month - 1] : '-',
         'Tahun': r.year,
         'Jumlah': r.amount,
-        'Status': r.status,
-        'Tanggal Bayar': r.date
+        'Status': r.status
       };
     });
   },
 
   formatKas: (records: Transaction[] | KasGangRecord[]) => {
-    return records.map(r => ({
-      'Tanggal': r.date,
-      'Keterangan': r.description,
-      'Tipe': r.type,
-      'Kategori': r.category,
-      'Jumlah': r.amount,
-      'Metode Pembayaran': r.paymentMethod,
-      'Gang': (r as KasGangRecord).gangName || '-'
-    }));
+    return records.map(r => {
+      const isKasGang = 'gangName' in r;
+      const baseRecord = {
+        'Tanggal': r.date,
+        'Jenis': r.type,
+        'Metode': r.paymentMethod,
+        'Kategori': r.category,
+        'Keterangan': r.description,
+        'Harga_Satuan': (r as any).unitPrice || r.amount,
+        'Qty': (r as any).quantity || 1,
+        'Total': r.amount,
+        'Catatan': (r as any).notes || ''
+      };
+      
+      if (isKasGang) {
+        return {
+          'Gang': (r as KasGangRecord).gangName,
+          ...baseRecord
+        };
+      }
+      
+      return baseRecord;
+    });
   },
 
   formatBankSampah: (records: WasteDeposit[], residents: Resident[]) => {
-    return records.map(r => {
+    // Sort records by date ascending to calculate running balance correctly
+    const sortedRecords = [...records].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    let runningBalance = 0;
+
+    const recordsWithBalance = sortedRecords.map(r => {
+      if (r.transactionType === 'Pemasukan') {
+        runningBalance += r.totalValue;
+      } else {
+        runningBalance -= r.totalValue;
+      }
+      return { ...r, balance: runningBalance };
+    });
+
+    // Sort back to descending for export
+    recordsWithBalance.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    return recordsWithBalance.map(r => {
       const resident = residents.find(res => res.id === r.residentId);
       return {
         'Tanggal': r.date,
-        'Gang': r.gang || (resident ? resident.gang : '-'),
-        'Jenis Sampah': r.wasteType,
-        'Berat (kg)': r.weight,
-        'Harga/kg': r.pricePerKg,
-        'Total Nilai': r.totalValue,
-        'Tipe Transaksi': r.transactionType,
-        'Metode Pembayaran': r.paymentMethod,
-        'Keterangan': r.description
+        'Tipe': r.transactionType,
+        'Metode': r.paymentMethod,
+        'Jenis_Sampah': r.wasteType,
+        'Keterangan': r.description,
+        'Berat_Kg': r.weight,
+        'Harga_Per_Kg': r.pricePerKg,
+        'Total_Nilai': r.totalValue,
+        'Saldo_Kas': r.balance,
+        'Gang': r.gang || (resident ? resident.gang : '-')
       };
     });
   }
