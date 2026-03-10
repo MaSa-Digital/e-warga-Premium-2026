@@ -30,7 +30,19 @@ const LetterManagementPage: React.FC = () => {
     tanggalLahir: '',
     jenisKelamin: '',
     pekerjaan: '',
-    alamat: ''
+    alamat: '',
+    blok: '',
+    noRumah: ''
+  });
+
+  // System Configuration States
+  const [sysConfig, setSysConfig] = useState({
+    kopSurat: 'Jl. Lili Raya, RT.011/RW.008, Sukaraya, Karang Bahagia, Bekasi, Jawa Barat 17530',
+    namaRT: 'Abd Rohman',
+    namaRW: '',
+    kelurahan: 'Sukaraya',
+    kecamatan: 'Karang Bahagia',
+    kabupaten: 'Kab. Bekasi'
   });
 
   // History Filter States
@@ -234,7 +246,9 @@ const LetterManagementPage: React.FC = () => {
                               tanggalLahir: person.tanggalLahir || '',
                               jenisKelamin: person.jenisKelamin || '',
                               pekerjaan: person.pekerjaan || '',
-                              alamat: `Blok ${person.resident.blok}/${person.resident.noRumah}`
+                              alamat: `Blok ${person.resident.blok}/${person.resident.noRumah}`,
+                              blok: person.resident.blok || '',
+                              noRumah: person.resident.noRumah || ''
                             });
                             setResidentSearch(person.nama);
                             setShowSuggestions(false);
@@ -310,8 +324,26 @@ const LetterManagementPage: React.FC = () => {
                     className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-emerald-500"
                   />
                 </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Blok</label>
+                  <input 
+                    type="text" 
+                    value={manualData.blok}
+                    onChange={(e) => setManualData(prev => ({ ...prev, blok: e.target.value }))}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Nomor Rumah</label>
+                  <input 
+                    type="text" 
+                    value={manualData.noRumah}
+                    onChange={(e) => setManualData(prev => ({ ...prev, noRumah: e.target.value }))}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-emerald-500"
+                  />
+                </div>
                 <div className="space-y-1 md:col-span-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Alamat</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Alamat Lengkap</label>
                   <textarea 
                     rows={2}
                     value={manualData.alamat}
@@ -367,6 +399,67 @@ const LetterManagementPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Alamat Lengkap (Kop Surat)</label>
+                  <textarea 
+                    value={sysConfig.kopSurat}
+                    onChange={(e) => setSysConfig(prev => ({ ...prev, kopSurat: e.target.value }))}
+                    rows={2}
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Kelurahan/Desa</label>
+                    <input 
+                      type="text" 
+                      value={sysConfig.kelurahan}
+                      onChange={(e) => setSysConfig(prev => ({ ...prev, kelurahan: e.target.value }))}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Kecamatan</label>
+                    <input 
+                      type="text" 
+                      value={sysConfig.kecamatan}
+                      onChange={(e) => setSysConfig(prev => ({ ...prev, kecamatan: e.target.value }))}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Kota/Kabupaten</label>
+                    <input 
+                      type="text" 
+                      value={sysConfig.kabupaten}
+                      onChange={(e) => setSysConfig(prev => ({ ...prev, kabupaten: e.target.value }))}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Nama Ketua RT</label>
+                    <input 
+                      type="text" 
+                      value={sysConfig.namaRT}
+                      onChange={(e) => setSysConfig(prev => ({ ...prev, namaRT: e.target.value }))}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Nama Ketua RW (Opsional)</label>
+                    <input 
+                      type="text" 
+                      value={sysConfig.namaRW}
+                      onChange={(e) => setSysConfig(prev => ({ ...prev, namaRW: e.target.value }))}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase">Link Logo (Google Drive)</label>
                   <input 
@@ -424,6 +517,7 @@ const LetterManagementPage: React.FC = () => {
               resident={selectedResident || undefined} 
               member={selectedMember || undefined} 
               manualData={manualData}
+              sysConfig={sysConfig}
               logoUrl={logoUrl}
               signatureUrl={signatureUrl}
             />
@@ -436,15 +530,30 @@ const LetterManagementPage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <h3 className="font-bold text-slate-900">Riwayat Surat Keluar</h3>
-              <div className="relative flex-1 max-w-md">
-                <input 
-                  type="text"
-                  placeholder="Cari No. Surat atau Nama Warga..."
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 transition-all"
-                />
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <div className="flex items-center gap-3 flex-1 justify-end">
+                <div className="relative flex-1 max-w-md">
+                  <input 
+                    type="text"
+                    placeholder="Cari No. Surat atau Nama Warga..."
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 transition-all"
+                  />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                </div>
+                <button
+                  onClick={() => {
+                    setFilterType('Semua');
+                    setFilterStatus('Semua');
+                    setFilterDate('Semua');
+                    setFilterMonth('Semua');
+                    setFilterYear('Semua');
+                    setHistorySearch('');
+                  }}
+                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-200 transition-all whitespace-nowrap"
+                >
+                  Reset Filter
+                </button>
               </div>
             </div>
 

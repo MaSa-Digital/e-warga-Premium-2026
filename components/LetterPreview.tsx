@@ -13,12 +13,22 @@ interface LetterPreviewProps {
     jenisKelamin: string;
     pekerjaan: string;
     alamat: string;
+    blok: string;
+    noRumah: string;
+  };
+  sysConfig?: {
+    kopSurat: string;
+    namaRT: string;
+    namaRW: string;
+    kelurahan: string;
+    kecamatan: string;
+    kabupaten: string;
   };
   logoUrl?: string;
   signatureUrl?: string;
 }
 
-const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, manualData, logoUrl, signatureUrl }) => {
+const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, manualData, sysConfig, logoUrl, signatureUrl }) => {
   const today = new Date();
   
   const getDirectDriveLink = (url: string) => {
@@ -54,10 +64,13 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
                       (member?.tempatLahir || resident?.tempatLahir) ? `${member?.tempatLahir || resident?.tempatLahir}, ${member?.tanggalLahir || resident?.tanggalLahir}` : '................................';
     const job = manualData?.pekerjaan || member?.pekerjaan || resident?.pekerjaan || '................................';
 
+    const kelurahan = sysConfig?.kelurahan || 'Sukaraya';
+    const kecamatan = sysConfig?.kecamatan || 'Karang Bahagia';
+
     if (type.includes('kematian')) {
       return (
         <div className="space-y-4 text-sm">
-          <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa Sukaraya, Kecamatan Karang Bahagia, dengan ini menerangkan bahwa:</p>
+          <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa {kelurahan}, Kecamatan {kecamatan}, dengan ini menerangkan bahwa:</p>
           <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
             <span>Nama</span><span>:</span><span className="font-bold uppercase">{name}</span>
             <span>NIK</span><span>:</span><span>{nik}</span>
@@ -78,7 +91,7 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
     if (type.includes('pindah')) {
       return (
         <div className="space-y-4 text-sm">
-          <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa Sukaraya, Kecamatan Karang Bahagia, dengan ini menerangkan bahwa:</p>
+          <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa {kelurahan}, Kecamatan {kecamatan}, dengan ini menerangkan bahwa:</p>
           <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
             <span>Nama</span><span>:</span><span className="font-bold uppercase">{name}</span>
             <span>NIK</span><span>:</span><span>{nik}</span>
@@ -97,7 +110,7 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
     // Default template (Pengantar)
     return (
       <div className="space-y-4 text-sm">
-        <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa Sukaraya, Kecamatan Karang Bahagia, dengan ini menerangkan bahwa:</p>
+        <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa {kelurahan}, Kecamatan {kecamatan}, dengan ini menerangkan bahwa:</p>
         
         <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
           <span>Nama Lengkap</span><span>:</span><span className="font-bold uppercase">{name}</span>
@@ -131,11 +144,13 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
           referrerPolicy="no-referrer"
         />
         <div className="text-center flex-1">
-          <h2 className="text-xl font-bold uppercase tracking-wide">Pemerintah Kabupaten Bekasi</h2>
-          <h2 className="text-xl font-bold uppercase tracking-wide">Kecamatan Karang Bahagia</h2>
-          <h2 className="text-xl font-bold uppercase tracking-wide">Kelurahan/Desa Sukaraya</h2>
-          <h1 className="text-2xl font-bold uppercase tracking-widest mt-1">Rukun Tetangga 011 / RW 008</h1>
-          <p className="text-xs italic mt-1">Jl. Lili Raya, RT.011/RW.008, Sukaraya, Karang Bahagia, Bekasi, Jawa Barat 17530</p>
+          <h2 className="text-xl font-bold uppercase tracking-wide">Pemerintah {sysConfig?.kabupaten || 'Kabupaten Bekasi'}</h2>
+          <h2 className="text-xl font-bold uppercase tracking-wide">Kecamatan {sysConfig?.kecamatan || 'Karang Bahagia'}</h2>
+          <h2 className="text-xl font-bold uppercase tracking-wide">Kelurahan/Desa {sysConfig?.kelurahan || 'Sukaraya'}</h2>
+          <h1 className="text-2xl font-bold uppercase tracking-widest mt-1">
+            Rukun Tetangga 011 {sysConfig?.namaRW ? `/ RW ${sysConfig.namaRW}` : '/ RW 008'}
+          </h1>
+          <p className="text-xs italic mt-1">{sysConfig?.kopSurat || 'Jl. Lili Raya, RT.011/RW.008, Sukaraya, Karang Bahagia, Bekasi, Jawa Barat 17530'}</p>
         </div>
       </div>
 
@@ -157,7 +172,7 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
           <p className="font-bold underline uppercase">{manualData?.nama || member?.nama || resident?.kepalaKeluarga || '(................................)'}</p>
         </div>
         <div className="text-center">
-          <p>Bekasi, {dateStr}</p>
+          <p>{sysConfig?.kabupaten ? sysConfig.kabupaten.replace('Kab. ', '').replace('Kota ', '') : 'Bekasi'}, {dateStr}</p>
           <p className="mb-2">Ketua RT.011,</p>
           {signatureUrl ? (
             <div className="h-20 flex justify-center items-center mb-2">
@@ -171,7 +186,7 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
           ) : (
             <div className="h-20"></div>
           )}
-          <p className="font-bold underline uppercase">Bpk. Ketua RT</p>
+          <p className="font-bold underline uppercase">{sysConfig?.namaRT || 'Bpk. Ketua RT'}</p>
         </div>
       </div>
     </div>
