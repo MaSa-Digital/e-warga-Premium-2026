@@ -5,11 +5,20 @@ interface LetterPreviewProps {
   letter: Partial<Letter>;
   resident?: Resident;
   member?: FamilyMember;
+  manualData?: {
+    nik: string;
+    nama: string;
+    tempatLahir: string;
+    tanggalLahir: string;
+    jenisKelamin: string;
+    pekerjaan: string;
+    alamat: string;
+  };
   logoUrl?: string;
   signatureUrl?: string;
 }
 
-const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, logoUrl, signatureUrl }) => {
+const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, manualData, logoUrl, signatureUrl }) => {
   const today = new Date();
   
   const getDirectDriveLink = (url: string) => {
@@ -37,17 +46,23 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
 
   const getLetterBody = () => {
     const type = letter.type?.toLowerCase() || '';
-    const name = member?.nama || resident?.kepalaKeluarga || '................................';
-    
+    const name = manualData?.nama || member?.nama || resident?.kepalaKeluarga || '................................';
+    const nik = manualData?.nik || member?.nik || resident?.nik || '................................';
+    const gender = manualData?.jenisKelamin || member?.jenisKelamin || resident?.jenisKelamin || '................................';
+    const address = manualData?.alamat || (resident ? `Blok ${resident.blok} No. ${resident.noRumah}, RT.011/RW.008, Desa Sukaraya` : '................................');
+    const birthInfo = (manualData?.tempatLahir && manualData?.tanggalLahir) ? `${manualData.tempatLahir}, ${manualData.tanggalLahir}` : 
+                      (member?.tempatLahir || resident?.tempatLahir) ? `${member?.tempatLahir || resident?.tempatLahir}, ${member?.tanggalLahir || resident?.tanggalLahir}` : '................................';
+    const job = manualData?.pekerjaan || member?.pekerjaan || resident?.pekerjaan || '................................';
+
     if (type.includes('kematian')) {
       return (
         <div className="space-y-4 text-sm">
           <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa Sukaraya, Kecamatan Karang Bahagia, dengan ini menerangkan bahwa:</p>
           <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
             <span>Nama</span><span>:</span><span className="font-bold uppercase">{name}</span>
-            <span>NIK</span><span>:</span><span>{member?.nik || resident?.nik || '................................'}</span>
-            <span>Jenis Kelamin</span><span>:</span><span>{member?.jenisKelamin || resident?.jenisKelamin || '................................'}</span>
-            <span>Alamat</span><span>:</span><span>{resident ? `Blok ${resident.blok} No. ${resident.noRumah}, RT.011/RW.008, Desa Sukaraya` : '................................'}</span>
+            <span>NIK</span><span>:</span><span>{nik}</span>
+            <span>Jenis Kelamin</span><span>:</span><span>{gender}</span>
+            <span>Alamat</span><span>:</span><span>{address}</span>
           </div>
           <p className="mt-4">Telah meninggal dunia pada:</p>
           <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
@@ -66,8 +81,8 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
           <p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa Sukaraya, Kecamatan Karang Bahagia, dengan ini menerangkan bahwa:</p>
           <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
             <span>Nama</span><span>:</span><span className="font-bold uppercase">{name}</span>
-            <span>NIK</span><span>:</span><span>{member?.nik || resident?.nik || '................................'}</span>
-            <span>Alamat Asal</span><span>:</span><span>{resident ? `Blok ${resident.blok} No. ${resident.noRumah}, RT.011/RW.008, Desa Sukaraya` : '................................'}</span>
+            <span>NIK</span><span>:</span><span>{nik}</span>
+            <span>Alamat Asal</span><span>:</span><span>{address}</span>
           </div>
           <p className="mt-4">Akan pindah ke alamat:</p>
           <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
@@ -86,12 +101,12 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
         
         <div className="grid grid-cols-[180px_10px_1fr] gap-y-2 ml-8">
           <span>Nama Lengkap</span><span>:</span><span className="font-bold uppercase">{name}</span>
-          <span>NIK</span><span>:</span><span>{member?.nik || resident?.nik || '................................'}</span>
-          <span>Tempat, Tgl Lahir</span><span>:</span><span>{(member?.tempatLahir || resident?.tempatLahir) ? `${member?.tempatLahir || resident?.tempatLahir}, ${member?.tanggalLahir || resident?.tanggalLahir}` : '................................'}</span>
-          <span>Jenis Kelamin</span><span>:</span><span>{member?.jenisKelamin || resident?.jenisKelamin || '................................'}</span>
-          <span>Pekerjaan</span><span>:</span><span>{member?.pekerjaan || resident?.pekerjaan || '................................'}</span>
+          <span>NIK</span><span>:</span><span>{nik}</span>
+          <span>Tempat, Tgl Lahir</span><span>:</span><span>{birthInfo}</span>
+          <span>Jenis Kelamin</span><span>:</span><span>{gender}</span>
+          <span>Pekerjaan</span><span>:</span><span>{job}</span>
           <span>Agama</span><span>:</span><span>{member?.agama || '................................'}</span>
-          <span>Alamat</span><span>:</span><span>{resident ? `Blok ${resident.blok} No. ${resident.noRumah}, RT.011/RW.008, Desa Sukaraya` : '................................'}</span>
+          <span>Alamat</span><span>:</span><span>{address}</span>
         </div>
 
         <p className="mt-6">Orang tersebut di atas adalah benar warga kami yang bertempat tinggal di alamat tersebut dan memiliki kelakuan baik dalam kehidupan bermasyarakat.</p>
@@ -139,7 +154,7 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
       <div className="mt-16 flex justify-between">
         <div className="text-center">
           <p className="mb-20">Tanda Tangan Pemegang,</p>
-          <p className="font-bold underline uppercase">{member?.nama || resident?.kepalaKeluarga || '(................................)'}</p>
+          <p className="font-bold underline uppercase">{manualData?.nama || member?.nama || resident?.kepalaKeluarga || '(................................)'}</p>
         </div>
         <div className="text-center">
           <p>Bekasi, {dateStr}</p>
