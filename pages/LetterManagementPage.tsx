@@ -12,7 +12,7 @@ const LetterManagementPage: React.FC = () => {
   const [letters, setLetters] = useState<Letter[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<'preview' | 'history'>('preview');
+  const [view, setView] = useState<'data' | 'config' | 'preview' | 'history'>('data');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [residentSearch, setResidentSearch] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -23,8 +23,6 @@ const LetterManagementPage: React.FC = () => {
   const [signatureUrl, setSignatureUrl] = useState('https://drive.google.com/file/d/1V9GgPxEyn23TMEs26_I-r2fmc-K-4D4K/view?usp=drive_link');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const suggestionRef = useRef<HTMLDivElement>(null);
-  const configRef = useRef<HTMLDivElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
 
   const [newLetter, setNewLetter] = useState<Partial<Letter>>({
     type: 'Surat Pengantar KTP',
@@ -61,14 +59,14 @@ const LetterManagementPage: React.FC = () => {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const section = searchParams.get('section');
-    if (section === 'config' && configRef.current) {
+    if (section === 'config') {
+      setView('config');
+    } else if (section === 'preview') {
       setView('preview');
-      setTimeout(() => configRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
-    } else if (section === 'preview' && previewRef.current) {
-      setView('preview');
-      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     } else if (section === 'history') {
       setView('history');
+    } else {
+      setView('data');
     }
   }, [location.search]);
 
@@ -145,134 +143,179 @@ const LetterManagementPage: React.FC = () => {
           
           <nav className="hidden md:flex items-center gap-2">
             <button 
-              onClick={() => { setView('preview'); setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth' }), 100); }}
+              onClick={() => setView('data')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'data' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <UserPlus className="w-4 h-4" />
+              Data Pemohon
+            </button>
+            <button 
+              onClick={() => setView('config')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'config' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <Settings className="w-4 h-4" />
+              Konfigurasi Surat
+            </button>
+            <button 
+              onClick={() => setView('preview')}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'preview' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
             >
               <Eye className="w-4 h-4" />
               Pratinjau Surat (A4)
             </button>
+            <button 
+              onClick={() => setView('history')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'history' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <History className="w-4 h-4" />
+              Riwayat Surat
+            </button>
           </nav>
         </div>
 
         <div className="flex items-center gap-3">
-          <button 
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20"
-          >
-            <Printer className="w-4 h-4" />
-            Cetak / PDF
-          </button>
+          {view === 'preview' && (
+            <button 
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20"
+            >
+              <Printer className="w-4 h-4" />
+              Cetak / PDF
+            </button>
+          )}
         </div>
       </div>
 
-      {view === 'preview' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-6 items-start">
-          {/* Main Preview Area */}
-          <div className="space-y-4" ref={previewRef}>
+      {view === 'data' && (
+        <div className="max-w-2xl mx-auto animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 space-y-6">
             <div className="flex items-center gap-3 mb-2">
-              <FileText className="w-5 h-5 text-emerald-600" />
-              <h2 className="text-xl font-bold text-slate-900">Pratinjau Surat (A4)</h2>
-              <span className="text-[10px] text-slate-400 italic">Tampilan ini adalah simulasi ukuran kertas A4</span>
+              <UserPlus className="w-6 h-6 text-emerald-600" />
+              <h2 className="text-xl font-bold text-slate-900">Data Pemohon</h2>
             </div>
             
-            <div className="bg-slate-100 rounded-2xl border border-slate-200 p-8 overflow-x-auto min-h-[800px] flex justify-center">
-              <LetterPreview 
-                letter={newLetter} 
-                resident={selectedResident || undefined} 
-                member={selectedMember || undefined} 
-                logoUrl={logoUrl}
-                signatureUrl={signatureUrl}
-              />
+            <div className="space-y-4">
+              <div className="space-y-2 relative" ref={suggestionRef}>
+                <label className="text-xs font-bold text-slate-500 uppercase">Cari Warga (Nama atau NIK)</label>
+                <div className="relative">
+                  <input 
+                    type="text"
+                    placeholder="Ketik nama atau NIK..."
+                    value={residentSearch}
+                    onChange={(e) => {
+                      setResidentSearch(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                  />
+                  <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                </div>
+
+                {showSuggestions && residentSearch && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto animate-fadeIn">
+                    {residents
+                      .flatMap(r => r.members.map(m => ({ ...m, resident: r })))
+                      .filter(m => m.nama.toLowerCase().includes(residentSearch.toLowerCase()) || m.nik.includes(residentSearch))
+                      .map((person, idx) => (
+                        <button
+                          key={`${person.resident.id}-${idx}`}
+                          className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                          onClick={() => {
+                            setSelectedResident(person.resident);
+                            setSelectedMember(person);
+                            setResidentSearch(person.nama);
+                            setShowSuggestions(false);
+                          }}
+                        >
+                          <div className="font-bold text-slate-900 text-sm">{person.nama}</div>
+                          <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
+                            <span>NIK: {person.nik}</span>
+                            <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
+                            <span>Blok {person.resident.blok}/{person.resident.noRumah}</span>
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {selectedResident && (
+                <div className="bg-emerald-50 rounded-2xl border border-emerald-100 p-6 animate-fadeIn">
+                  <h4 className="text-xs font-bold text-emerald-700 uppercase mb-3 tracking-wider">Warga Terpilih</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-emerald-600/60 uppercase font-bold">Nama Lengkap</span>
+                      <div className="font-bold text-emerald-900">{selectedMember?.nama}</div>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-emerald-600/60 uppercase font-bold">NIK</span>
+                      <div className="font-bold text-emerald-900">{selectedMember?.nik}</div>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-emerald-600/60 uppercase font-bold">Alamat</span>
+                      <div className="font-bold text-emerald-900">Blok {selectedResident.blok}/{selectedResident.noRumah}</div>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-emerald-600/60 uppercase font-bold">Status Hubungan</span>
+                      <div className="font-bold text-emerald-900">{selectedMember?.hubunganKeluarga}</div>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setView('config')}
+                    className="w-full mt-6 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+                  >
+                    Lanjut ke Konfigurasi
+                    <Settings className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
+        </div>
+      )}
 
-          {/* Configuration Sidebar */}
-          <div className="space-y-6 sticky top-6" ref={configRef}>
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-              <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                <Settings className="w-4 h-4 text-emerald-600" />
-                Konfigurasi Surat
-              </h3>
+      {view === 'config' && (
+        <div className="max-w-2xl mx-auto animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 space-y-6">
+            <div className="flex items-center gap-3 mb-2">
+              <Settings className="w-6 h-6 text-emerald-600" />
+              <h2 className="text-xl font-bold text-slate-900">Konfigurasi Surat</h2>
+            </div>
 
-              <div className="space-y-4">
-                <div className="space-y-2 relative" ref={suggestionRef}>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Cari Warga</label>
-                  <div className="relative">
-                    <input 
-                      type="text"
-                      placeholder="Ketik nama atau NIK..."
-                      value={residentSearch}
-                      onChange={(e) => {
-                        setResidentSearch(e.target.value);
-                        setShowSuggestions(true);
-                      }}
-                      onFocus={() => setShowSuggestions(true)}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
-                    />
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  </div>
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">Jenis Surat</label>
+                <select 
+                  value={newLetter.type}
+                  onChange={(e) => setNewLetter(prev => ({ ...prev, type: e.target.value }))}
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                >
+                  {letterTypes.map(type => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+              </div>
 
-                  {showSuggestions && residentSearch && (
-                    <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto animate-fadeIn">
-                      {residents
-                        .flatMap(r => r.members.map(m => ({ ...m, resident: r })))
-                        .filter(m => m.nama.toLowerCase().includes(residentSearch.toLowerCase()) || m.nik.includes(residentSearch))
-                        .map((person, idx) => (
-                          <button
-                            key={`${person.resident.id}-${idx}`}
-                            className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
-                            onClick={() => {
-                              setSelectedResident(person.resident);
-                              setSelectedMember(person);
-                              setResidentSearch(person.nama);
-                              setShowSuggestions(false);
-                            }}
-                          >
-                            <div className="font-bold text-slate-900 text-sm">{person.nama}</div>
-                            <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
-                              <span>NIK: {person.nik}</span>
-                              <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-                              <span>Blok {person.resident.blok}/{person.resident.noRumah}</span>
-                            </div>
-                          </button>
-                        ))}
-                    </div>
-                  )}
-                </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">Keperluan / Keterangan</label>
+                <textarea 
+                  value={newLetter.notes}
+                  onChange={(e) => setNewLetter(prev => ({ ...prev, notes: e.target.value }))}
+                  rows={4}
+                  placeholder="Contoh: Persyaratan pembuatan KTP baru di Kantor Kecamatan"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all resize-none"
+                />
+              </div>
 
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Jenis Surat</label>
-                  <select 
-                    value={newLetter.type}
-                    onChange={(e) => setNewLetter(prev => ({ ...prev, type: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
-                  >
-                    {letterTypes.map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase">Keperluan</label>
-                  <textarea 
-                    value={newLetter.notes}
-                    onChange={(e) => setNewLetter(prev => ({ ...prev, notes: e.target.value }))}
-                    rows={3}
-                    placeholder="Contoh: Persyaratan pembuatan KTP baru"
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all resize-none"
-                  />
-                </div>
-
-                <div className="h-px bg-slate-100 my-2"></div>
-
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase">Link Logo (Google Drive)</label>
                   <input 
                     type="text" 
                     value={logoUrl}
                     onChange={(e) => setLogoUrl(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
                   />
                 </div>
 
@@ -282,41 +325,76 @@ const LetterManagementPage: React.FC = () => {
                     type="text" 
                     value={signatureUrl}
                     onChange={(e) => setSignatureUrl(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
                   />
                 </div>
+              </div>
 
+              <div className="pt-4 flex gap-4">
                 <button 
-                  onClick={handleSaveLetter}
-                  className="w-full py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
+                  onClick={() => setView('data')}
+                  className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
                 >
-                  Simpan ke Riwayat
+                  Kembali
+                </button>
+                <button 
+                  onClick={() => setView('preview')}
+                  className="flex-[2] py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20 flex items-center justify-center gap-2"
+                >
+                  Lihat Pratinjau
+                  <Eye className="w-4 h-4" />
                 </button>
               </div>
             </div>
-
-            {selectedResident && (
-              <div className="bg-emerald-50 rounded-2xl border border-emerald-100 p-6 animate-fadeIn">
-                <h4 className="text-xs font-bold text-emerald-700 uppercase mb-3 tracking-wider">Informasi Pemohon</h4>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-emerald-600/60">Nama</span>
-                    <span className="font-bold text-emerald-900">{selectedMember?.nama}</span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-emerald-600/60">NIK</span>
-                    <span className="font-bold text-emerald-900">{selectedMember?.nik}</span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-emerald-600/60">Alamat</span>
-                    <span className="font-bold text-emerald-900 text-right">Blok {selectedResident.blok}/{selectedResident.noRumah}</span>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
-      ) : (
+      )}
+
+      {view === 'preview' && (
+        <div className="space-y-6 animate-fadeIn">
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex items-center gap-3">
+              <FileText className="w-6 h-6 text-emerald-600" />
+              <h2 className="text-2xl font-bold text-slate-900">Pratinjau Surat (A4)</h2>
+            </div>
+            <p className="text-sm text-slate-500 italic">Pastikan data sudah benar sebelum mencetak.</p>
+          </div>
+          
+          <div className="bg-slate-100 rounded-3xl border border-slate-200 p-4 md:p-12 overflow-x-auto min-h-[800px] flex justify-center shadow-inner">
+            <LetterPreview 
+              letter={newLetter} 
+              resident={selectedResident || undefined} 
+              member={selectedMember || undefined} 
+              logoUrl={logoUrl}
+              signatureUrl={signatureUrl}
+            />
+          </div>
+
+          <div className="flex justify-center gap-4 pb-12">
+            <button 
+              onClick={() => setView('config')}
+              className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-50 transition-all"
+            >
+              Edit Konfigurasi
+            </button>
+            <button 
+              onClick={handleSaveLetter}
+              className="px-8 py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
+            >
+              Simpan ke Riwayat
+            </button>
+            <button 
+              onClick={handlePrint}
+              className="px-8 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+            >
+              <Printer className="w-4 h-4" />
+              Cetak Sekarang
+            </button>
+          </div>
+        </div>
+      )}
+
+      {view === 'history' && (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden animate-fadeIn">
           <div className="p-6 border-b border-slate-100">
             <h3 className="font-bold text-slate-900">Riwayat Surat Keluar</h3>
