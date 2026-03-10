@@ -5,10 +5,23 @@ interface LetterPreviewProps {
   letter: Partial<Letter>;
   resident?: Resident;
   member?: FamilyMember;
+  logoUrl?: string;
+  signatureUrl?: string;
 }
 
-const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member }) => {
+const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, logoUrl, signatureUrl }) => {
   const today = new Date();
+  
+  const getDirectDriveLink = (url: string) => {
+    if (!url) return '';
+    // Handle Google Drive file links
+    const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      return `https://lh3.googleusercontent.com/d/${match[1]}`;
+    }
+    return url;
+  };
+
   const dateStr = today.toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
@@ -97,7 +110,7 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member 
       {/* Header */}
       <div className="flex items-center border-b-4 border-black pb-4 mb-6">
         <img 
-          src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Logo_Kabupaten_Bekasi.png/480px-Logo_Kabupaten_Bekasi.png" 
+          src={getDirectDriveLink(logoUrl || 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Logo_Kabupaten_Bekasi.png/480px-Logo_Kabupaten_Bekasi.png')} 
           alt="Logo Bekasi" 
           className="w-24 h-auto mr-6"
           referrerPolicy="no-referrer"
@@ -130,7 +143,19 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member 
         </div>
         <div className="text-center">
           <p>Bekasi, {dateStr}</p>
-          <p className="mb-20">Ketua RT.011,</p>
+          <p className="mb-2">Ketua RT.011,</p>
+          {signatureUrl ? (
+            <div className="h-20 flex justify-center items-center mb-2">
+              <img 
+                src={getDirectDriveLink(signatureUrl)} 
+                alt="Signature" 
+                className="max-h-full w-auto mix-blend-multiply"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          ) : (
+            <div className="h-20"></div>
+          )}
           <p className="font-bold underline uppercase">Bpk. Ketua RT</p>
         </div>
       </div>

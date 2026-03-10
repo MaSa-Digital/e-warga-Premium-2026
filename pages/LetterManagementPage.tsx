@@ -19,6 +19,8 @@ const LetterManagementPage: React.FC = () => {
   const [selectedResident, setSelectedResident] = useState<Resident | null>(null);
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState('https://drive.google.com/file/d/1KDdeoL2eFql033FQXlnWrEZs5Fy8jp8V/view?usp=sharing');
+  const [signatureUrl, setSignatureUrl] = useState('https://drive.google.com/file/d/1V9GgPxEyn23TMEs26_I-r2fmc-K-4D4K/view?usp=drive_link');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const suggestionRef = useRef<HTMLDivElement>(null);
   const configRef = useRef<HTMLDivElement>(null);
@@ -65,6 +67,8 @@ const LetterManagementPage: React.FC = () => {
     } else if (section === 'preview' && previewRef.current) {
       setView('preview');
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    } else if (section === 'history') {
+      setView('history');
     }
   }, [location.search]);
 
@@ -140,70 +144,17 @@ const LetterManagementPage: React.FC = () => {
           </div>
           
           <nav className="hidden md:flex items-center gap-2">
-            <div className="relative" ref={dropdownRef}>
-              <button 
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${isDropdownOpen ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
-              >
-                Data Pemohon
-                <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-              
-              {isDropdownOpen && (
-                <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-slate-100 rounded-xl shadow-xl z-50 overflow-hidden animate-fadeIn">
-                  <div className="p-2 space-y-1">
-                    <div className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Aksi Cepat</div>
-                    <button 
-                      onClick={() => { setShowSuggestions(true); setIsDropdownOpen(false); setView('preview'); }}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
-                    >
-                      <Search className="w-4 h-4" />
-                      Cari Data (NIK / Nama)
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg transition-colors">
-                      <UserPlus className="w-4 h-4" />
-                      Input / Edit Data
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg transition-colors">
-                      <Download className="w-4 h-4" />
-                      Export / Import Data
-                    </button>
-                    <div className="h-px bg-slate-100 my-1"></div>
-                    <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg transition-colors">
-                      <Settings className="w-4 h-4" />
-                      Pengaturan (Konfigurasi)
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <button 
-              onClick={() => { setView('preview'); setTimeout(() => configRef.current?.scrollIntoView({ behavior: 'smooth' }), 100); }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'preview' ? 'text-slate-500 hover:bg-slate-50' : 'text-slate-500 hover:bg-slate-50'}`}
-            >
-              <Settings className="w-4 h-4" />
-              Konfigurasi Surat
-            </button>
-
             <button 
               onClick={() => { setView('preview'); setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth' }), 100); }}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'preview' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
             >
               <Eye className="w-4 h-4" />
-              Preview Surat
+              Pratinjau Surat (A4)
             </button>
           </nav>
         </div>
 
         <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setView('history')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'history' ? 'bg-slate-100 text-slate-900' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
-          >
-            <History className="w-4 h-4" />
-            Riwayat
-          </button>
           <button 
             onClick={handlePrint}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20"
@@ -229,6 +180,8 @@ const LetterManagementPage: React.FC = () => {
                 letter={newLetter} 
                 resident={selectedResident || undefined} 
                 member={selectedMember || undefined} 
+                logoUrl={logoUrl}
+                signatureUrl={signatureUrl}
               />
             </div>
           </div>
@@ -308,6 +261,28 @@ const LetterManagementPage: React.FC = () => {
                     rows={3}
                     placeholder="Contoh: Persyaratan pembuatan KTP baru"
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all resize-none"
+                  />
+                </div>
+
+                <div className="h-px bg-slate-100 my-2"></div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Link Logo (Google Drive)</label>
+                  <input 
+                    type="text" 
+                    value={logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase">Link TTD Digital (Google Drive)</label>
+                  <input 
+                    type="text" 
+                    value={signatureUrl}
+                    onChange={(e) => setSignatureUrl(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
                   />
                 </div>
 

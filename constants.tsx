@@ -136,7 +136,8 @@ export const NAV_ITEMS = [
     subItems: [
       { name: 'Data Pemohon', path: '/surat' },
       { name: 'Konfigurasi Surat', path: '/surat?section=config' },
-      { name: 'Preview Surat', path: '/surat?section=preview' },
+      { name: 'Pratinjau Surat (A4)', path: '/surat?section=preview' },
+      { name: 'Riwayat Surat', path: '/surat?section=history' },
     ]
   },
   { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'petugas', 'warga'] },
