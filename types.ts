@@ -12,6 +12,7 @@ export interface FamilyMember {
   statusPerkawinan: string;
   noWhatsapp: string;
   status?: 'Aktif' | 'Meninggal' | 'Pindah';
+  isPetugas?: boolean;
 }
 
 export interface Resident {
@@ -43,7 +44,6 @@ export interface Resident {
   members: FamilyMember[];
   noWhatsapp: string;
   status: 'Aktif' | 'Pindah' | 'Meninggal' | 'Menunggu Verifikasi';
-  isPetugas?: boolean;
 }
 
 export interface DueRecord {

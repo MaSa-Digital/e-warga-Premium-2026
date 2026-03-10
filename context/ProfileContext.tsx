@@ -69,20 +69,23 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Support NIK as username & password for residents who don't have an account yet
       if (!user && username === password && username.length >= 15) {
         const residents = await sheetService.getResidents();
-        const resident = residents.find(r => r.nik === username);
+        const resident = residents.find(r => r.members.some(m => m.nik === username) || r.nik === username);
         
         if (resident) {
-          // Check if this resident already has a user account
-          const existingUser = users.find(u => u.residentId === resident.id);
+          // Check if this specific member already has a user account
+          const existingUser = users.find(u => u.username === username);
           
           if (!existingUser) {
+            // Find the specific member that matches the NIK
+            const member = resident.members.find(m => m.nik === username);
+            
             // Auto-create user account for this resident
             const newUser: AppUser = {
-              id: `user_${resident.id}`,
-              username: resident.nik,
-              password: resident.nik,
-              role: 'warga',
-              name: resident.nama || resident.kepalaKeluarga,
+              id: `user_${resident.id}_${username}`,
+              username: username,
+              password: username,
+              role: member?.isPetugas ? 'petugas' : 'warga',
+              name: member?.nama || resident.kepalaKeluarga,
               residentId: resident.id,
               noKK: resident.noKK,
               allowedMenus: []

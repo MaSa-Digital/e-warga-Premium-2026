@@ -717,7 +717,7 @@ const ResidentList: React.FC = () => {
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
                       <div className="font-semibold text-slate-900 text-sm">{ind.nama}</div>
-                      {ind.fullResident.isPetugas && (
+                      {ind.isPetugas && (
                         <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded flex items-center gap-1">
                           <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -973,18 +973,6 @@ const ResidentList: React.FC = () => {
                       <option value="Meninggal">Meninggal</option>
                     </select>
                   </div>
-                  {profile.role === 'admin' && (
-                    <div className="space-y-2 flex items-center gap-3 pt-6">
-                      <input 
-                        type="checkbox" 
-                        id="isPetugas"
-                        checked={residentData.isPetugas || false} 
-                        onChange={(e) => setResidentData({...residentData, isPetugas: e.target.checked})} 
-                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500" 
-                      />
-                      <label htmlFor="isPetugas" className="text-sm font-bold text-slate-700 cursor-pointer">Tunjuk Sebagai Petugas</label>
-                    </div>
-                  )}
                 </div>
               </section>
 
@@ -1083,6 +1071,18 @@ const ResidentList: React.FC = () => {
                     <label className="text-xs font-bold text-slate-500">WhatsApp</label>
                     <input type="tel" name="noWhatsapp" value={headData.noWhatsapp || ''} onChange={handleHeadChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" />
                   </div>
+                  {profile.role === 'admin' && (
+                    <div className="space-y-2 flex items-center gap-3 pt-6">
+                      <input 
+                        type="checkbox" 
+                        id="isPetugasHead"
+                        checked={headData.isPetugas || false} 
+                        onChange={(e) => setHeadData({...headData, isPetugas: e.target.checked})} 
+                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500" 
+                      />
+                      <label htmlFor="isPetugasHead" className="text-sm font-bold text-slate-700 cursor-pointer">Tunjuk Sebagai Petugas</label>
+                    </div>
+                  )}
                 </div>
               </section>
 
@@ -1338,8 +1338,20 @@ const ResidentList: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500">WhatsApp</label>
-                <input type="tel" name="noWhatsapp" value={newMember.noWhatsapp} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
+                <input type="tel" name="noWhatsapp" value={newMember.noWhatsapp || ''} onChange={handleMemberChange} className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none" />
               </div>
+              {profile.role === 'admin' && (
+                <div className="space-y-2 flex items-center gap-3 pt-2">
+                  <input 
+                    type="checkbox" 
+                    id="isPetugasMember"
+                    checked={newMember.isPetugas || false} 
+                    onChange={(e) => setNewMember({...newMember, isPetugas: e.target.checked})} 
+                    className="rounded border-slate-300 text-amber-600 focus:ring-amber-500" 
+                  />
+                  <label htmlFor="isPetugasMember" className="text-sm font-bold text-slate-700 cursor-pointer">Tunjuk Sebagai Petugas</label>
+                </div>
+              )}
             </div>
             <div className="p-6 border-t border-slate-100 flex justify-end gap-3">
               <button onClick={() => { setIsMemberFormOpen(false); setEditingMemberIndex(null); }} className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl">Batal</button>
