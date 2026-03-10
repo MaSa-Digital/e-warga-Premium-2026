@@ -128,7 +128,17 @@ export const NAV_ITEMS = [
   { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ['admin', 'petugas', 'warga'] },
-  { name: 'Kelola Surat', path: '/surat', icon: ICONS.DocumentText, roles: ['admin', 'petugas', 'warga'] },
+  { 
+    name: 'Kelola Surat', 
+    path: '/surat', 
+    icon: ICONS.DocumentText, 
+    roles: ['admin', 'petugas', 'warga'],
+    subItems: [
+      { name: 'Data Pemohon', path: '/surat' },
+      { name: 'Konfigurasi Surat', path: '/surat?section=config' },
+      { name: 'Preview Surat', path: '/surat?section=preview' },
+    ]
+  },
   { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin', 'petugas'] },

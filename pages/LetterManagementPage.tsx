@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { sheetService } from '../services/sheetService';
 import { Letter, Resident, FamilyMember } from '../types';
-import { Copy, Check, Printer, History, Search, UserPlus, Download, Settings, ChevronDown, FileText, Home } from 'lucide-react';
+import { Copy, Check, Printer, History, Search, UserPlus, Download, Settings, ChevronDown, FileText, Home, Eye } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import LetterPreview from '../components/LetterPreview';
 
 const LetterManagementPage: React.FC = () => {
   const { profile } = useProfile();
+  const location = useLocation();
   const [letters, setLetters] = useState<Letter[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +21,8 @@ const LetterManagementPage: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const suggestionRef = useRef<HTMLDivElement>(null);
+  const configRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const [newLetter, setNewLetter] = useState<Partial<Letter>>({
     type: 'Surat Pengantar KTP',
@@ -51,6 +55,18 @@ const LetterManagementPage: React.FC = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const section = searchParams.get('section');
+    if (section === 'config' && configRef.current) {
+      setView('preview');
+      setTimeout(() => configRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    } else if (section === 'preview' && previewRef.current) {
+      setView('preview');
+      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    }
+  }, [location.search]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -123,15 +139,7 @@ const LetterManagementPage: React.FC = () => {
             <span className="text-lg">Sistem Surat RT.011</span>
           </div>
           
-          <nav className="hidden md:flex items-center gap-4">
-            <button 
-              onClick={() => setView('preview')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'preview' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
-            >
-              <Home className="w-4 h-4" />
-              Beranda
-            </button>
-            
+          <nav className="hidden md:flex items-center gap-2">
             <div className="relative" ref={dropdownRef}>
               <button 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -146,7 +154,7 @@ const LetterManagementPage: React.FC = () => {
                   <div className="p-2 space-y-1">
                     <div className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Aksi Cepat</div>
                     <button 
-                      onClick={() => { setShowSuggestions(true); setIsDropdownOpen(false); }}
+                      onClick={() => { setShowSuggestions(true); setIsDropdownOpen(false); setView('preview'); }}
                       className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
                     >
                       <Search className="w-4 h-4" />
@@ -169,6 +177,22 @@ const LetterManagementPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            <button 
+              onClick={() => { setView('preview'); setTimeout(() => configRef.current?.scrollIntoView({ behavior: 'smooth' }), 100); }}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'preview' ? 'text-slate-500 hover:bg-slate-50' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <Settings className="w-4 h-4" />
+              Konfigurasi Surat
+            </button>
+
+            <button 
+              onClick={() => { setView('preview'); setTimeout(() => previewRef.current?.scrollIntoView({ behavior: 'smooth' }), 100); }}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${view === 'preview' ? 'bg-emerald-50 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <Eye className="w-4 h-4" />
+              Preview Surat
+            </button>
           </nav>
         </div>
 
@@ -193,7 +217,7 @@ const LetterManagementPage: React.FC = () => {
       {view === 'preview' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-6 items-start">
           {/* Main Preview Area */}
-          <div className="space-y-4">
+          <div className="space-y-4" ref={previewRef}>
             <div className="flex items-center gap-3 mb-2">
               <FileText className="w-5 h-5 text-emerald-600" />
               <h2 className="text-xl font-bold text-slate-900">Pratinjau Surat (A4)</h2>
@@ -210,7 +234,7 @@ const LetterManagementPage: React.FC = () => {
           </div>
 
           {/* Configuration Sidebar */}
-          <div className="space-y-6 sticky top-6">
+          <div className="space-y-6 sticky top-6" ref={configRef}>
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
               <h3 className="font-bold text-slate-900 flex items-center gap-2">
                 <Settings className="w-4 h-4 text-emerald-600" />
