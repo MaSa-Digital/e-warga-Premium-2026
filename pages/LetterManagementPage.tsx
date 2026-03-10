@@ -244,9 +244,9 @@ const LetterManagementPage: React.FC = () => {
                               nama: person.nama,
                               tempatLahir: person.tempatLahir || '',
                               tanggalLahir: person.tanggalLahir || '',
-                              jenisKelamin: person.jenisKelamin || '',
+                              jenisKelamin: person.jenisKelamin?.toLowerCase() === 'laki-laki' ? 'Laki-laki' : person.jenisKelamin?.toLowerCase() === 'perempuan' ? 'Perempuan' : '',
                               pekerjaan: person.pekerjaan || '',
-                              alamat: `Blok ${person.resident.blok}/${person.resident.noRumah}`,
+                              alamat: person.resident.alamat || 'Perum. Puri Nirwana Residences',
                               blok: person.resident.blok || '',
                               noRumah: person.resident.noRumah || ''
                             });

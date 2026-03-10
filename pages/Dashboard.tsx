@@ -302,139 +302,135 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {profile.role !== 'warga' && (
-        <>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Statistik Lingkungan</h1>
-              <p className="text-slate-500 mt-1">Pantau statistik dan aktivitas lingkungan secara real-time.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mt-8">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Statistik Lingkungan</h1>
+          <p className="text-slate-500 mt-1">Pantau statistik dan aktivitas lingkungan secara real-time.</p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest bg-white px-4 py-2 rounded-xl border border-slate-100">
+          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+          System Active
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+        {stats.map((stat, i) => (
+          <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 transition-all hover:shadow-md group">
+            <div className="flex items-center justify-between mb-4">
+              <div className={`w-12 h-12 ${stat.color} bg-opacity-10 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                <stat.icon className={`w-6 h-6 ${stat.color.replace('bg-', 'text-')}`} />
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest bg-white px-4 py-2 rounded-xl border border-slate-100">
-              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-              System Active
-            </div>
+            <h3 className="text-slate-500 text-sm font-medium">{stat.label}</h3>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</p>
+            <p className="text-xs text-slate-400 mt-2 flex items-center gap-1">
+              {stat.sub}
+            </p>
           </div>
+        ))}
+      </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {stats.map((stat, i) => (
-              <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 transition-all hover:shadow-md group">
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`w-12 h-12 ${stat.color} bg-opacity-10 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                    <stat.icon className={`w-6 h-6 ${stat.color.replace('bg-', 'text-')}`} />
-                  </div>
-                </div>
-                <h3 className="text-slate-500 text-sm font-medium">{stat.label}</h3>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</p>
-                <p className="text-xs text-slate-400 mt-2 flex items-center gap-1">
-                  {stat.sub}
-                </p>
-              </div>
-            ))}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-6">
+        {/* Chart: Status Rumah */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-bold text-slate-900">Status Rumah</h3>
+            <Home className="w-5 h-5 text-slate-400" />
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Chart: Status Rumah */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-slate-900">Status Rumah</h3>
-                <Home className="w-5 h-5 text-slate-400" />
-              </div>
-              <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={houseStatusChartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="value"
-                      isAnimationActive={false}
-                    >
-                      {houseStatusChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
-                      ))}
-                      <Label 
-                        value={activeResidents.length} 
-                        position="center" 
-                        className="text-2xl font-bold fill-slate-900"
-                        style={{ fontSize: '24px', fontWeight: 'bold' }}
-                      />
-                      <Label 
-                        value="Rumah" 
-                        position="center" 
-                        dy={20}
-                        className="text-[10px] fill-slate-400 uppercase font-bold"
-                      />
-                    </Pie>
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
-                    />
-                    <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart: Data Per Gang */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-2">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
-              </div>
-              <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={gangChartData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                    <Tooltip 
-                      cursor={{ fill: '#f8fafc' }}
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
-                    />
-                    <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ fontSize: '10px', paddingBottom: '20px' }} />
-                    <Bar dataKey="Laki-Laki" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                    <Bar dataKey="Perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart: Klasifikasi Usia */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-slate-900">Klasifikasi Usia Warga</h3>
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
-              </div>
-              <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={ageChartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="value"
-                      isAnimationActive={false}
-                    >
-                      {ageChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
-                    />
-                    <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={houseStatusChartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                  isAnimationActive={false}
+                >
+                  {houseStatusChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
+                  ))}
+                  <Label 
+                    value={activeResidents.length} 
+                    position="center" 
+                    className="text-2xl font-bold fill-slate-900"
+                    style={{ fontSize: '24px', fontWeight: 'bold' }}
+                  />
+                  <Label 
+                    value="Rumah" 
+                    position="center" 
+                    dy={20}
+                    className="text-[10px] fill-slate-400 uppercase font-bold"
+                  />
+                </Pie>
+                <Tooltip 
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
+                />
+                <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
+              </PieChart>
+            </ResponsiveContainer>
           </div>
-        </>
-      )}
+        </div>
+
+        {/* Chart: Data Per Gang */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-2">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
+          </div>
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={gangChartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                <Tooltip 
+                  cursor={{ fill: '#f8fafc' }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
+                />
+                <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ fontSize: '10px', paddingBottom: '20px' }} />
+                <Bar dataKey="Laki-Laki" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Chart: Klasifikasi Usia */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-bold text-slate-900">Klasifikasi Usia Warga</h3>
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
+          </div>
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={ageChartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                  isAnimationActive={false}
+                >
+                  {ageChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
+                />
+                <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

@@ -173,20 +173,20 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
         </div>
         <div className="text-center">
           <p>{sysConfig?.kabupaten ? sysConfig.kabupaten.replace('Kab. ', '').replace('Kota ', '') : 'Bekasi'}, {dateStr}</p>
-          <p className="mb-2">Ketua RT.011,</p>
+          <p className="relative z-20">Ketua RT.011,</p>
           {signatureUrl ? (
-            <div className="h-20 flex justify-center items-center mb-2">
+            <div className="h-24 flex justify-center items-center relative z-10 -my-2">
               <img 
                 src={getDirectDriveLink(signatureUrl)} 
                 alt="Signature" 
-                className="max-h-full w-auto mix-blend-multiply"
+                className="h-full w-auto mix-blend-multiply scale-[1.5] origin-center"
                 referrerPolicy="no-referrer"
               />
             </div>
           ) : (
-            <div className="h-20"></div>
+            <div className="h-24"></div>
           )}
-          <p className="font-bold underline uppercase">{sysConfig?.namaRT || 'Bpk. Ketua RT'}</p>
+          <p className="font-bold underline uppercase relative z-20">{sysConfig?.namaRT || 'Bpk. Ketua RT'}</p>
         </div>
       </div>
     </div>
