@@ -50,7 +50,7 @@ const KasRTPage: React.FC = () => {
     fetchTransactions();
   }, []);
 
-  const categories = ['Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Posyandu', 'Konsumsi', 'Kasbon', 'Donasi', 'Jasa', 'Lainnya'];
+  const categories = ['Iuran', 'Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Posyandu', 'Konsumsi', 'Kasbon', 'Donasi', 'Jasa', 'Lainnya'];
 
   const canEdit = profile.role === 'admin' || profile.role === 'petugas';
   const canDelete = profile.role === 'admin';
