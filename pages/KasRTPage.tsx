@@ -218,8 +218,12 @@ const KasRTPage: React.FC = () => {
         const formatDate = (val: any) => {
           if (!val) return new Date().toISOString().split('T')[0];
           if (val instanceof Date) {
-            const adjustedDate = new Date(val.getTime() - (val.getTimezoneOffset() * 60000));
-            return adjustedDate.toISOString().split('T')[0];
+            // If it's a Date object from Excel (usually UTC midnight), 
+            // we want the calendar date.
+            const year = val.getUTCFullYear();
+            const month = String(val.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(val.getUTCDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
           }
           return String(val);
         };

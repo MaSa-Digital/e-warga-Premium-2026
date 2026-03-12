@@ -193,7 +193,7 @@ const ImportExportPage: React.FC = () => {
               jenisKelamin: row['Jenis Kelamin'] || 'Laki-Laki',
               agama: row['Agama'] || 'Islam',
               tempatLahir: row['Tempat Lahir'] || '',
-              tanggalLahir: row['Tanggal Lahir'] ? new Date(row['Tanggal Lahir']).toISOString().split('T')[0] : '',
+              tanggalLahir: row['Tanggal Lahir'] ? excelService.formatDate(row['Tanggal Lahir']) : '',
               pendidikan: row['Pendidikan'] || 'SLTA',
               pekerjaan: row['Pekerjaan'] || 'Lainnya',
               statusPerkawinan: row['Status Perkawinan'] || 'Kawin',
@@ -225,8 +225,8 @@ const ImportExportPage: React.FC = () => {
             residentId: resident?.id || '',
             residentName: residentName,
             destination: row['Tujuan'] || row['tujuan'] || '',
-            startDate: (row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']) ? new Date(row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            endDate: (row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']) ? new Date(row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']).toISOString().split('T')[0] : '',
+            startDate: (row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']) ? excelService.formatDate(row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']) : new Date().toISOString().split('T')[0],
+            endDate: (row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']) ? excelService.formatDate(row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']) : '',
             emergencyContact: String(row['Kontak Darurat'] || row['Kontak_Darurat'] || row['kontak_darurat'] || ''),
             status: (row['Status'] === 'Berangkat' || row['Status'] === 'Kembali' || row['status'] === 'Berangkat' || row['status'] === 'Kembali') ? (row['Status'] || row['status']) : 'Berangkat',
             notes: row['Catatan'] || row['catatan'] || ''
@@ -249,7 +249,7 @@ const ImportExportPage: React.FC = () => {
             year: Number(row['Tahun'] || row['tahun']) || new Date().getFullYear(),
             amount: Number(row['Jumlah'] || row['jumlah']) || 0,
             status: (row['Status'] === 'Lunas' || row['status'] === 'Lunas') ? 'Lunas' : 'Belum',
-            date: (row['Tanggal Bayar'] || row['Tanggal_Bayar'] || row['tanggal_bayar']) ? new Date(row['Tanggal Bayar'] || row['Tanggal_Bayar'] || row['tanggal_bayar']).toISOString().split('T')[0] : ''
+            date: (row['Tanggal Bayar'] || row['Tanggal_Bayar'] || row['tanggal_bayar']) ? excelService.formatDate(row['Tanggal Bayar'] || row['Tanggal_Bayar'] || row['tanggal_bayar']) : ''
           };
           records.push(record);
         }
@@ -262,7 +262,7 @@ const ImportExportPage: React.FC = () => {
           const amount = Number(row['Total'] || row['total'] || row['Jumlah'] || row['jumlah'] || 0);
           const record: Transaction = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            date: (row['Tanggal'] || row['tanggal']) ? new Date(row['Tanggal'] || row['tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            date: (row['Tanggal'] || row['tanggal']) ? excelService.formatDate(row['Tanggal'] || row['tanggal']) : new Date().toISOString().split('T')[0],
             description: row['Keterangan'] || row['keterangan'] || '',
             type: (type === 'Keluar' || type === 'keluar' || type === 'Pengeluaran') ? 'Keluar' : 'Masuk',
             category: row['Kategori'] || row['kategori'] || 'Lainnya',
@@ -283,7 +283,7 @@ const ImportExportPage: React.FC = () => {
           const record: KasGangRecord = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             gangName: row['Gang'] || row['gang'] || 'Gang 1',
-            date: (row['Tanggal'] || row['tanggal']) ? new Date(row['Tanggal'] || row['tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            date: (row['Tanggal'] || row['tanggal']) ? excelService.formatDate(row['Tanggal'] || row['tanggal']) : new Date().toISOString().split('T')[0],
             description: row['Keterangan'] || row['keterangan'] || '',
             type: (type === 'Keluar' || type === 'keluar' || type === 'Pengeluaran') ? 'Keluar' : 'Masuk',
             category: row['Kategori'] || row['kategori'] || 'Lainnya',
@@ -308,7 +308,7 @@ const ImportExportPage: React.FC = () => {
           const record: WasteDeposit = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             residentId: resident?.id || '1',
-            date: (row['Tanggal'] || row['tanggal']) ? new Date(row['Tanggal'] || row['tanggal']).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            date: (row['Tanggal'] || row['tanggal']) ? excelService.formatDate(row['Tanggal'] || row['tanggal']) : new Date().toISOString().split('T')[0],
             wasteType: row['Jenis Sampah'] || row['Jenis_Sampah'] || 'Lainnya',
             weight: Number(row['Berat (kg)'] || row['Berat_Kg'] || row['berat'] || 0),
             pricePerKg: Number(row['Harga/kg'] || row['Harga_Per_Kg'] || row['harga'] || 0),

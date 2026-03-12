@@ -161,10 +161,21 @@ const KasGangPage: React.FC = () => {
     reader.onload = async (evt) => {
       try {
         const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws) as any[];
+
+        const formatDate = (val: any) => {
+          if (!val) return new Date().toISOString().split('T')[0];
+          if (val instanceof Date) {
+            const year = val.getUTCFullYear();
+            const month = String(val.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(val.getUTCDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+          }
+          return String(val);
+        };
 
         const importedRecords: KasGangRecord[] = data.map(row => {
           const type = (row.Jenis || row.Tipe || '').toLowerCase();
@@ -180,7 +191,7 @@ const KasGangPage: React.FC = () => {
           return {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             gangName: row.Gang || row.GangName || 'Gang 1',
-            date: row.Tanggal || row.Date || new Date().toISOString().split('T')[0],
+            date: formatDate(row.Tanggal || row.Date),
             type: isKeluar ? 'Keluar' : 'Masuk',
             category: row.Kategori || row.Category || 'Iuran Bulanan',
             paymentMethod: isTransfer ? 'Transfer' : 'Tunai',

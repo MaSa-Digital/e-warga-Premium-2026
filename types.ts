@@ -205,3 +205,14 @@ export interface Package {
   photo?: string;
   receivedBy?: string;
 }
+
+export interface SocialFundRecord {
+  id: string;
+  residentId: string;
+  residentName: string;
+  date: string;
+  amount: number;
+  category: 'Kematian' | 'Sakit' | 'Bencana' | 'Lainnya';
+  description: string;
+  notes?: string;
+}

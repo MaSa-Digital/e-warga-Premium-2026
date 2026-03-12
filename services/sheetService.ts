@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -30,6 +30,7 @@ const COLLECTIONS = {
   security: import.meta.env.VITE_APPWRITE_SECURITY_COLLECTION_ID,
   guestbook: import.meta.env.VITE_APPWRITE_GUESTBOOK_COLLECTION_ID,
   packages: import.meta.env.VITE_APPWRITE_PACKAGES_COLLECTION_ID,
+  socialFund: import.meta.env.VITE_APPWRITE_SOCIAL_FUND_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -212,7 +213,8 @@ const defaultData = {
   mudik: [],
   security: [],
   guestbook: [],
-  packages: []
+  packages: [],
+  socialFund: []
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -252,7 +254,7 @@ export const sheetService = {
             try { item.allowedMenus = JSON.parse(item.allowedMenus); } catch (e) { item.allowedMenus = []; }
           }
           // Convert numeric fields back from strings if they were stored as strings
-          if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
+          if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund') {
             if (typeof item.quantity === 'string') item.quantity = Number(item.quantity);
             if (typeof item.unitPrice === 'string') item.unitPrice = Number(item.unitPrice);
             if (typeof item.amount === 'string') item.amount = Number(item.amount);
@@ -314,7 +316,7 @@ export const sheetService = {
         }
 
         // Convert numeric fields for Appwrite
-        if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund') {
           if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
           if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
           if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
@@ -425,7 +427,7 @@ export const sheetService = {
         }
 
         // Convert numeric fields for Appwrite
-        if (collectionKey === 'kasRT' || collectionKey === 'kasGang') {
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund') {
           if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
           if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
           if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
@@ -583,6 +585,11 @@ export const sheetService = {
   addPackage: async (pkg: Package) => sheetService.addToCollection('packages', pkg),
   updatePackage: async (pkg: Package) => sheetService.updateInCollection('packages', pkg),
   deletePackage: async (id: string) => sheetService.deleteFromCollection('packages', id),
+
+  getSocialFunds: async (): Promise<SocialFundRecord[]> => sheetService.fetchCollection<SocialFundRecord>('socialFund'),
+  addSocialFund: async (record: SocialFundRecord) => sheetService.addToCollection('socialFund', record),
+  updateSocialFund: async (record: SocialFundRecord) => sheetService.updateInCollection('socialFund', record),
+  deleteSocialFund: async (id: string) => sheetService.deleteFromCollection('socialFund', id),
 
   // Seed default admin if no users exist
   checkAndSeedAdmin: async (): Promise<void> => {

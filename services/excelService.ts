@@ -30,6 +30,17 @@ export const excelService = {
     });
   },
 
+  formatDate: (val: any): string => {
+    if (!val) return new Date().toISOString().split('T')[0];
+    if (val instanceof Date) {
+      const year = val.getUTCFullYear();
+      const month = String(val.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(val.getUTCDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    return String(val);
+  },
+
   // Specific formatters for export
   formatResidents: (residents: Resident[]) => {
     const dataToExport: any[] = [];

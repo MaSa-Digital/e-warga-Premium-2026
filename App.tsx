@@ -11,6 +11,7 @@ import ActivitiesPage from './pages/ActivitiesPage';
 import LetterManagementPage from './pages/LetterManagementPage';
 import SettingsPage from './pages/SettingsPage';
 import KasRTPage from './pages/KasRTPage';
+import DanaSosialPage from './pages/DanaSosialPage';
 import KasGangPage from './pages/KasGangPage';
 import BankSampahPage from './pages/BankSampahPage';
 import ReportChartsPage from './pages/ReportChartsPage';
@@ -39,6 +40,7 @@ const App: React.FC = () => {
             <Route path="/mudik/paket" element={<PackagePage />} />
             <Route path="/iuran" element={<DuesManagement />} />
             <Route path="/kas-rt" element={<KasRTPage />} />
+            <Route path="/dana-sosial" element={<DanaSosialPage />} />
             <Route path="/kas-gang" element={<KasGangPage />} />
             <Route path="/bank-sampah" element={<BankSampahPage />} />
             <Route path="/sampah" element={<JadwalSampahPage />} />
