@@ -206,6 +206,19 @@ export interface Package {
   receivedBy?: string;
 }
 
+export interface Asset {
+  id: string;
+  name: string;
+  category: 'Elektronik' | 'Peralatan' | 'Infrastruktur' | 'Mabel' | 'Lainnya';
+  condition: 'Baik' | 'Rusak Ringan' | 'Rusak Berat' | 'Hilang';
+  location: string;
+  purchaseDate: string;
+  purchasePrice: number;
+  responsiblePerson: string;
+  notes?: string;
+  imageUrl?: string;
+}
+
 export interface SocialFundRecord {
   id: string;
   residentId: string;
@@ -218,4 +231,5 @@ export interface SocialFundRecord {
   category: 'Kematian' | 'Sakit' | 'Bencana' | 'Lainnya';
   description: string;
   notes?: string;
+  kasTransactionId?: string;
 }

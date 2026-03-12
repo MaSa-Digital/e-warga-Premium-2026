@@ -96,6 +96,11 @@ export const ICONS = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
     </svg>
   ),
+  Box: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+    </svg>
+  ),
 };
 
 export const NAV_ITEMS = [
@@ -128,6 +133,7 @@ export const NAV_ITEMS = [
   { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Dana Sosial', path: '/dana-sosial', icon: ICONS.Heart, roles: ['admin', 'petugas', 'warga'] },
+  { name: 'Aset RT & Gang', path: '/aset', icon: ICONS.Box, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ['admin', 'petugas'] },

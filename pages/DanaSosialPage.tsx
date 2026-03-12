@@ -103,8 +103,11 @@ const DanaSosialPage: React.FC = () => {
     }
 
     try {
+      const kasId = 'KAS-' + Date.now().toString();
+      const socialId = Date.now().toString();
+
       const newRecord: SocialFundRecord = {
-        id: Date.now().toString(),
+        id: socialId,
         residentId: formData.residentId || 'MANUAL',
         residentName: formData.residentName,
         blok: formData.blok,
@@ -114,7 +117,8 @@ const DanaSosialPage: React.FC = () => {
         amount: formData.amount,
         category: formData.category,
         description: formData.description,
-        notes: formData.notes
+        notes: formData.notes,
+        kasTransactionId: kasId
       };
 
       // 1. Add to Social Fund collection
@@ -125,7 +129,7 @@ const DanaSosialPage: React.FC = () => {
       const kasDescription = `Dana Sosial: ${formData.residentName}, Blok ${formData.blok}, No ${formData.noRumah}, ${formData.category}${formData.description ? ` - ${formData.description}` : ''}`;
       
       const kasTransaction: Transaction = {
-        id: 'KAS-' + Date.now().toString(),
+        id: kasId,
         date: formData.date,
         description: kasDescription,
         amount: formData.amount,
@@ -157,13 +161,22 @@ const DanaSosialPage: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini? Catatan di Kas RT tidak akan terhapus otomatis untuk menjaga integritas audit.')) {
+  const handleDelete = async (record: SocialFundRecord) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus data ini? Transaksi terkait di Kas RT juga akan dihapus otomatis.')) {
       try {
-        await sheetService.deleteSocialFund(id);
+        // 1. Delete from Social Fund
+        await sheetService.deleteSocialFund(record.id);
+
+        // 2. Delete from Kas RT if linked
+        if (record.kasTransactionId) {
+          await sheetService.deleteKasRT(record.kasTransactionId);
+        }
+        
+        alert('Data berhasil dihapus dari Dana Sosial dan Kas RT.');
         fetchData();
       } catch (error) {
         console.error('Error deleting record:', error);
+        alert('Terjadi kesalahan saat menghapus data.');
       }
     }
   };
@@ -393,7 +406,7 @@ const DanaSosialPage: React.FC = () => {
                     {profile.role !== 'warga' && (
                       <td className="px-6 py-4">
                         <button
-                          onClick={() => handleDelete(record.id)}
+                          onClick={() => handleDelete(record)}
                           className="p-2 text-slate-400 hover:text-rose-600 transition-colors"
                           title="Hapus"
                         >

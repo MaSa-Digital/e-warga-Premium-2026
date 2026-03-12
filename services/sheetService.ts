@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -31,6 +31,7 @@ const COLLECTIONS = {
   guestbook: import.meta.env.VITE_APPWRITE_GUESTBOOK_COLLECTION_ID,
   packages: import.meta.env.VITE_APPWRITE_PACKAGES_COLLECTION_ID,
   socialFund: import.meta.env.VITE_APPWRITE_SOCIAL_FUND_COLLECTION_ID,
+  assets: import.meta.env.VITE_APPWRITE_ASSETS_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -214,7 +215,8 @@ const defaultData = {
   security: [],
   guestbook: [],
   packages: [],
-  socialFund: []
+  socialFund: [],
+  assets: []
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -254,10 +256,11 @@ export const sheetService = {
             try { item.allowedMenus = JSON.parse(item.allowedMenus); } catch (e) { item.allowedMenus = []; }
           }
           // Convert numeric fields back from strings if they were stored as strings
-          if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund') {
+          if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets') {
             if (typeof item.quantity === 'string') item.quantity = Number(item.quantity);
             if (typeof item.unitPrice === 'string') item.unitPrice = Number(item.unitPrice);
             if (typeof item.amount === 'string') item.amount = Number(item.amount);
+            if (typeof item.purchasePrice === 'string') item.purchasePrice = Number(item.purchasePrice);
           }
           return item as unknown as T;
         });
@@ -316,10 +319,11 @@ export const sheetService = {
         }
 
         // Convert numeric fields for Appwrite
-        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund') {
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets') {
           if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
           if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
           if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
+          if (data.purchasePrice !== undefined) data.purchasePrice = Math.round(Number(data.purchasePrice));
         }
         if (collectionKey === 'dues') {
           if (data.month !== undefined) data.month = Math.round(Number(data.month));
@@ -427,10 +431,11 @@ export const sheetService = {
         }
 
         // Convert numeric fields for Appwrite
-        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund') {
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets') {
           if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
           if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
           if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
+          if (data.purchasePrice !== undefined) data.purchasePrice = Math.round(Number(data.purchasePrice));
         }
         if (collectionKey === 'dues') {
           if (data.month !== undefined) data.month = Math.round(Number(data.month));
@@ -590,6 +595,11 @@ export const sheetService = {
   addSocialFund: async (record: SocialFundRecord) => sheetService.addToCollection('socialFund', record),
   updateSocialFund: async (record: SocialFundRecord) => sheetService.updateInCollection('socialFund', record),
   deleteSocialFund: async (id: string) => sheetService.deleteFromCollection('socialFund', id),
+
+  getAssets: async (): Promise<Asset[]> => sheetService.fetchCollection<Asset>('assets'),
+  addAsset: async (asset: Asset) => sheetService.addToCollection('assets', asset),
+  updateAsset: async (asset: Asset) => sheetService.updateInCollection('assets', asset),
+  deleteAsset: async (id: string) => sheetService.deleteFromCollection('assets', id),
 
   // Seed default admin if no users exist
   checkAndSeedAdmin: async (): Promise<void> => {

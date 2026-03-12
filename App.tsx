@@ -23,6 +23,7 @@ import MudikPage from './pages/MudikPage';
 import SecuritySchedulePage from './pages/SecuritySchedulePage';
 import GuestBookPage from './pages/GuestBookPage';
 import PackagePage from './pages/PackagePage';
+import AssetPage from './pages/AssetPage';
 import ImportExportPage from './pages/ImportExportPage';
 import { ProfileProvider } from './context/ProfileContext';
 
@@ -41,6 +42,7 @@ const App: React.FC = () => {
             <Route path="/iuran" element={<DuesManagement />} />
             <Route path="/kas-rt" element={<KasRTPage />} />
             <Route path="/dana-sosial" element={<DanaSosialPage />} />
+            <Route path="/aset" element={<AssetPage />} />
             <Route path="/kas-gang" element={<KasGangPage />} />
             <Route path="/bank-sampah" element={<BankSampahPage />} />
             <Route path="/sampah" element={<JadwalSampahPage />} />
