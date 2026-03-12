@@ -5,6 +5,7 @@ import { useProfile } from '../context/ProfileContext';
 
 const AssetPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'list' | 'loans'>('list');
+  const [ownerFilter, setOwnerFilter] = useState<'Semua' | 'RT' | 'Gang'>('Semua');
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loans, setLoans] = useState<AssetLoan[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
@@ -23,6 +24,8 @@ const AssetPage: React.FC = () => {
     purchaseDate: new Date().toISOString().split('T')[0],
     purchasePrice: 0,
     responsiblePerson: '',
+    ownerType: 'RT',
+    gangName: '',
     notes: ''
   });
 
@@ -35,6 +38,7 @@ const AssetPage: React.FC = () => {
     expectedReturnDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     status: 'Dipinjam',
     purpose: '',
+    ownerType: 'RT',
     notes: ''
   });
 
@@ -80,6 +84,8 @@ const AssetPage: React.FC = () => {
         purchaseDate: new Date().toISOString().split('T')[0],
         purchasePrice: 0,
         responsiblePerson: '',
+        ownerType: 'RT',
+        gangName: '',
         notes: ''
       });
       fetchData();
@@ -98,7 +104,8 @@ const AssetPage: React.FC = () => {
       const finalLoanData = {
         ...loanFormData,
         assetName: selectedAsset?.name || '',
-        residentName: selectedResident?.nama || ''
+        residentName: selectedResident?.nama || '',
+        ownerType: selectedAsset?.ownerType || 'RT'
       };
 
       if (editingLoan) {
@@ -119,6 +126,7 @@ const AssetPage: React.FC = () => {
         expectedReturnDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         status: 'Dipinjam',
         purpose: '',
+        ownerType: 'RT',
         notes: ''
       });
       fetchData();
@@ -153,6 +161,8 @@ const AssetPage: React.FC = () => {
       purchaseDate: asset.purchaseDate,
       purchasePrice: asset.purchasePrice,
       responsiblePerson: asset.responsiblePerson,
+      ownerType: asset.ownerType || 'RT',
+      gangName: asset.gangName || '',
       notes: asset.notes || ''
     });
     setShowForm(true);
@@ -169,6 +179,7 @@ const AssetPage: React.FC = () => {
       expectedReturnDate: loan.expectedReturnDate,
       status: loan.status,
       purpose: loan.purpose,
+      ownerType: loan.ownerType || 'RT',
       notes: loan.notes || ''
     });
     setShowLoanForm(true);
@@ -200,12 +211,15 @@ const AssetPage: React.FC = () => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
   };
 
+  const filteredAssets = assets.filter(a => ownerFilter === 'Semua' || a.ownerType === ownerFilter);
+  const filteredLoans = loans.filter(l => ownerFilter === 'Semua' || l.ownerType === ownerFilter);
+
   const stats = {
-    total: assets.length,
-    totalValue: assets.reduce((sum, a) => sum + (a.purchasePrice || 0), 0),
-    good: assets.filter(a => a.condition === 'Baik').length,
-    damaged: assets.filter(a => a.condition.includes('Rusak')).length,
-    activeLoans: loans.filter(l => l.status === 'Dipinjam').length
+    total: filteredAssets.length,
+    totalValue: filteredAssets.reduce((sum, a) => sum + (a.purchasePrice || 0), 0),
+    good: filteredAssets.filter(a => a.condition === 'Baik').length,
+    damaged: filteredAssets.filter(a => a.condition.includes('Rusak')).length,
+    activeLoans: filteredLoans.filter(l => l.status === 'Dipinjam').length
   };
 
   if (loading) {
@@ -223,7 +237,16 @@ const AssetPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Manajemen Aset RT & Gang</h1>
           <p className="text-slate-500 text-sm">Pendataan dan pemantauan inventaris lingkungan.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <select
+            value={ownerFilter}
+            onChange={(e) => setOwnerFilter(e.target.value as any)}
+            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold outline-none focus:border-slate-900 transition-all shadow-sm"
+          >
+            <option value="Semua">Semua Aset</option>
+            <option value="RT">Aset RT</option>
+            <option value="Gang">Aset Gang</option>
+          </select>
           {profile.role !== 'warga' && activeTab === 'list' && (
             <button
               onClick={() => {
@@ -322,6 +345,31 @@ const AssetPage: React.FC = () => {
                     placeholder="Contoh: Tenda RT"
                   />
                 </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Kepemilikan</label>
+                  <select
+                    required
+                    value={formData.ownerType}
+                    onChange={(e) => setFormData({ ...formData, ownerType: e.target.value as any })}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                  >
+                    <option value="RT">Aset RT</option>
+                    <option value="Gang">Aset Gang</option>
+                  </select>
+                </div>
+                {formData.ownerType === 'Gang' && (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Gang</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.gangName}
+                      onChange={(e) => setFormData({ ...formData, gangName: e.target.value })}
+                      className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                      placeholder="Contoh: Gang Mawar"
+                    />
+                  </div>
+                )}
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Kategori</label>
                   <select
@@ -429,16 +477,21 @@ const AssetPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {assets.length === 0 ? (
+                  {filteredAssets.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-6 py-12 text-center text-slate-400 italic">Belum ada data aset.</td>
                     </tr>
                   ) : (
-                    assets.map((asset) => (
+                    filteredAssets.map((asset) => (
                       <tr key={asset.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-6 py-4">
-                          <div className="text-sm font-bold text-slate-900">{asset.name}</div>
-                          <div className="text-[10px] text-slate-400 uppercase tracking-wider">{asset.category}</div>
+                          <div className="flex items-center gap-2">
+                            <div className={`w-2 h-2 rounded-full ${asset.ownerType === 'RT' ? 'bg-blue-500' : 'bg-purple-500'}`} title={asset.ownerType === 'RT' ? 'Aset RT' : `Aset Gang ${asset.gangName}`}></div>
+                            <div className="text-sm font-bold text-slate-900">{asset.name}</div>
+                          </div>
+                          <div className="text-[10px] text-slate-400 uppercase tracking-wider">
+                            {asset.category} • {asset.ownerType === 'Gang' ? `Gang ${asset.gangName}` : 'RT'}
+                          </div>
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
@@ -507,8 +560,10 @@ const AssetPage: React.FC = () => {
                     className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
                   >
                     <option value="">Pilih Aset</option>
-                    {assets.filter(a => a.condition === 'Baik').map(a => (
-                      <option key={a.id} value={a.id}>{a.name}</option>
+                    {filteredAssets.filter(a => a.condition === 'Baik').map(a => (
+                      <option key={a.id} value={a.id}>
+                        [{a.ownerType}] {a.name}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -591,15 +646,20 @@ const AssetPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {loans.length === 0 ? (
+                  {filteredLoans.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-6 py-12 text-center text-slate-400 italic">Belum ada riwayat peminjaman.</td>
                     </tr>
                   ) : (
-                    loans.map((loan) => (
+                    filteredLoans.map((loan) => (
                       <tr key={loan.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-6 py-4">
-                          <div className="text-sm font-bold text-slate-900">{loan.assetName}</div>
+                          <div className="text-sm font-bold text-slate-900">
+                            <span className={`mr-2 text-[10px] px-1.5 py-0.5 rounded border ${loan.ownerType === 'RT' ? 'border-blue-200 text-blue-600 bg-blue-50' : 'border-purple-200 text-purple-600 bg-purple-50'}`}>
+                              {loan.ownerType}
+                            </span>
+                            {loan.assetName}
+                          </div>
                           <div className="text-[10px] text-slate-400 uppercase tracking-wider">Peminjam: {loan.residentName}</div>
                         </td>
                         <td className="px-6 py-4">

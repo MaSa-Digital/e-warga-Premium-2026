@@ -215,6 +215,8 @@ export interface Asset {
   purchaseDate: string;
   purchasePrice: number;
   responsiblePerson: string;
+  ownerType: 'RT' | 'Gang';
+  gangName?: string;
   notes?: string;
   imageUrl?: string;
 }
@@ -230,6 +232,7 @@ export interface AssetLoan {
   actualReturnDate?: string;
   status: 'Dipinjam' | 'Dikembalikan' | 'Terlambat';
   purpose: string;
+  ownerType: 'RT' | 'Gang';
   notes?: string;
 }
 
