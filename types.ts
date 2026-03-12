@@ -219,6 +219,20 @@ export interface Asset {
   imageUrl?: string;
 }
 
+export interface AssetLoan {
+  id: string;
+  assetId: string;
+  assetName: string;
+  residentId: string;
+  residentName: string;
+  loanDate: string;
+  expectedReturnDate: string;
+  actualReturnDate?: string;
+  status: 'Dipinjam' | 'Dikembalikan' | 'Terlambat';
+  purpose: string;
+  notes?: string;
+}
+
 export interface SocialFundRecord {
   id: string;
   residentId: string;
