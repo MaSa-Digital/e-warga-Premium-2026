@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { SocialFundRecord, Resident, Transaction } from '../types';
 import { useProfile } from '../context/ProfileContext';
@@ -10,15 +10,23 @@ const DanaSosialPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const { profile } = useProfile();
+  const suggestionRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState({
     residentId: '',
+    residentName: '',
+    blok: '',
+    noRumah: '',
+    noKK: '',
     date: new Date().toISOString().split('T')[0],
     amount: 0,
     category: 'Sakit' as SocialFundRecord['category'],
     description: '',
     notes: ''
   });
+
+  const [residentSearch, setResidentSearch] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -38,40 +46,70 @@ const DanaSosialPage: React.FC = () => {
 
   useEffect(() => {
     fetchData();
+    const handleClickOutside = (event: MouseEvent) => {
+      if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleSelectResident = (r: Resident) => {
+    setFormData({
+      ...formData,
+      residentId: r.id,
+      residentName: r.kepalaKeluarga,
+      blok: r.blok,
+      noRumah: r.noRumah,
+      noKK: r.noKK
+    });
+    setResidentSearch(r.kepalaKeluarga);
+    setShowSuggestions(false);
+  };
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('id-ID').format(value);
+  };
+
+  const parseCurrency = (value: string) => {
+    return Number(value.replace(/\D/g, ''));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.residentId || formData.amount <= 0) {
+    if (formData.amount <= 0) {
       alert('Mohon lengkapi data dengan benar.');
       return;
     }
 
-    const selectedResident = residents.find(r => r.id === formData.residentId);
-    if (!selectedResident) return;
+    // Validation: Max 2 times per month if resident is linked
+    if (formData.residentId) {
+      const inputDate = new Date(formData.date);
+      const inputMonth = inputDate.getMonth();
+      const inputYear = inputDate.getFullYear();
 
-    // Validation: Max 2 times per month
-    const inputDate = new Date(formData.date);
-    const inputMonth = inputDate.getMonth();
-    const inputYear = inputDate.getFullYear();
+      const monthlyRecords = records.filter(r => {
+        const rDate = new Date(r.date);
+        return r.residentId === formData.residentId && 
+               rDate.getMonth() === inputMonth && 
+               rDate.getFullYear() === inputYear;
+      });
 
-    const monthlyRecords = records.filter(r => {
-      const rDate = new Date(r.date);
-      return r.residentId === formData.residentId && 
-             rDate.getMonth() === inputMonth && 
-             rDate.getFullYear() === inputYear;
-    });
-
-    if (monthlyRecords.length >= 2) {
-      alert(`Warga ${selectedResident.kepalaKeluarga} sudah menerima Dana Sosial sebanyak 2 kali pada bulan ini. Batas maksimal adalah 2 kali per bulan.`);
-      return;
+      if (monthlyRecords.length >= 2) {
+        alert(`Warga ${formData.residentName} sudah menerima Dana Sosial sebanyak 2 kali pada bulan ini. Batas maksimal adalah 2 kali per bulan.`);
+        return;
+      }
     }
 
     try {
       const newRecord: SocialFundRecord = {
         id: Date.now().toString(),
-        residentId: formData.residentId,
-        residentName: selectedResident.kepalaKeluarga,
+        residentId: formData.residentId || 'MANUAL',
+        residentName: formData.residentName,
+        blok: formData.blok,
+        noRumah: formData.noRumah,
+        noKK: formData.noKK,
         date: formData.date,
         amount: formData.amount,
         category: formData.category,
@@ -83,13 +121,16 @@ const DanaSosialPage: React.FC = () => {
       await sheetService.addSocialFund(newRecord);
 
       // 2. Automatically add to Kas RT as an expense
+      // Format description: (Nama, Blok, Nomor Rumah, Keterangan Sakit, Deskripsi Jika ada)
+      const kasDescription = `Dana Sosial: ${formData.residentName}, Blok ${formData.blok}, No ${formData.noRumah}, ${formData.category}${formData.description ? ` - ${formData.description}` : ''}`;
+      
       const kasTransaction: Transaction = {
         id: 'KAS-' + Date.now().toString(),
         date: formData.date,
-        description: `Dana Sosial: ${formData.category} - ${selectedResident.kepalaKeluarga} (${formData.description})`,
+        description: kasDescription,
         amount: formData.amount,
         type: 'Keluar',
-        category: 'Sosial',
+        category: 'Dana Sosial',
         paymentMethod: 'Tunai'
       };
       await sheetService.addKasRT(kasTransaction);
@@ -98,12 +139,17 @@ const DanaSosialPage: React.FC = () => {
       setShowForm(false);
       setFormData({
         residentId: '',
+        residentName: '',
+        blok: '',
+        noRumah: '',
+        noKK: '',
         date: new Date().toISOString().split('T')[0],
         amount: 0,
         category: 'Sakit',
         description: '',
         notes: ''
       });
+      setResidentSearch('');
       fetchData();
     } catch (error) {
       console.error('Error saving record:', error);
@@ -158,20 +204,76 @@ const DanaSosialPage: React.FC = () => {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm animate-in fade-in slide-in-from-top-4 duration-300">
           <h2 className="text-lg font-bold text-slate-900 mb-4">Form Input Dana Sosial</h2>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 relative" ref={suggestionRef}>
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Penerima (Warga)</label>
-              <select
+              <input
+                type="text"
                 required
-                value={formData.residentId}
-                onChange={(e) => setFormData({ ...formData, residentId: e.target.value })}
+                placeholder="Ketik nama warga..."
+                value={residentSearch}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setResidentSearch(val);
+                  setFormData({ ...formData, residentName: val, residentId: '' });
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
-              >
-                <option value="">Pilih Warga</option>
-                {residents.map(r => (
-                  <option key={r.id} value={r.id}>{r.kepalaKeluarga} - {r.alamat}</option>
-                ))}
-              </select>
+              />
+              {showSuggestions && residentSearch && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                  {residents
+                    .filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase()))
+                    .map(r => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                        onClick={() => handleSelectResident(r)}
+                      >
+                        <div className="font-bold text-slate-900">{r.kepalaKeluarga}</div>
+                        <div className="text-[10px] text-slate-400">Blok {r.blok}/{r.noRumah} • {r.noKK}</div>
+                      </button>
+                    ))}
+                </div>
+              )}
             </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">No Kartu Keluarga</label>
+              <input
+                type="text"
+                readOnly
+                value={formData.noKK}
+                className="w-full px-4 py-2 bg-slate-100 border border-slate-100 rounded-xl text-sm outline-none text-slate-500 cursor-not-allowed"
+                placeholder="Auto Sync"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Blok</label>
+              <input
+                type="text"
+                required
+                value={formData.blok}
+                onChange={(e) => setFormData({ ...formData, blok: e.target.value })}
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                placeholder="Contoh: A"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Nomor Rumah</label>
+              <input
+                type="text"
+                required
+                value={formData.noRumah}
+                onChange={(e) => setFormData({ ...formData, noRumah: e.target.value })}
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                placeholder="Contoh: 12"
+              />
+            </div>
+
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tanggal</label>
               <input
@@ -182,17 +284,19 @@ const DanaSosialPage: React.FC = () => {
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
               />
             </div>
+
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Jumlah (Rp)</label>
               <input
-                type="number"
+                type="text"
                 required
-                value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: Number(e.target.value) })}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                value={formData.amount > 0 ? formatCurrency(formData.amount) : ''}
+                onChange={(e) => setFormData({ ...formData, amount: parseCurrency(e.target.value) })}
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all font-bold"
                 placeholder="0"
               />
             </div>
+
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Kategori</label>
               <select
@@ -207,7 +311,8 @@ const DanaSosialPage: React.FC = () => {
                 <option value="Lainnya">Lainnya</option>
               </select>
             </div>
-            <div className="space-y-1 md:col-span-2">
+
+            <div className="space-y-1">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Keterangan</label>
               <input
                 type="text"
@@ -218,6 +323,7 @@ const DanaSosialPage: React.FC = () => {
                 placeholder="Contoh: Santunan rawat inap"
               />
             </div>
+
             <div className="space-y-1 md:col-span-2">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Catatan Tambahan (Opsional)</label>
               <textarea
@@ -227,6 +333,7 @@ const DanaSosialPage: React.FC = () => {
                 placeholder="..."
               />
             </div>
+
             <div className="md:col-span-2 pt-2">
               <button
                 type="submit"
@@ -246,9 +353,9 @@ const DanaSosialPage: React.FC = () => {
               <tr className="bg-slate-50 border-b border-slate-200">
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Tanggal</th>
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Penerima</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Alamat</th>
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Kategori</th>
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Jumlah</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Keterangan</th>
                 {profile.role !== 'warga' && <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Aksi</th>}
               </tr>
             </thead>
@@ -265,6 +372,10 @@ const DanaSosialPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm font-bold text-slate-900">{record.residentName}</div>
+                      <div className="text-[10px] text-slate-400">KK: {record.noKK || '-'}</div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-xs text-slate-600">Blok {record.blok || '-'}, No {record.noRumah || '-'}</div>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
@@ -278,9 +389,6 @@ const DanaSosialPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-sm font-bold text-slate-900 whitespace-nowrap">
                       Rp {record.amount.toLocaleString('id-ID')}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-500 max-w-xs truncate">
-                      {record.description}
                     </td>
                     {profile.role !== 'warga' && (
                       <td className="px-6 py-4">

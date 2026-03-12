@@ -5,6 +5,7 @@ import { WasteDeposit, Resident } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
+import { excelService } from '../services/excelService';
 
 const BankSampahPage: React.FC = () => {
   const { profile } = useProfile();
@@ -213,70 +214,56 @@ const BankSampahPage: React.FC = () => {
     XLSX.writeFile(wb, `Laporan_Bank_Sampah_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws) as any[];
+    setLoading(true);
+    try {
+      const data = await excelService.readExcel(file);
 
-        const formatDate = (val: any) => {
-          if (!val) return new Date().toISOString().split('T')[0];
-          if (val instanceof Date) {
-            // If it's a Date object from Excel (usually UTC midnight), 
-            // we want the calendar date.
-            const year = val.getUTCFullYear();
-            const month = String(val.getUTCMonth() + 1).padStart(2, '0');
-            const day = String(val.getUTCDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-          }
-          return String(val);
+      const importedDeposits: WasteDeposit[] = data.map(row => {
+        const type = (row.Tipe || row.TransactionType || '').toLowerCase();
+        const isKeluar = type.includes('keluar') || type.includes('pengeluaran') || type.includes('out');
+        
+        const method = (row.Metode || row.PaymentMethod || '').toLowerCase();
+        const isTransfer = method.includes('transfer') || method.includes('bank');
+
+        const weight = Number(row.Berat_Kg || row.Berat || row.Weight || 0);
+        const price = Number(row.Harga_Satuan || row.Harga_Per_Kg || row.Price || 0);
+        const total = Number(row.Total_Nilai || row.Total || row.Amount || (weight * price) || 0);
+
+        return {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          residentId: residents[0]?.id || '1',
+          date: excelService.formatDate(row.Tanggal || row.Date),
+          transactionType: isKeluar ? 'Pengeluaran' : 'Pemasukan',
+          paymentMethod: isTransfer ? 'Transfer' : 'Tunai',
+          wasteType: row.Jenis_Sampah || row.WasteType || 'Lainnya',
+          description: row.Keterangan || row.Description || '',
+          weight: weight,
+          pricePerKg: price,
+          totalValue: total
         };
+      });
 
-        const importedDeposits: WasteDeposit[] = data.map(row => {
-          const type = (row.Tipe || row.TransactionType || '').toLowerCase();
-          const isKeluar = type.includes('keluar') || type.includes('pengeluaran') || type.includes('out');
-          
-          const method = (row.Metode || row.PaymentMethod || '').toLowerCase();
-          const isTransfer = method.includes('transfer') || method.includes('bank');
-
-          const weight = Number(row.Berat_Kg || row.Berat || row.Weight || 0);
-          const price = Number(row.Harga_Satuan || row.Harga_Per_Kg || row.Price || 0);
-          const total = Number(row.Total_Nilai || row.Total || row.Amount || (weight * price) || 0);
-
-          return {
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            residentId: residents[0]?.id || '1',
-            date: formatDate(row.Tanggal || row.Date),
-            transactionType: isKeluar ? 'Pengeluaran' : 'Pemasukan',
-            paymentMethod: isTransfer ? 'Transfer' : 'Tunai',
-            wasteType: row.Jenis_Sampah || row.WasteType || 'Lainnya',
-            description: row.Keterangan || row.Description || '',
-            weight: weight,
-            pricePerKg: price,
-            totalValue: total
-          };
-        });
-
+      if (importedDeposits.length > 0) {
         if (window.confirm(`Impor ${importedDeposits.length} data transaksi bank sampah?`)) {
           await sheetService.bulkAddToCollection('bankSampah', importedDeposits);
           const updatedData = await sheetService.getBankSampah();
           setDeposits(updatedData);
           alert('Impor berhasil!');
         }
-      } catch (error) {
-        console.error('Error importing file:', error);
-        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      } else {
+        alert('Tidak ada data valid untuk diimpor.');
       }
+    } catch (error) {
+      console.error('Error importing file:', error);
+      alert('Gagal mengimpor file. Pastikan format sesuai.');
+    } finally {
+      setLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-    reader.readAsBinaryString(file);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

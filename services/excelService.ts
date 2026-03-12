@@ -16,7 +16,7 @@ export const excelService = {
       reader.onload = (e) => {
         try {
           const data = e.target?.result;
-          const workbook = XLSX.read(data, { type: 'binary', cellDates: true });
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
           const sheetName = workbook.SheetNames[0];
           const sheet = workbook.Sheets[sheetName];
           const jsonData = XLSX.utils.sheet_to_json(sheet);
@@ -26,19 +26,30 @@ export const excelService = {
         }
       };
       reader.onerror = (error) => reject(error);
-      reader.readAsBinaryString(file);
+      reader.readAsArrayBuffer(file);
     });
   },
 
   formatDate: (val: any): string => {
     if (!val) return new Date().toISOString().split('T')[0];
+    
+    let d: Date;
     if (val instanceof Date) {
-      const year = val.getUTCFullYear();
-      const month = String(val.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(val.getUTCDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+      d = val;
+    } else if (typeof val === 'number') {
+      // Handle Excel serial date if it's not converted
+      d = new Date(Math.round((val - 25569) * 86400 * 1000));
+    } else {
+      d = new Date(val);
     }
-    return String(val);
+
+    if (isNaN(d.getTime())) return String(val);
+
+    // Use local time instead of UTC to prevent 1-day shift
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   },
 
   // Specific formatters for export

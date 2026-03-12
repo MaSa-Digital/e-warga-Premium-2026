@@ -210,6 +210,9 @@ export interface SocialFundRecord {
   id: string;
   residentId: string;
   residentName: string;
+  blok?: string;
+  noRumah?: string;
+  noKK?: string;
   date: string;
   amount: number;
   category: 'Kematian' | 'Sakit' | 'Bencana' | 'Lainnya';

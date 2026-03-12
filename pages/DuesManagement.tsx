@@ -4,6 +4,7 @@ import { sheetService } from '../services/sheetService';
 import { Resident, DueRecord } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
+import { excelService } from '../services/excelService';
 
 const DuesManagement: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
@@ -110,58 +111,48 @@ const DuesManagement: React.FC = () => {
     XLSX.writeFile(wb, `Laporan_Iuran_Warga_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws) as any[];
+    setLoading(true);
+    try {
+      const data = await excelService.readExcel(file);
 
-        const formatDate = (val: any) => {
-          if (!val) return new Date().toISOString().split('T')[0];
-          if (val instanceof Date) {
-            const adjustedDate = new Date(val.getTime() - (val.getTimezoneOffset() * 60000));
-            return adjustedDate.toISOString().split('T')[0];
-          }
-          return String(val);
+      const importedDues: DueRecord[] = data.map(row => {
+        // Find resident by name
+        const residentName = row.Nama_Warga || row.Nama || row.Kepala_Keluarga || '';
+        const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === residentName.toLowerCase());
+        const monthIndex = months.indexOf(row.Bulan || row.Month);
+        
+        return {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          residentId: resident?.id || residents[0]?.id || '1',
+          type: (row.Tipe_Iuran === 'Bulanan' || row.Tipe_Iuran === 'Gang' || row.Tipe_Iuran === 'Sampah') ? row.Tipe_Iuran : 'Bulanan',
+          amount: Number(row.Jumlah || row.Amount || row.Total || 0),
+          month: monthIndex !== -1 ? monthIndex + 1 : (Number(row.Bulan || row.Month) || 1),
+          year: Number(row.Tahun || row.Year) || new Date().getFullYear(),
+          status: 'Lunas',
+          date: excelService.formatDate(row.Tanggal || row.Date)
         };
+      });
 
-        const importedDues: DueRecord[] = data.map(row => {
-          // Find resident by name
-          const residentName = row.Nama_Warga || row.Nama || row.Kepala_Keluarga || '';
-          const resident = residents.find(r => r.kepalaKeluarga.toLowerCase() === residentName.toLowerCase());
-          const monthIndex = months.indexOf(row.Bulan || row.Month);
-          
-          return {
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            residentId: resident?.id || residents[0]?.id || '1',
-            type: (row.Tipe_Iuran === 'Bulanan' || row.Tipe_Iuran === 'Gang' || row.Tipe_Iuran === 'Sampah') ? row.Tipe_Iuran : 'Bulanan',
-            amount: Number(row.Jumlah || row.Amount || row.Total || 0),
-            month: monthIndex !== -1 ? monthIndex + 1 : (Number(row.Bulan || row.Month) || 1),
-            year: Number(row.Tahun || row.Year) || new Date().getFullYear(),
-            status: 'Lunas',
-            date: formatDate(row.Tanggal || row.Date)
-          };
-        });
-
+      if (importedDues.length > 0) {
         if (window.confirm(`Impor ${importedDues.length} data iuran warga?`)) {
           await sheetService.bulkAddToCollection('dues', importedDues);
           await fetchData();
           alert('Impor berhasil!');
         }
-      } catch (error) {
-        console.error('Error importing file:', error);
-        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      } else {
+        alert('Tidak ada data valid untuk diimpor.');
       }
+    } catch (error) {
+      console.error('Error importing file:', error);
+      alert('Gagal mengimpor file. Pastikan format sesuai.');
+    } finally {
+      setLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-    reader.readAsBinaryString(file);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

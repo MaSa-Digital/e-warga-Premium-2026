@@ -5,6 +5,7 @@ import { Transaction } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
+import { excelService } from '../services/excelService';
 
 const KasRTPage: React.FC = () => {
   const { profile } = useProfile();
@@ -202,70 +203,56 @@ const KasRTPage: React.FC = () => {
     XLSX.writeFile(wb, `Laporan_Kas_RT_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws) as any[];
+    setLoading(true);
+    try {
+      const data = await excelService.readExcel(file);
 
-        const formatDate = (val: any) => {
-          if (!val) return new Date().toISOString().split('T')[0];
-          if (val instanceof Date) {
-            // If it's a Date object from Excel (usually UTC midnight), 
-            // we want the calendar date.
-            const year = val.getUTCFullYear();
-            const month = String(val.getUTCMonth() + 1).padStart(2, '0');
-            const day = String(val.getUTCDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-          }
-          return String(val);
+      const importedTransactions: Transaction[] = data.map(row => {
+        const type = (row.Jenis || row.Tipe || '').toLowerCase();
+        const isKeluar = type.includes('keluar') || type.includes('pengeluaran') || type.includes('out');
+        
+        const method = (row.Metode || '').toLowerCase();
+        const isTransfer = method.includes('transfer') || method.includes('bank');
+
+        const unitPrice = Number(row.Harga_Satuan || row['Harga Satuan'] || row.Harga || 0);
+        const quantity = Number(row.Qty || row.Jumlah_Barang || row.Kuantitas || 1);
+        const total = Number(row.Total || row.Jumlah || row.Amount || (unitPrice * quantity) || 0);
+
+        return {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          date: excelService.formatDate(row.Tanggal || row.Date),
+          type: isKeluar ? 'Keluar' : 'Masuk',
+          paymentMethod: isTransfer ? 'Transfer' : 'Tunai',
+          category: row.Kategori || row.Category || 'Lainnya',
+          description: row.Keterangan || row.Description || '',
+          unitPrice: unitPrice,
+          quantity: quantity,
+          amount: total,
+          notes: row.Catatan || row.Notes || ''
         };
+      });
 
-        const importedTransactions: Transaction[] = data.map(row => {
-          const type = (row.Jenis || row.Tipe || '').toLowerCase();
-          const isKeluar = type.includes('keluar') || type.includes('pengeluaran') || type.includes('out');
-          
-          const method = (row.Metode || '').toLowerCase();
-          const isTransfer = method.includes('transfer') || method.includes('bank');
-
-          const unitPrice = Number(row.Harga_Satuan || row['Harga Satuan'] || row.Harga || 0);
-          const quantity = Number(row.Qty || row.Jumlah_Barang || row.Kuantitas || 1);
-          const total = Number(row.Total || row.Jumlah || row.Amount || (unitPrice * quantity) || 0);
-
-          return {
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            date: formatDate(row.Tanggal || row.Date),
-            type: isKeluar ? 'Keluar' : 'Masuk',
-            paymentMethod: isTransfer ? 'Transfer' : 'Tunai',
-            category: row.Kategori || row.Category || 'Lainnya',
-            description: row.Keterangan || row.Description || '',
-            unitPrice: unitPrice,
-            quantity: quantity,
-            amount: total,
-            notes: row.Catatan || row.Notes || ''
-          };
-        });
-
+      if (importedTransactions.length > 0) {
         if (window.confirm(`Impor ${importedTransactions.length} transaksi?`)) {
           await sheetService.bulkAddToCollection('kasRT', importedTransactions);
           const updatedData = await sheetService.getKasRT();
           setTransactions(updatedData);
           alert('Impor berhasil!');
         }
-      } catch (error) {
-        console.error('Error importing file:', error);
-        alert('Gagal mengimpor file. Pastikan format sesuai.');
+      } else {
+        alert('Tidak ada data valid untuk diimpor.');
       }
+    } catch (error) {
+      console.error('Error importing file:', error);
+      alert('Gagal mengimpor file. Pastikan format sesuai.');
+    } finally {
+      setLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-    reader.readAsBinaryString(file);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

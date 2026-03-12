@@ -6,6 +6,7 @@ import { Resident, FamilyMember } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
+import { excelService } from '../services/excelService';
 
 const ResidentList: React.FC = () => {
   const { profile } = useProfile();
@@ -470,52 +471,41 @@ const ResidentList: React.FC = () => {
     XLSX.writeFile(wb, `Data_Warga_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws) as any[];
+    setLoading(true);
+    try {
+      const data = await excelService.readExcel(file);
 
-        const formatDate = (val: any) => {
-          if (!val) return '';
-          if (val instanceof Date) {
-            const adjustedDate = new Date(val.getTime() - (val.getTimezoneOffset() * 60000));
-            return adjustedDate.toISOString().split('T')[0];
-          }
-          return String(val);
-        };
+      // Group by No KK
+      const groupedData: { [key: string]: any } = {};
+      data.forEach(row => {
+        const noKK = row['No KK'];
+        if (!noKK) return;
+        
+        if (!groupedData[noKK]) {
+          groupedData[noKK] = {
+            noKK: String(noKK),
+            statusKK: 'Sukaraya',
+            statusRumah: row['Status Rumah'] || 'Milik Sendiri',
+            alamat: row['Alamat'] || 'Perum. Puri Nirwana Residences',
+            blok: String(row['Blok'] || ''),
+            noRumah: String(row['No Rumah'] || ''),
+            rt: String(row['RT'] || '011'),
+            rw: String(row['RW'] || '008'),
+            kelurahan: row['Kelurahan'] || 'Sukaraya',
+            kecamatan: row['Kecamatan'] || 'Karang Bahagia',
+            kota: row['Kota'] || 'Bekasi',
+            provinsi: row['Provinsi'] || 'Jawa Barat',
+            gang: row['Gang'] || 'Gang 1',
+            status: row['Status Warga'] || 'Aktif',
+            members: []
+          };
+        }
 
-        // Group by No KK
-        const groupedData: { [key: string]: any } = {};
-        data.forEach(row => {
-          const noKK = row['No KK'];
-          if (!groupedData[noKK]) {
-            groupedData[noKK] = {
-              noKK: String(noKK),
-              statusKK: 'Sukaraya',
-              statusRumah: row['Status Rumah'] || 'Milik Sendiri',
-              alamat: row['Alamat'] || 'Perum. Puri Nirwana Residences',
-              blok: String(row['Blok'] || ''),
-              noRumah: String(row['No Rumah'] || ''),
-              rt: String(row['RT'] || '011'),
-              rw: String(row['RW'] || '008'),
-              kelurahan: row['Kelurahan'] || 'Sukaraya',
-              kecamatan: row['Kecamatan'] || 'Karang Bahagia',
-              kota: row['Kota'] || 'Bekasi',
-              provinsi: row['Provinsi'] || 'Jawa Barat',
-              gang: row['Gang'] || 'Gang 1',
-              status: row['Status Warga'] || 'Aktif',
-              members: []
-            };
-          }
-
+        if (row['Nama']) {
           groupedData[noKK].members.push({
             nik: String(row['NIK'] || ''),
             nama: row['Nama'] || '',
@@ -523,37 +513,42 @@ const ResidentList: React.FC = () => {
             jenisKelamin: row['Jenis Kelamin'] || 'Laki-Laki',
             agama: row['Agama'] || 'Islam',
             tempatLahir: row['Tempat Lahir'] || '',
-            tanggalLahir: formatDate(row['Tanggal Lahir']),
+            tanggalLahir: row['Tanggal Lahir'] ? excelService.formatDate(row['Tanggal Lahir']) : '',
             pendidikan: row['Pendidikan'] || 'SLTA',
             pekerjaan: row['Pekerjaan'] || 'Lainnya',
             statusPerkawinan: row['Status Perkawinan'] || 'Kawin',
             noWhatsapp: String(row['WhatsApp'] || ''),
             status: row['Status Individu'] || 'Aktif'
           });
-        });
+        }
+      });
 
-        const residentsToSave: Resident[] = Object.values(groupedData).map(group => {
-          const head = group.members.find((m: any) => m.peran === 'Kepala Keluarga') || group.members[0];
-          return {
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            ...group,
-            kepalaKeluarga: head.nama,
-            noWhatsapp: head.noWhatsapp
-          };
-        });
+      const residentsToSave: Resident[] = Object.values(groupedData).map(group => {
+        const head = group.members.find((m: any) => m.peran === 'Kepala Keluarga') || group.members[0];
+        return {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          ...group,
+          kepalaKeluarga: head?.nama || 'Unknown',
+          noWhatsapp: head?.noWhatsapp || ''
+        };
+      });
 
+      if (residentsToSave.length > 0) {
         if (window.confirm(`Impor ${residentsToSave.length} data keluarga warga?`)) {
           await sheetService.bulkAddToCollection('residents', residentsToSave);
           await fetchResidents();
           alert('Data warga berhasil diimpor!');
         }
-      } catch (error) {
-        console.error('Error importing data:', error);
-        alert('Gagal mengimpor data. Pastikan format file benar.');
+      } else {
+        alert('Tidak ada data valid untuk diimpor.');
       }
+    } catch (error) {
+      console.error('Error importing data:', error);
+      alert('Gagal mengimpor data. Pastikan format file benar.');
+    } finally {
+      setLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-    reader.readAsBinaryString(file);
+    }
   };
 
   const calculateAge = (birthDate: string) => {
