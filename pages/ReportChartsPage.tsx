@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { sheetService } from '../services/sheetService';
 import { WasteDeposit, GarbageSchedule, Transaction, MudikRecord, Package, GuestBookEntry } from '../types';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const ReportChartsPage: React.FC = () => {
   const [deposits, setDeposits] = useState<WasteDeposit[]>([]);
   const [schedules, setSchedules] = useState<GarbageSchedule[]>([]);
   const [kasRT, setKasRT] = useState<Transaction[]>([]);
   const [mudik, setMudik] = useState<MudikRecord[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
   const [packages, setPackages] = useState<Package[]>([]);
   const [guestbook, setGuestbook] = useState<GuestBookEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,13 +37,14 @@ const ReportChartsPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [depositsData, schedulesData, kasRTData, mudikData, packagesData, guestbookData] = await Promise.all([
+        const [depositsData, schedulesData, kasRTData, mudikData, packagesData, guestbookData, residentsData] = await Promise.all([
           sheetService.getBankSampah(),
           sheetService.getGarbageSchedules(),
           sheetService.getKasRT(),
           sheetService.getMudikRecords(),
           sheetService.getPackages(),
-          sheetService.getGuestBookEntries()
+          sheetService.getGuestBookEntries(),
+          sheetService.getResidents()
         ]);
         setDeposits(depositsData);
         setSchedules(schedulesData);
@@ -50,6 +52,7 @@ const ReportChartsPage: React.FC = () => {
         setMudik(mudikData);
         setPackages(packagesData);
         setGuestbook(guestbookData);
+        setResidents(residentsData);
       } catch (error) {
         console.error('Error fetching report data:', error);
       } finally {
@@ -234,7 +237,7 @@ const ReportChartsPage: React.FC = () => {
 
   // --- Mudik Chart Logic ---
   const mudikChartData = useMemo(() => {
-    const monthlyData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
+    const gangData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
 
     const validMudik = mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate);
 
@@ -243,20 +246,38 @@ const ReportChartsPage: React.FC = () => {
       : validMudik.filter(m => new Date(m.startDate).getFullYear().toString() === mudikYear);
 
     filtered.forEach(m => {
-      const date = new Date(m.startDate);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      const monthName = date.toLocaleString('id-ID', { month: 'short', year: 'numeric' });
-
-      if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = { name: monthName, Jumlah: 0, sortKey: monthKey };
+      const gangName = m.gang || 'Tanpa Gang';
+      if (!gangData[gangName]) {
+        gangData[gangName] = { name: gangName, Jumlah: 0, sortKey: gangName };
       }
-      monthlyData[monthKey].Jumlah += 1;
+      gangData[gangName].Jumlah += 1;
     });
 
-    return Object.values(monthlyData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    return Object.values(gangData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   }, [mudik, mudikYear]);
 
+  const mudikRatioData = useMemo(() => {
+    const validMudik = mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate);
+    const filteredMudik = mudikYear === 'Semua' 
+      ? validMudik 
+      : validMudik.filter(m => new Date(m.startDate).getFullYear().toString() === mudikYear);
+    
+    // Asumsikan 1 record mudik = 1 keluarga/warga yang mudik.
+    // Total warga (KK) yang aktif
+    const totalWarga = residents.filter(r => r.status === 'Aktif').length;
+    const totalMudik = filteredMudik.length;
+    const totalTidakMudik = Math.max(0, totalWarga - totalMudik);
+
+    return [
+      { name: 'Mudik', value: totalMudik, color: '#f59e0b' },
+      { name: 'Tidak Mudik', value: totalTidakMudik, color: '#10b981' }
+    ];
+  }, [mudik, mudikYear, residents]);
+
   const availableMudikYears = Array.from(new Set(mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate).map(m => new Date(m.startDate).getFullYear().toString()))).sort().reverse();
+  if (!availableMudikYears.includes(new Date().getFullYear().toString())) {
+    availableMudikYears.unshift(new Date().getFullYear().toString());
+  }
 
   // --- Package Chart Logic ---
   const packageChartData = useMemo(() => {
@@ -521,30 +542,111 @@ const ReportChartsPage: React.FC = () => {
             ))}
           </select>
         </div>
-        <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height={400}>
-            <BarChart
-              data={mudikChartData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis 
-                dataKey="name" 
-                axisLine={false} 
-                tickLine={false} 
-                tick={{ fontSize: 10, fill: '#64748b', angle: -90, textAnchor: 'end' }} 
-                interval={0}
-                height={80}
-              />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} allowDecimals={false} />
-              <Tooltip 
-                cursor={{ fill: '#f8fafc' }}
-                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-              />
-              <Legend wrapperStyle={{ paddingTop: '20px' }} />
-              <Bar dataKey="Jumlah" fill="#6366f1" radius={[4, 4, 0, 0]} name="Jumlah Warga Mudik" />
-            </BarChart>
-          </ResponsiveContainer>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Statistik Per Gang */}
+          <div className="space-y-6">
+            <h4 className="text-sm font-bold text-slate-700 text-center">Statistik Per Gang</h4>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={mudikChartData}
+                  margin={{ top: 10, right: 10, left: -20, bottom: 40 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis 
+                    dataKey="name" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10, fill: '#64748b', angle: -45, textAnchor: 'end' }} 
+                    interval={0}
+                  />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#64748b' }} allowDecimals={false} />
+                  <Tooltip 
+                    cursor={{ fill: '#f8fafc' }}
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  />
+                  <Bar dataKey="Jumlah" fill="#6366f1" radius={[4, 4, 0, 0]} name="Jumlah Warga Mudik" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            
+            {/* Rincian Per Gang */}
+            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+              <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Rincian Per Gang</h5>
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-2">
+                {mudikChartData.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-2">Belum ada data</p>
+                ) : (
+                  mudikChartData.map((data, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-sm">
+                      <span className="text-slate-600 font-medium">{data.name}</span>
+                      <span className="text-slate-900 font-bold bg-white px-2 py-1 rounded-md shadow-sm border border-slate-100">{data.Jumlah} Warga</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Grafik Rasio Mudik */}
+          <div className="space-y-6">
+            <h4 className="text-sm font-bold text-slate-700 text-center">Rasio Warga Mudik</h4>
+            <div className="h-64 w-full relative flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={mudikRatioData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {mudikRatioData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    formatter={(value: number) => [`${value} Warga`, '']}
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  />
+                  <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+              {/* Center Text */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-8">
+                <span className="text-2xl font-black text-slate-900">{mudikRatioData[0].value}</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Mudik</span>
+              </div>
+            </div>
+
+            {/* Rincian Rasio */}
+            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+              <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Rincian Rasio</h5>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                    <span className="text-slate-600 font-medium">Warga Mudik</span>
+                  </div>
+                  <span className="text-slate-900 font-bold">{mudikRatioData[0].value} Warga</span>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                    <span className="text-slate-600 font-medium">Tidak Mudik</span>
+                  </div>
+                  <span className="text-slate-900 font-bold">{mudikRatioData[1].value} Warga</span>
+                </div>
+                <div className="pt-2 mt-2 border-t border-slate-200 flex justify-between items-center text-sm">
+                  <span className="text-slate-600 font-bold">Total Warga Aktif</span>
+                  <span className="text-slate-900 font-black">{mudikRatioData[0].value + mudikRatioData[1].value} Warga</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

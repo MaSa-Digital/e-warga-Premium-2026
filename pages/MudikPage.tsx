@@ -12,6 +12,12 @@ const MudikPage: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterDate, setFilterDate] = useState('');
+  const [filterGang, setFilterGang] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+
   const [formData, setFormData] = useState<Partial<MudikRecord>>({
     residentId: '',
     residentName: '',
@@ -140,11 +146,30 @@ const MudikPage: React.FC = () => {
     }
   };
 
+  const getResidentName = (id?: string, name?: string) => {
+    if (name) return name;
+    if (!id) return 'Unknown Resident';
+    const resident = residents.find(r => r.id === id);
+    return resident ? resident.kepalaKeluarga : 'Unknown Resident';
+  };
+
+  const filteredRecords = mudikRecords.filter(record => {
+    const nameMatch = getResidentName(record.residentId, record.residentName).toLowerCase().includes(searchTerm.toLowerCase());
+    const destMatch = (record.destination || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const searchMatch = nameMatch || destMatch;
+
+    const dateMatch = filterDate ? (record.startDate === filterDate || record.endDate === filterDate) : true;
+    const gangMatch = filterGang ? record.gang === filterGang : true;
+    const statusMatch = filterStatus ? record.status === filterStatus : true;
+
+    return searchMatch && dateMatch && gangMatch && statusMatch;
+  });
+
   const toggleSelectAll = () => {
-    if (selectedIds.length === mudikRecords.length) {
+    if (selectedIds.length === filteredRecords.length && filteredRecords.length > 0) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(mudikRecords.map(r => r.id));
+      setSelectedIds(filteredRecords.map(r => r.id));
     }
   };
 
@@ -154,14 +179,10 @@ const MudikPage: React.FC = () => {
     );
   };
 
-  const getResidentName = (id?: string, name?: string) => {
-    if (name) return name;
-    if (!id) return 'Unknown Resident';
-    const resident = residents.find(r => r.id === id);
-    return resident ? resident.kepalaKeluarga : 'Unknown Resident';
-  };
-
   const canEdit = profile.role === 'admin' || profile.role === 'petugas' || profile.role === 'warga';
+
+  // Get unique gangs for filter dropdown
+  const uniqueGangs = Array.from(new Set(mudikRecords.map(r => r.gang).filter(Boolean))).sort();
 
   return (
     <div className="space-y-6">
@@ -193,6 +214,51 @@ const MudikPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row gap-4">
+        <div className="flex-1 relative">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input 
+            type="text" 
+            placeholder="Cari nama atau tujuan..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/20 outline-none"
+          />
+        </div>
+        <div className="flex flex-wrap md:flex-nowrap gap-4">
+          <input 
+            type="date" 
+            value={filterDate}
+            onChange={(e) => setFilterDate(e.target.value)}
+            className="px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/20 outline-none"
+          />
+          <select 
+            value={filterGang}
+            onChange={(e) => setFilterGang(e.target.value)}
+            className="px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/20 outline-none"
+          >
+            <option value="">Semua Gang</option>
+            {uniqueGangs.map(g => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+          </select>
+          <select 
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/20 outline-none"
+          >
+            <option value="">Semua Status</option>
+            <option value="Mudik">Mudik</option>
+            <option value="Berangkat">Berangkat</option>
+            <option value="Kembali">Kembali</option>
+            <option value="Tidak Mudik">Tidak Mudik</option>
+          </select>
+        </div>
+      </div>
+
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -202,7 +268,7 @@ const MudikPage: React.FC = () => {
                   <input 
                     type="checkbox" 
                     className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                    checked={mudikRecords.length > 0 && selectedIds.length === mudikRecords.length}
+                    checked={filteredRecords.length > 0 && selectedIds.length === filteredRecords.length}
                     onChange={toggleSelectAll}
                   />
                 </th>
@@ -218,14 +284,14 @@ const MudikPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
                 </tr>
-              ) : mudikRecords.length === 0 ? (
+              ) : filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Belum ada data mudik.</td>
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-500">Belum ada data mudik.</td>
                 </tr>
               ) : (
-                mudikRecords.map((record) => (
+                filteredRecords.map((record) => (
                   <tr key={record.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(record.id) ? 'bg-slate-50' : ''}`}>
                     <td className="px-6 py-4">
                       <input 
