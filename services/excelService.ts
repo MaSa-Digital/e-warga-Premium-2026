@@ -127,7 +127,10 @@ export const excelService = {
       const resident = residents.find(res => res.id === r.residentId);
       return {
         'Nama Warga': r.residentName || (resident ? resident.kepalaKeluarga : 'Unknown'),
-        'Alamat': resident ? `${resident.blok}/${resident.noRumah}` : '-',
+        'Alamat': r.alamat || (resident ? resident.alamat : '-'),
+        'Blok': r.blok || (resident ? resident.blok : '-'),
+        'No Rumah': r.noRumah || (resident ? resident.noRumah : '-'),
+        'Gang': r.gang || (resident ? resident.gang : '-'),
         'Tujuan': r.destination,
         'Tanggal Berangkat': r.startDate,
         'Tanggal Kembali': r.endDate,

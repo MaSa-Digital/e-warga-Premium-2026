@@ -153,6 +153,116 @@ const ImportExportPage: React.FC = () => {
     excelService.exportData(formattedData, fileName, activeTab.toUpperCase());
   };
 
+  const handleDownloadTemplate = () => {
+    let templateData: any[] = [];
+    let fileName = '';
+
+    switch (activeTab) {
+      case 'warga':
+        templateData = [{
+          'No KK': '3201010101010001',
+          'Kepala Keluarga': 'Budi Santoso',
+          'Alamat': 'Jl. Melati No. 1',
+          'Blok': 'A',
+          'No Rumah': '01',
+          'Gang': 'Gang 1',
+          'RT': '011',
+          'RW': '008',
+          'Kelurahan': 'Sukaraya',
+          'Kecamatan': 'Karang Bahagia',
+          'Kota': 'Bekasi',
+          'Provinsi': 'Jawa Barat',
+          'Status Rumah': 'Milik Sendiri',
+          'Status Warga': 'Aktif',
+          'NIK': '3201010101010001',
+          'Nama': 'Budi Santoso',
+          'Peran': 'Kepala Keluarga',
+          'Jenis Kelamin': 'Laki-Laki',
+          'Agama': 'Islam',
+          'Tempat Lahir': 'Bekasi',
+          'Tanggal Lahir': '1980-01-01',
+          'Pendidikan': 'S1',
+          'Pekerjaan': 'Karyawan Swasta',
+          'Status Perkawinan': 'Kawin',
+          'WhatsApp': '081234567890'
+        }];
+        fileName = 'Template_Data_Warga';
+        break;
+      case 'mudik':
+        templateData = [{
+          'Nama Warga': 'Budi Santoso',
+          'Alamat': 'Jl. Melati',
+          'Blok': 'A',
+          'No Rumah': '01',
+          'Gang': 'Gang 1',
+          'Tujuan': 'Yogyakarta',
+          'Tanggal Berangkat': '2024-04-05',
+          'Tanggal Kembali': '2024-04-15',
+          'Kontak Darurat': '081298765432',
+          'Status': 'Mudik',
+          'Catatan': 'Pulang kampung'
+        }];
+        fileName = 'Template_Data_Mudik';
+        break;
+      case 'iuran':
+        templateData = [{
+          'Nama Warga': 'Budi Santoso',
+          'Jenis Iuran': 'Bulanan',
+          'Bulan': '4',
+          'Tahun': '2024',
+          'Jumlah': '50000',
+          'Status': 'Lunas',
+          'Tanggal Bayar': '2024-04-01'
+        }];
+        fileName = 'Template_Data_Iuran';
+        break;
+      case 'kas-rt':
+        templateData = [{
+          'Tanggal': '2024-04-01',
+          'Jenis': 'Masuk',
+          'Metode Pembayaran': 'Tunai',
+          'Kategori': 'Iuran Warga',
+          'Keterangan': 'Iuran bulanan warga',
+          'Harga_Satuan': '50000',
+          'Qty': '1',
+          'Total': '50000'
+        }];
+        fileName = 'Template_Kas_RT';
+        break;
+      case 'kas-gang':
+        templateData = [{
+          'Gang': 'Gang 1',
+          'Tanggal': '2024-04-01',
+          'Jenis': 'Masuk',
+          'Metode Pembayaran': 'Tunai',
+          'Kategori': 'Iuran Gang',
+          'Keterangan': 'Iuran kebersihan gang',
+          'Harga_Satuan': '20000',
+          'Qty': '1',
+          'Total': '20000'
+        }];
+        fileName = 'Template_Kas_Gang';
+        break;
+      case 'bank-sampah':
+        templateData = [{
+          'Tanggal': '2024-04-01',
+          'Nama Warga': 'Budi Santoso',
+          'Tipe Transaksi': 'Pemasukan',
+          'Metode Pembayaran': 'Tunai',
+          'Jenis Sampah': 'Kardus',
+          'Keterangan': 'Setor kardus bekas',
+          'Berat (kg)': '5',
+          'Harga/kg': '2000',
+          'Total Nilai': '10000',
+          'Gang': 'Gang 1'
+        }];
+        fileName = 'Template_Bank_Sampah';
+        break;
+    }
+
+    excelService.exportData(templateData, fileName, 'Template');
+  };
+
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -224,11 +334,15 @@ const ImportExportPage: React.FC = () => {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             residentId: resident?.id || '',
             residentName: residentName,
+            alamat: row['Alamat'] || row['alamat'] || resident?.alamat || '',
+            blok: row['Blok'] || row['blok'] || resident?.blok || '',
+            noRumah: row['No Rumah'] || row['no_rumah'] || resident?.noRumah || '',
+            gang: row['Gang'] || row['gang'] || resident?.gang || '',
             destination: row['Tujuan'] || row['tujuan'] || '',
             startDate: (row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']) ? excelService.formatDate(row['Tanggal Berangkat'] || row['Tanggal_Berangkat'] || row['tanggal_berangkat']) : new Date().toISOString().split('T')[0],
             endDate: (row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']) ? excelService.formatDate(row['Tanggal Kembali'] || row['Tanggal_Kembali'] || row['tanggal_kembali']) : '',
             emergencyContact: String(row['Kontak Darurat'] || row['Kontak_Darurat'] || row['kontak_darurat'] || ''),
-            status: (row['Status'] === 'Berangkat' || row['Status'] === 'Kembali' || row['status'] === 'Berangkat' || row['status'] === 'Kembali') ? (row['Status'] || row['status']) : 'Berangkat',
+            status: (row['Status'] === 'Mudik' || row['Status'] === 'Tidak Mudik' || row['Status'] === 'Berangkat' || row['Status'] === 'Kembali' || row['status'] === 'Mudik' || row['status'] === 'Tidak Mudik' || row['status'] === 'Berangkat' || row['status'] === 'Kembali') ? (row['Status'] || row['status']) : 'Mudik',
             notes: row['Catatan'] || row['catatan'] || ''
           };
           records.push(record);
@@ -455,7 +569,7 @@ const ImportExportPage: React.FC = () => {
               Ekspor data terpilih ke format Excel atau impor data baru dari file Excel.
             </p>
             
-            <div className="flex gap-4">
+            <div className="flex gap-4 flex-wrap justify-center">
               <button 
                 onClick={handleExport}
                 disabled={loading}
@@ -482,6 +596,15 @@ const ImportExportPage: React.FC = () => {
                   Import Excel
                 </button>
               </div>
+
+              <button 
+                onClick={handleDownloadTemplate}
+                disabled={loading}
+                className="flex items-center px-6 py-3 bg-amber-500 text-white rounded-xl font-bold hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
+              >
+                <FileText className="w-5 h-5 mr-2" />
+                Unduh Template
+              </button>
             </div>
             {loading && <p className="mt-4 text-sm text-slate-500 animate-pulse">Memproses data...</p>}
           </div>

@@ -236,9 +236,11 @@ const ReportChartsPage: React.FC = () => {
   const mudikChartData = useMemo(() => {
     const monthlyData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
 
+    const validMudik = mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate);
+
     const filtered = mudikYear === 'Semua' 
-      ? mudik 
-      : mudik.filter(m => new Date(m.startDate).getFullYear().toString() === mudikYear);
+      ? validMudik 
+      : validMudik.filter(m => new Date(m.startDate).getFullYear().toString() === mudikYear);
 
     filtered.forEach(m => {
       const date = new Date(m.startDate);
@@ -254,7 +256,7 @@ const ReportChartsPage: React.FC = () => {
     return Object.values(monthlyData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   }, [mudik, mudikYear]);
 
-  const availableMudikYears = Array.from(new Set(mudik.map(m => new Date(m.startDate).getFullYear().toString()))).sort().reverse();
+  const availableMudikYears = Array.from(new Set(mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate).map(m => new Date(m.startDate).getFullYear().toString()))).sort().reverse();
 
   // --- Package Chart Logic ---
   const packageChartData = useMemo(() => {

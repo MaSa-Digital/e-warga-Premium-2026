@@ -174,6 +174,40 @@ const defaultData = {
       ],
       noWhatsapp: '081200000004',
       status: 'Aktif'
+    },
+    {
+      id: '5',
+      noKK: '3201010101010005',
+      statusKK: 'Sukaraya',
+      statusRumah: 'Milik Sendiri',
+      alamat: 'Jl. Melati No. 5',
+      blok: 'B1',
+      noRumah: '05',
+      rt: '011',
+      rw: '008',
+      kelurahan: 'Sukaraya',
+      kecamatan: 'Karang Bahagia',
+      kota: 'Bekasi',
+      provinsi: 'Jawa Barat',
+      gang: 'Mawar',
+      kepalaKeluarga: 'Wachid Ansori',
+      members: [
+        { 
+          nik: '3201010101010005', 
+          nama: 'Wachid Ansori', 
+          peran: 'Kepala Keluarga',
+          jenisKelamin: 'Laki-Laki',
+          agama: 'Islam',
+          tempatLahir: 'Bekasi',
+          tanggalLahir: '1982-05-05',
+          pendidikan: 'S1',
+          pekerjaan: 'Karyawan Swasta',
+          statusPerkawinan: 'Kawin',
+          noWhatsapp: '081200000005'
+        }
+      ],
+      noWhatsapp: '081200000005',
+      status: 'Aktif'
     }
   ],
   dues: [],
@@ -200,7 +234,8 @@ const defaultData = {
     { id: '1', position: 'Ketua RT', name: 'Abd Rohman', period: '2023-2026', order: 1 },
     { id: '2', position: 'Sekretaris', name: 'Osa Darmawan', period: '2023-2026', order: 2 },
     { id: '3', position: 'Bendahara', name: 'Subandriyo', period: '2023-2026', order: 3 },
-    { id: '4', position: 'Linmas', name: 'Lisna', period: '2023-2026', order: 4 }
+    { id: '4', position: 'Linmas', name: 'Lisna', period: '2023-2026', order: 4 },
+    { id: '5', position: 'Humas', name: 'Wachid Ansori', period: '2023-2026', order: 5 }
   ],
   users: [
     { 
@@ -257,7 +292,7 @@ export const sheetService = {
             try { item.allowedMenus = JSON.parse(item.allowedMenus); } catch (e) { item.allowedMenus = []; }
           }
           // Convert numeric fields back from strings if they were stored as strings
-          if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets') {
+          if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets' || collectionKey === 'assetLoans') {
             if (typeof item.quantity === 'string') item.quantity = Number(item.quantity);
             if (typeof item.unitPrice === 'string') item.unitPrice = Number(item.unitPrice);
             if (typeof item.amount === 'string') item.amount = Number(item.amount);
@@ -320,7 +355,7 @@ export const sheetService = {
         }
 
         // Convert numeric fields for Appwrite
-        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets') {
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets' || collectionKey === 'assetLoans') {
           if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
           if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
           if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));
@@ -432,7 +467,7 @@ export const sheetService = {
         }
 
         // Convert numeric fields for Appwrite
-        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets') {
+        if (collectionKey === 'kasRT' || collectionKey === 'kasGang' || collectionKey === 'socialFund' || collectionKey === 'assets' || collectionKey === 'assetLoans') {
           if (data.quantity !== undefined) data.quantity = Math.round(Number(data.quantity));
           if (data.unitPrice !== undefined) data.unitPrice = Math.round(Number(data.unitPrice));
           if (data.amount !== undefined) data.amount = Math.round(Number(data.amount));

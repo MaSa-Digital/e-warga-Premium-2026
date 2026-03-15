@@ -15,11 +15,15 @@ const MudikPage: React.FC = () => {
   const [formData, setFormData] = useState<Partial<MudikRecord>>({
     residentId: '',
     residentName: '',
+    alamat: '',
+    blok: '',
+    noRumah: '',
+    gang: '',
     startDate: new Date().toISOString().split('T')[0],
     endDate: '',
     destination: '',
     emergencyContact: '',
-    status: 'Berangkat',
+    status: 'Mudik',
     notes: ''
   });
 
@@ -52,11 +56,15 @@ const MudikPage: React.FC = () => {
       setFormData({
         residentId: '',
         residentName: '',
+        alamat: '',
+        blok: '',
+        noRumah: '',
+        gang: '',
         startDate: new Date().toISOString().split('T')[0],
         endDate: '',
         destination: '',
         emergencyContact: '',
-        status: 'Berangkat',
+        status: 'Mudik',
         notes: ''
       });
     }
@@ -65,22 +73,41 @@ const MudikPage: React.FC = () => {
 
   const handleResidentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    const selectedResident = residents.find(r => `${r.kepalaKeluarga} - Blok ${r.blok}/${r.noRumah}` === value);
+    const selectedResident = residents.find(r => `${r.kepalaKeluarga} - Blok ${r.blok}/${r.noRumah}` === value || r.kepalaKeluarga === value);
     
-    setFormData({
-      ...formData,
-      residentName: value,
-      residentId: selectedResident ? selectedResident.id : ''
-    });
+    if (selectedResident) {
+      setFormData({
+        ...formData,
+        residentName: selectedResident.kepalaKeluarga,
+        residentId: selectedResident.id,
+        alamat: selectedResident.alamat || '',
+        blok: selectedResident.blok || '',
+        noRumah: selectedResident.noRumah || '',
+        gang: selectedResident.gang || ''
+      });
+    } else {
+      setFormData({
+        ...formData,
+        residentName: value,
+        residentId: ''
+      });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const dataToSave = { ...formData };
+      if (dataToSave.status === 'Tidak Mudik') {
+        dataToSave.startDate = '';
+        dataToSave.endDate = '';
+        dataToSave.destination = '';
+      }
+
       if (editingId) {
-        await sheetService.updateMudikRecord({ ...formData, id: editingId } as MudikRecord);
+        await sheetService.updateMudikRecord({ ...dataToSave, id: editingId } as MudikRecord);
       } else {
-        await sheetService.addMudikRecord({ ...formData, id: Date.now().toString() } as MudikRecord);
+        await sheetService.addMudikRecord({ ...dataToSave, id: Date.now().toString() } as MudikRecord);
       }
       fetchData();
       setIsModalOpen(false);
@@ -180,6 +207,7 @@ const MudikPage: React.FC = () => {
                   />
                 </th>
                 <th className="px-6 py-4">Nama Warga</th>
+                <th className="px-6 py-4">Alamat</th>
                 <th className="px-6 py-4">Tujuan</th>
                 <th className="px-6 py-4">Tanggal</th>
                 <th className="px-6 py-4">Kontak Darurat</th>
@@ -208,16 +236,20 @@ const MudikPage: React.FC = () => {
                       />
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId, record.residentName)}</td>
-                    <td className="px-6 py-4 text-slate-600">{record.destination}</td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {record.alamat ? `${record.alamat} ` : ''}
+                      {record.blok || record.noRumah ? `Blok ${record.blok}/${record.noRumah}` : ''}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">{record.status === 'Mudik' ? record.destination : '-'}</td>
                     <td className="px-6 py-4 text-slate-600 text-xs">
-                      {record.startDate} s/d {record.endDate || '?'}
+                      {record.status === 'Mudik' ? `${record.startDate} s/d ${record.endDate || '?'}` : '-'}
                     </td>
                     <td className="px-6 py-4 text-slate-600">{record.emergencyContact}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
-                        record.status === 'Berangkat' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
+                        record.status === 'Mudik' || record.status === 'Berangkat' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
                       }`}>
-                        {record.status}
+                        {record.status === 'Berangkat' ? 'Mudik' : (record.status === 'Kembali' ? 'Tidak Mudik' : record.status)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -286,37 +318,99 @@ const MudikPage: React.FC = () => {
                       ))}
                     </datalist>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Tanggal Berangkat</label>
-                    <input 
-                      type="date" 
-                      required 
-                      value={formData.startDate} 
-                      onChange={(e) => setFormData({...formData, startDate: e.target.value})} 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Tanggal Kembali (Rencana)</label>
-                    <input 
-                      type="date" 
-                      value={formData.endDate} 
-                      onChange={(e) => setFormData({...formData, endDate: e.target.value})} 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Tujuan Mudik</label>
+
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500">Alamat</label>
                     <input 
                       type="text" 
-                      required 
-                      value={formData.destination} 
-                      onChange={(e) => setFormData({...formData, destination: e.target.value})} 
+                      value={formData.alamat || ''} 
+                      onChange={(e) => setFormData({...formData, alamat: e.target.value})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
-                      placeholder="Contoh: Surabaya"
+                      placeholder="Contoh: Jl. Melati"
                     />
                   </div>
+                  
                   <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Blok</label>
+                    <input 
+                      type="text" 
+                      value={formData.blok || ''} 
+                      onChange={(e) => setFormData({...formData, blok: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: A"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">No Rumah</label>
+                    <input 
+                      type="text" 
+                      value={formData.noRumah || ''} 
+                      onChange={(e) => setFormData({...formData, noRumah: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: 01"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Gang</label>
+                    <input 
+                      type="text" 
+                      value={formData.gang || ''} 
+                      onChange={(e) => setFormData({...formData, gang: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: Gang 1"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Status</label>
+                    <select 
+                      value={formData.status} 
+                      onChange={(e) => setFormData({...formData, status: e.target.value as any})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
+                    >
+                      <option value="Mudik">Mudik</option>
+                      <option value="Tidak Mudik">Tidak Mudik</option>
+                    </select>
+                  </div>
+
+                  {formData.status === 'Mudik' && (
+                    <>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-500">Tanggal Berangkat</label>
+                        <input 
+                          type="date" 
+                          required 
+                          value={formData.startDate} 
+                          onChange={(e) => setFormData({...formData, startDate: e.target.value})} 
+                          className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-500">Tanggal Kembali (Rencana)</label>
+                        <input 
+                          type="date" 
+                          value={formData.endDate} 
+                          onChange={(e) => setFormData({...formData, endDate: e.target.value})} 
+                          className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                        />
+                      </div>
+                      <div className="space-y-2 col-span-2">
+                        <label className="text-xs font-bold text-slate-500">Tujuan Mudik</label>
+                        <input 
+                          type="text" 
+                          required 
+                          value={formData.destination} 
+                          onChange={(e) => setFormData({...formData, destination: e.target.value})} 
+                          className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                          placeholder="Contoh: Surabaya"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div className="space-y-2 col-span-2">
                     <label className="text-xs font-bold text-slate-500">Kontak Darurat</label>
                     <input 
                       type="text" 
@@ -327,17 +421,7 @@ const MudikPage: React.FC = () => {
                       placeholder="No HP / Keluarga"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Status</label>
-                    <select 
-                      value={formData.status} 
-                      onChange={(e) => setFormData({...formData, status: e.target.value as any})} 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
-                    >
-                      <option value="Berangkat">Berangkat</option>
-                      <option value="Kembali">Kembali</option>
-                    </select>
-                  </div>
+                  
                   <div className="space-y-2 col-span-2">
                     <label className="text-xs font-bold text-slate-500">Catatan Tambahan</label>
                     <textarea 

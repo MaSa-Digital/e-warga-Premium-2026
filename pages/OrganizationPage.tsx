@@ -25,6 +25,36 @@ const OrganizationPage: React.FC = () => {
     fetchResidents();
   }, []);
 
+  useEffect(() => {
+    const seedHumas = async () => {
+      if (members.length > 0 && residents.length > 0) {
+        const hasHumas = members.some(m => m.position.toLowerCase() === 'humas');
+        const hasSeeded = localStorage.getItem('humas_seeded');
+        
+        if (!hasHumas && !hasSeeded) {
+          const wachid = residents.find(r => r.kepalaKeluarga.toLowerCase().includes('wachid ansori'));
+          if (wachid) {
+            const newHumas: OrganizationMember = {
+              id: Date.now().toString(),
+              position: 'Humas',
+              name: wachid.kepalaKeluarga,
+              period: '2023-2026',
+              order: 5
+            };
+            try {
+              await sheetService.addOrganizationMember(newHumas);
+              localStorage.setItem('humas_seeded', 'true');
+              fetchMembers();
+            } catch (error) {
+              console.error('Error seeding Humas:', error);
+            }
+          }
+        }
+      }
+    };
+    seedHumas();
+  }, [members, residents]);
+
   const fetchMembers = async () => {
     try {
       const data = await sheetService.getOrganization();
@@ -224,7 +254,17 @@ const OrganizationPage: React.FC = () => {
                   required
                   className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
                   value={formData.position}
-                  onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                  onChange={(e) => {
+                    const newPosition = e.target.value;
+                    setFormData({ ...formData, position: newPosition });
+                    if (newPosition.toLowerCase() === 'humas' && !formData.name) {
+                      const wachid = residents.find(r => r.kepalaKeluarga.toLowerCase().includes('wachid ansori'));
+                      if (wachid) {
+                        setFormData(prev => ({ ...prev, name: wachid.kepalaKeluarga }));
+                        setSearchTerm(wachid.kepalaKeluarga);
+                      }
+                    }
+                  }}
                   placeholder="Contoh: Ketua RT"
                 />
               </div>

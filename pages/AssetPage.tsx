@@ -23,6 +23,7 @@ const AssetPage: React.FC = () => {
     location: '',
     purchaseDate: new Date().toISOString().split('T')[0],
     purchasePrice: 0,
+    quantity: 1,
     responsiblePerson: '',
     ownerType: 'RT',
     gangName: '',
@@ -38,9 +39,13 @@ const AssetPage: React.FC = () => {
     expectedReturnDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     status: 'Dipinjam',
     purpose: '',
+    quantity: 1,
     ownerType: 'RT',
     notes: ''
   });
+
+  const [residentSearch, setResidentSearch] = useState('');
+  const [showResidentSuggestions, setShowResidentSuggestions] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -83,6 +88,7 @@ const AssetPage: React.FC = () => {
         location: '',
         purchaseDate: new Date().toISOString().split('T')[0],
         purchasePrice: 0,
+        quantity: 1,
         responsiblePerson: '',
         ownerType: 'RT',
         gangName: '',
@@ -104,7 +110,7 @@ const AssetPage: React.FC = () => {
       const finalLoanData = {
         ...loanFormData,
         assetName: selectedAsset?.name || '',
-        residentName: selectedResident?.nama || '',
+        residentName: selectedResident?.nama || loanFormData.residentName,
         ownerType: selectedAsset?.ownerType || 'RT'
       };
 
@@ -126,9 +132,11 @@ const AssetPage: React.FC = () => {
         expectedReturnDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         status: 'Dipinjam',
         purpose: '',
+        quantity: 1,
         ownerType: 'RT',
         notes: ''
       });
+      setResidentSearch('');
       fetchData();
     } catch (error) {
       console.error('Error saving loan:', error);
@@ -160,6 +168,7 @@ const AssetPage: React.FC = () => {
       location: asset.location,
       purchaseDate: asset.purchaseDate,
       purchasePrice: asset.purchasePrice,
+      quantity: asset.quantity || 1,
       responsiblePerson: asset.responsiblePerson,
       ownerType: asset.ownerType || 'RT',
       gangName: asset.gangName || '',
@@ -179,9 +188,11 @@ const AssetPage: React.FC = () => {
       expectedReturnDate: loan.expectedReturnDate,
       status: loan.status,
       purpose: loan.purpose,
+      quantity: loan.quantity || 1,
       ownerType: loan.ownerType || 'RT',
       notes: loan.notes || ''
     });
+    setResidentSearch(loan.residentName);
     setShowLoanForm(true);
   };
 
@@ -211,15 +222,24 @@ const AssetPage: React.FC = () => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
   };
 
+  const parseCurrency = (value: string) => {
+    return Number(value.replace(/[^0-9]/g, ''));
+  };
+
+  const formatInputCurrency = (value: number) => {
+    if (!value) return '';
+    return new Intl.NumberFormat('id-ID').format(value);
+  };
+
   const filteredAssets = assets.filter(a => ownerFilter === 'Semua' || a.ownerType === ownerFilter);
   const filteredLoans = loans.filter(l => ownerFilter === 'Semua' || l.ownerType === ownerFilter);
 
   const stats = {
-    total: filteredAssets.length,
-    totalValue: filteredAssets.reduce((sum, a) => sum + (a.purchasePrice || 0), 0),
-    good: filteredAssets.filter(a => a.condition === 'Baik').length,
-    damaged: filteredAssets.filter(a => a.condition.includes('Rusak')).length,
-    activeLoans: filteredLoans.filter(l => l.status === 'Dipinjam').length
+    total: filteredAssets.reduce((sum, a) => sum + (a.quantity || 1), 0),
+    totalValue: filteredAssets.reduce((sum, a) => sum + ((a.purchasePrice || 0) * (a.quantity || 1)), 0),
+    good: filteredAssets.filter(a => a.condition === 'Baik').reduce((sum, a) => sum + (a.quantity || 1), 0),
+    damaged: filteredAssets.filter(a => a.condition.includes('Rusak')).reduce((sum, a) => sum + (a.quantity || 1), 0),
+    activeLoans: filteredLoans.filter(l => l.status === 'Dipinjam').reduce((sum, l) => sum + (l.quantity || 1), 0)
   };
 
   if (loading) {
@@ -269,7 +289,10 @@ const AssetPage: React.FC = () => {
             <button
               onClick={() => {
                 setShowLoanForm(!showLoanForm);
-                if (showLoanForm) setEditingLoan(null);
+                if (showLoanForm) {
+                  setEditingLoan(null);
+                  setResidentSearch('');
+                }
               }}
               className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all flex items-center gap-2"
             >
@@ -423,12 +446,24 @@ const AssetPage: React.FC = () => {
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Harga Perolehan (Rp)</label>
                   <input
-                    type="number"
+                    type="text"
                     required
-                    value={formData.purchasePrice}
-                    onChange={(e) => setFormData({ ...formData, purchasePrice: Number(e.target.value) })}
+                    value={formatInputCurrency(formData.purchasePrice)}
+                    onChange={(e) => setFormData({ ...formData, purchasePrice: parseCurrency(e.target.value) })}
                     className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
                     placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Jumlah (Qty)</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={formData.quantity}
+                    onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                    placeholder="1"
                   />
                 </div>
                 <div className="space-y-1">
@@ -469,6 +504,7 @@ const AssetPage: React.FC = () => {
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200">
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Aset</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Qty</th>
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Kondisi</th>
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Lokasi</th>
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Tgl Perolehan</th>
@@ -492,6 +528,9 @@ const AssetPage: React.FC = () => {
                           <div className="text-[10px] text-slate-400 uppercase tracking-wider">
                             {asset.category} • {asset.ownerType === 'Gang' ? `Gang ${asset.gangName}` : 'RT'}
                           </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-600">
+                          {asset.quantity || 1}
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
@@ -567,19 +606,67 @@ const AssetPage: React.FC = () => {
                     ))}
                   </select>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 relative">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Peminjam (Warga)</label>
-                  <select
+                  <input
+                    type="text"
                     required
-                    value={loanFormData.residentId}
-                    onChange={(e) => setLoanFormData({ ...loanFormData, residentId: e.target.value })}
+                    value={residentSearch}
+                    onChange={(e) => {
+                      setResidentSearch(e.target.value);
+                      setLoanFormData({ ...loanFormData, residentName: e.target.value, residentId: '' });
+                      setShowResidentSuggestions(true);
+                      
+                      // Check if exact match exists
+                      const match = residents.find(r => r.nama.toLowerCase() === e.target.value.toLowerCase());
+                      if (match) {
+                        setLoanFormData({ ...loanFormData, residentId: match.id, residentName: match.nama });
+                      }
+                    }}
+                    onFocus={() => setShowResidentSuggestions(true)}
                     className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
-                  >
-                    <option value="">Pilih Warga</option>
-                    {residents.map(r => (
-                      <option key={r.id} value={r.id}>{r.nama} ({r.alamat})</option>
-                    ))}
-                  </select>
+                    placeholder="Ketik nama warga..."
+                  />
+                  {showResidentSuggestions && residentSearch && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                      {residents
+                        .filter(r => r.nama.toLowerCase().includes(residentSearch.toLowerCase()))
+                        .map(r => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => {
+                              setLoanFormData({ ...loanFormData, residentId: r.id, residentName: r.nama });
+                              setResidentSearch(r.nama);
+                              setShowResidentSuggestions(false);
+                            }}
+                            className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                          >
+                            <div className="font-bold text-slate-900">{r.nama}</div>
+                            <div className="text-[10px] text-slate-400">{r.alamat}</div>
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        onClick={() => setShowResidentSuggestions(false)}
+                        className="w-full px-4 py-1 text-[10px] text-slate-400 bg-slate-50 hover:text-slate-600"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Jumlah Pinjam (Qty)</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={loanFormData.quantity}
+                    onChange={(e) => setLoanFormData({ ...loanFormData, quantity: Number(e.target.value) })}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:border-slate-900 transition-all"
+                    placeholder="1"
+                  />
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tanggal Pinjam</label>
@@ -639,6 +726,7 @@ const AssetPage: React.FC = () => {
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200">
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Aset & Peminjam</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Qty</th>
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Status</th>
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Tgl Pinjam</th>
                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Estimasi Kembali</th>
@@ -661,6 +749,9 @@ const AssetPage: React.FC = () => {
                             {loan.assetName}
                           </div>
                           <div className="text-[10px] text-slate-400 uppercase tracking-wider">Peminjam: {loan.residentName}</div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-600">
+                          {loan.quantity || 1}
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${

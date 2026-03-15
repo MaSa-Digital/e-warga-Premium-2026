@@ -165,11 +165,15 @@ export interface MudikRecord {
   id: string;
   residentId?: string;
   residentName?: string;
+  alamat?: string;
+  blok?: string;
+  noRumah?: string;
+  gang?: string;
   startDate: string;
   endDate: string;
   destination: string;
   emergencyContact: string;
-  status: 'Berangkat' | 'Kembali';
+  status: 'Mudik' | 'Tidak Mudik' | 'Berangkat' | 'Kembali';
   notes: string;
 }
 
@@ -214,6 +218,7 @@ export interface Asset {
   location: string;
   purchaseDate: string;
   purchasePrice: number;
+  quantity: number;
   responsiblePerson: string;
   ownerType: 'RT' | 'Gang';
   gangName?: string;
@@ -232,6 +237,7 @@ export interface AssetLoan {
   actualReturnDate?: string;
   status: 'Dipinjam' | 'Dikembalikan' | 'Terlambat';
   purpose: string;
+  quantity: number;
   ownerType: 'RT' | 'Gang';
   notes?: string;
 }
