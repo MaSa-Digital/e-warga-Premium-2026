@@ -6,6 +6,7 @@ import { useProfile } from '../context/ProfileContext';
 const SecuritySchedulePage: React.FC = () => {
   const { profile } = useProfile();
   const [guards, setGuards] = useState<SecurityGuard[]>([]);
+  const [mudikRecords, setMudikRecords] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -26,8 +27,12 @@ const SecuritySchedulePage: React.FC = () => {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const data = await sheetService.getSecurityGuards();
+      const [data, mudikData] = await Promise.all([
+        sheetService.getSecurityGuards(),
+        sheetService.getMudikRecords()
+      ]);
       setGuards(data);
+      setMudikRecords(mudikData);
     } catch (error) {
       console.error('Failed to fetch data', error);
     } finally {
@@ -54,6 +59,27 @@ const SecuritySchedulePage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Check for duplicate name in Satpam Jaga
+    const isDuplicateSatpam = guards.some(
+      guard => guard.name?.toLowerCase() === formData.name?.toLowerCase() && guard.id !== editingId
+    );
+    
+    if (isDuplicateSatpam) {
+      alert('Nama satpam sudah ada di Jadwal Satpam Jaga!');
+      return;
+    }
+
+    // Check for duplicate name in Mudik
+    const isDuplicateMudik = mudikRecords.some(
+      record => record.residentName?.toLowerCase() === formData.name?.toLowerCase()
+    );
+
+    if (isDuplicateMudik) {
+      alert('Nama satpam sudah terdaftar di Data Mudik! Tidak dapat ditambahkan ke Jadwal Satpam Jaga.');
+      return;
+    }
+
     try {
       if (editingId) {
         await sheetService.updateSecurityGuard({ ...formData, id: editingId } as SecurityGuard);

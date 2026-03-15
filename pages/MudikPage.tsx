@@ -7,6 +7,7 @@ const MudikPage: React.FC = () => {
   const { profile } = useProfile();
   const [mudikRecords, setMudikRecords] = useState<MudikRecord[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
+  const [securityGuards, setSecurityGuards] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -40,12 +41,14 @@ const MudikPage: React.FC = () => {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const [mudikData, residentsData] = await Promise.all([
+      const [mudikData, residentsData, guardsData] = await Promise.all([
         sheetService.getMudikRecords(),
-        sheetService.getResidents()
+        sheetService.getResidents(),
+        sheetService.getSecurityGuards()
       ]);
       setMudikRecords(mudikData);
       setResidents(residentsData);
+      setSecurityGuards(guardsData);
     } catch (error) {
       console.error('Failed to fetch data', error);
     } finally {
@@ -102,6 +105,27 @@ const MudikPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check for duplicate name in Mudik
+    const isDuplicateMudik = mudikRecords.some(
+      record => record.residentName?.toLowerCase() === formData.residentName?.toLowerCase() && record.id !== editingId
+    );
+    
+    if (isDuplicateMudik) {
+      alert('Nama warga sudah ada di Data Mudik!');
+      return;
+    }
+
+    // Check for duplicate name in Satpam Jaga
+    const isDuplicateSatpam = securityGuards.some(
+      guard => guard.name?.toLowerCase() === formData.residentName?.toLowerCase()
+    );
+
+    if (isDuplicateSatpam) {
+      alert('Nama warga sudah terdaftar di Jadwal Satpam Jaga! Tidak dapat ditambahkan ke Data Mudik.');
+      return;
+    }
+
     try {
       const dataToSave = { ...formData };
       if (dataToSave.status === 'Tidak Mudik') {

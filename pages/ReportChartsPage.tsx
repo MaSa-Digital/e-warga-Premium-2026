@@ -237,7 +237,18 @@ const ReportChartsPage: React.FC = () => {
 
   // --- Mudik Chart Logic ---
   const mudikChartData = useMemo(() => {
-    const gangData: { [key: string]: { name: string; Jumlah: number; sortKey: string } } = {};
+    const gangData: { [key: string]: { name: string; Mudik: number; TidakMudik: number; sortKey: string } } = {};
+
+    // Inisialisasi data gang dari seluruh warga aktif
+    const activeResidents = residents.filter(r => r.status === 'Aktif');
+    activeResidents.forEach(r => {
+      const gangName = r.gang || 'Tanpa Gang';
+      if (!gangData[gangName]) {
+        gangData[gangName] = { name: gangName, Mudik: 0, TidakMudik: 0, sortKey: gangName };
+      }
+      // Awalnya semua warga dianggap tidak mudik
+      gangData[gangName].TidakMudik += 1;
+    });
 
     const validMudik = mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate);
 
@@ -248,13 +259,18 @@ const ReportChartsPage: React.FC = () => {
     filtered.forEach(m => {
       const gangName = m.gang || 'Tanpa Gang';
       if (!gangData[gangName]) {
-        gangData[gangName] = { name: gangName, Jumlah: 0, sortKey: gangName };
+        gangData[gangName] = { name: gangName, Mudik: 0, TidakMudik: 0, sortKey: gangName };
       }
-      gangData[gangName].Jumlah += 1;
+      
+      gangData[gangName].Mudik += 1;
+      // Kurangi jumlah Tidak Mudik karena warga ini mudik
+      if (gangData[gangName].TidakMudik > 0) {
+        gangData[gangName].TidakMudik -= 1;
+      }
     });
 
     return Object.values(gangData).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-  }, [mudik, mudikYear]);
+  }, [mudik, mudikYear, residents]);
 
   const mudikRatioData = useMemo(() => {
     const validMudik = mudik.filter(m => m.status !== 'Tidak Mudik' && m.startDate);
@@ -566,7 +582,9 @@ const ReportChartsPage: React.FC = () => {
                     cursor={{ fill: '#f8fafc' }}
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Bar dataKey="Jumlah" fill="#6366f1" radius={[4, 4, 0, 0]} name="Jumlah Warga Mudik" />
+                  <Legend wrapperStyle={{ paddingTop: '10px' }} />
+                  <Bar dataKey="Mudik" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} name="Mudik" />
+                  <Bar dataKey="TidakMudik" stackId="a" fill="#10b981" radius={[4, 4, 0, 0]} name="Tidak Mudik" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -579,9 +597,12 @@ const ReportChartsPage: React.FC = () => {
                   <p className="text-xs text-slate-400 text-center py-2">Belum ada data</p>
                 ) : (
                   mudikChartData.map((data, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-sm">
-                      <span className="text-slate-600 font-medium">{data.name}</span>
-                      <span className="text-slate-900 font-bold bg-white px-2 py-1 rounded-md shadow-sm border border-slate-100">{data.Jumlah} Warga</span>
+                    <div key={idx} className="flex flex-col sm:flex-row sm:justify-between sm:items-center text-sm py-1 border-b border-slate-200/50 last:border-0">
+                      <span className="text-slate-600 font-medium mb-1 sm:mb-0">{data.name}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded text-xs border border-amber-100">{data.Mudik} Mudik</span>
+                        <span className="text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded text-xs border border-emerald-100">{data.TidakMudik} Tidak Mudik</span>
+                      </div>
                     </div>
                   ))
                 )}
