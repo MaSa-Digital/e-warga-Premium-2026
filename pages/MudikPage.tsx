@@ -276,8 +276,6 @@ const MudikPage: React.FC = () => {
           >
             <option value="">Semua Status</option>
             <option value="Mudik">Mudik</option>
-            <option value="Berangkat">Berangkat</option>
-            <option value="Kembali">Kembali</option>
             <option value="Tidak Mudik">Tidak Mudik</option>
           </select>
         </div>

@@ -25,6 +25,7 @@ import GuestBookPage from './pages/GuestBookPage';
 import PackagePage from './pages/PackagePage';
 import AssetPage from './pages/AssetPage';
 import ImportExportPage from './pages/ImportExportPage';
+import MapPage from './pages/MapPage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -35,6 +36,7 @@ const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/warga" element={<ResidentList />} />
+            <Route path="/denah" element={<MapPage />} />
             <Route path="/mudik" element={<MudikPage />} />
             <Route path="/mudik/jaga" element={<SecuritySchedulePage />} />
             <Route path="/mudik/tamu" element={<GuestBookPage />} />
