@@ -196,6 +196,10 @@ export interface GuestBookEntry {
   hostName?: string;
   vehicleNumber?: string;
   photo?: string;
+  status?: 'Sedang di dalam' | 'Checkout' | 'Menginap';
+  type?: 'Tamu' | 'Keluarga' | 'Kurir' | 'Pekerja' | 'Lainnya';
+  checkoutDate?: string;
+  checkoutTime?: string;
 }
 
 export interface Package {

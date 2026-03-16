@@ -122,6 +122,9 @@ const ResidentList: React.FC = () => {
       ${ind.noKK} 
       ${ind.blok} 
       ${ind.noRumah} 
+      ${ind.blok}/${ind.noRumah}
+      ${ind.blok} ${ind.noRumah}
+      ${ind.blok}${ind.noRumah}
       ${ind.gang} 
       RT ${ind.rt} 
       RW ${ind.rw} 
