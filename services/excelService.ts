@@ -1,12 +1,21 @@
 import * as XLSX from 'xlsx';
 import { sheetService } from './sheetService';
-import { Resident, DueRecord, Transaction, KasGangRecord, WasteDeposit, MudikRecord } from '../types';
+import { Resident, DueRecord, Transaction, KasGangRecord, WasteDeposit, MudikRecord, SocialFundRecord, Asset, AssetLoan } from '../types';
 
 export const excelService = {
   exportData: (data: any[], fileName: string, sheetName: string) => {
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    XLSX.writeFile(wb, `${fileName}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  },
+
+  exportMultiSheet: (sheets: { data: any[], name: string }[], fileName: string) => {
+    const wb = XLSX.utils.book_new();
+    sheets.forEach(sheet => {
+      const ws = XLSX.utils.json_to_sheet(sheet.data);
+      XLSX.utils.book_append_sheet(wb, ws, sheet.name);
+    });
     XLSX.writeFile(wb, `${fileName}_${new Date().toISOString().split('T')[0]}.xlsx`);
   },
 
@@ -215,5 +224,50 @@ export const excelService = {
         'Gang': r.gang || (resident ? resident.gang : '-')
       };
     });
+  },
+
+  formatSocialFund: (records: SocialFundRecord[]) => {
+    return records.map(r => ({
+      'Tanggal': r.date,
+      'Nama Warga': r.residentName,
+      'Blok': r.blok || '-',
+      'No Rumah': r.noRumah || '-',
+      'No KK': r.noKK || '-',
+      'Kategori': r.category,
+      'Jumlah': r.amount,
+      'Keterangan': r.description,
+      'Catatan': r.notes || ''
+    }));
+  },
+
+  formatAssets: (records: Asset[]) => {
+    return records.map(r => ({
+      'Nama Aset': r.name,
+      'Kategori': r.category,
+      'Kondisi': r.condition,
+      'Lokasi': r.location,
+      'Tanggal Perolehan': r.purchaseDate,
+      'Harga Perolehan': r.purchasePrice,
+      'Jumlah': r.quantity,
+      'Penanggung Jawab': r.responsiblePerson,
+      'Kepemilikan': r.ownerType,
+      'Nama Gang': r.gangName || '-',
+      'Catatan': r.notes || ''
+    }));
+  },
+
+  formatAssetLoans: (records: AssetLoan[]) => {
+    return records.map(r => ({
+      'Nama Aset': r.assetName,
+      'Nama Peminjam': r.residentName,
+      'Tanggal Pinjam': r.loanDate,
+      'Rencana Kembali': r.expectedReturnDate,
+      'Tanggal Kembali': r.actualReturnDate || '-',
+      'Status': r.status,
+      'Tujuan': r.purpose,
+      'Jumlah': r.quantity,
+      'Kepemilikan': r.ownerType,
+      'Catatan': r.notes || ''
+    }));
   }
 };

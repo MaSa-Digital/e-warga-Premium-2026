@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { MudikRecord, Resident } from '../types';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const MudikPage: React.FC = () => {
   const { profile } = useProfile();
@@ -18,6 +20,13 @@ const MudikPage: React.FC = () => {
   const [filterDate, setFilterDate] = useState('');
   const [filterGang, setFilterGang] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
 
   const [formData, setFormData] = useState<Partial<MudikRecord>>({
     residentId: '',
@@ -147,7 +156,7 @@ const MudikPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteMudikRecord(id);
         fetchData();
@@ -155,11 +164,11 @@ const MudikPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting record', error);
       }
-    }
+    });
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteMudikRecord(id)));
         fetchData();
@@ -167,7 +176,7 @@ const MudikPage: React.FC = () => {
       } catch (error) {
         console.error('Error bulk deleting records', error);
       }
-    }
+    });
   };
 
   const getResidentName = (id?: string, name?: string) => {
@@ -208,6 +217,13 @@ const MudikPage: React.FC = () => {
   // Get unique gangs for filter dropdown
   const uniqueGangs = Array.from(new Set(mudikRecords.map(r => r.gang).filter(Boolean))).sort();
 
+  const stats = {
+    total: mudikRecords.length,
+    active: mudikRecords.filter(r => r.status === 'Mudik' || r.status === 'Berangkat').length,
+    notMudik: mudikRecords.filter(r => r.status === 'Tidak Mudik' || r.status === 'Kembali').length,
+    today: mudikRecords.filter(r => r.startDate === new Date().toISOString().split('T')[0]).length
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -235,6 +251,62 @@ const MudikPage: React.FC = () => {
               + Catat Mudik
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Total Data</p>
+              <h3 className="text-2xl font-bold text-slate-900">{stats.total}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Sedang Mudik</p>
+              <h3 className="text-2xl font-bold text-amber-600">{stats.active}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Tidak Mudik</p>
+              <h3 className="text-2xl font-bold text-emerald-600">{stats.notMudik}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Berangkat Hari Ini</p>
+              <h3 className="text-2xl font-bold text-blue-600">{stats.today}</h3>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -531,6 +603,11 @@ const MudikPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

@@ -3,7 +3,14 @@ import { sheetService } from '../services/sheetService';
 import { Resident } from '../types';
 import { Map as MapIcon } from 'lucide-react';
 
-const HouseBox = ({ blok, no, status, residentName }: { blok: string, no: string, status: 'terisi' | 'kosong', residentName: string | null }) => {
+interface HouseBoxProps {
+  blok: string;
+  no: string;
+  status: 'terisi' | 'kosong';
+  residentName: string | null;
+}
+
+const HouseBox: React.FC<HouseBoxProps> = ({ blok, no, status, residentName }) => {
   const isTerisi = status === 'terisi';
   return (
     <div 
@@ -139,14 +146,16 @@ const MapPage: React.FC = () => {
                 <div className="flex">
                   {Array.from({ length: 16 }, (_, i) => {
                     const no = (i + 1).toString().padStart(2, '0');
-                    return <HouseBox key={`Li-${no}`} blok="Li" no={no} {...getHouseStatus('Li', no)} />;
+                    const status = getHouseStatus('Li', no);
+                    return <HouseBox key={`Li-${no}`} blok="Li" no={no} status={status.status} residentName={status.residentName} />;
                   })}
                 </div>
                 <div className="flex">
                   <div className="w-12 h-8 bg-transparent border-t border-slate-300"></div>
                   {Array.from({ length: 15 }, (_, i) => {
                     const no = (31 - i).toString().padStart(2, '0');
-                    return <HouseBox key={`Li-${no}`} blok="Li" no={no} {...getHouseStatus('Li', no)} />;
+                    const status = getHouseStatus('Li', no);
+                    return <HouseBox key={`Li-${no}`} blok="Li" no={no} status={status.status} residentName={status.residentName} />;
                   })}
                 </div>
               </div>
@@ -163,10 +172,12 @@ const MapPage: React.FC = () => {
                 {Array.from({ length: 18 }, (_, i) => {
                   const leftNo = (i + 1).toString().padStart(2, '0');
                   const rightNo = (36 - i).toString().padStart(2, '0');
+                  const leftStatus = getHouseStatus('LJ', leftNo);
+                  const rightStatus = getHouseStatus('LJ', rightNo);
                   return (
                     <div key={`LJ-row-${i}`} className="flex">
-                      <HouseBox blok="LJ" no={leftNo} {...getHouseStatus('LJ', leftNo)} />
-                      <HouseBox blok="LJ" no={rightNo} {...getHouseStatus('LJ', rightNo)} />
+                      <HouseBox blok="LJ" no={leftNo} status={leftStatus.status} residentName={leftStatus.residentName} />
+                      <HouseBox blok="LJ" no={rightNo} status={rightStatus.status} residentName={rightStatus.residentName} />
                     </div>
                   );
                 })}
@@ -182,10 +193,12 @@ const MapPage: React.FC = () => {
                 {Array.from({ length: 16 }, (_, i) => {
                   const leftNo = (i + 1).toString().padStart(2, '0');
                   const rightNo = (32 - i).toString().padStart(2, '0');
+                  const leftStatus = getHouseStatus('LK', leftNo);
+                  const rightStatus = getHouseStatus('LK', rightNo);
                   return (
                     <div key={`LK-row-${i}`} className="flex">
-                      <HouseBox blok="LK" no={leftNo} {...getHouseStatus('LK', leftNo)} />
-                      <HouseBox blok="LK" no={rightNo} {...getHouseStatus('LK', rightNo)} />
+                      <HouseBox blok="LK" no={leftNo} status={leftStatus.status} residentName={leftStatus.residentName} />
+                      <HouseBox blok="LK" no={rightNo} status={rightStatus.status} residentName={rightStatus.residentName} />
                     </div>
                   );
                 })}
@@ -198,10 +211,12 @@ const MapPage: React.FC = () => {
                 {Array.from({ length: 18 }, (_, i) => {
                   const leftNo = (i + 1).toString().padStart(2, '0');
                   const rightNo = (36 - i).toString().padStart(2, '0');
+                  const leftStatus = getHouseStatus('LL', leftNo);
+                  const rightStatus = getHouseStatus('LL', rightNo);
                   return (
                     <div key={`LL-row-${i}`} className="flex">
-                      <HouseBox blok="LL" no={leftNo} {...getHouseStatus('LL', leftNo)} />
-                      <HouseBox blok="LL" no={rightNo} {...getHouseStatus('LL', rightNo)} />
+                      <HouseBox blok="LL" no={leftNo} status={leftStatus.status} residentName={leftStatus.residentName} />
+                      <HouseBox blok="LL" no={rightNo} status={rightStatus.status} residentName={rightStatus.residentName} />
                     </div>
                   );
                 })}
@@ -213,9 +228,10 @@ const MapPage: React.FC = () => {
               <div className="flex flex-col bg-white shadow-sm">
                 {Array.from({ length: 24 }, (_, i) => {
                   const no = (i + 1).toString().padStart(2, '0');
+                  const status = getHouseStatus('LM', no);
                   return (
                     <div key={`LM-row-${i}`} className="flex">
-                      <HouseBox blok="LM" no={no} {...getHouseStatus('LM', no)} />
+                      <HouseBox blok="LM" no={no} status={status.status} residentName={status.residentName} />
                     </div>
                   );
                 })}

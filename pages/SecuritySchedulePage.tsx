@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { SecurityGuard } from '../types';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const SecuritySchedulePage: React.FC = () => {
   const { profile } = useProfile();
@@ -11,14 +13,33 @@ const SecuritySchedulePage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   const [formData, setFormData] = useState<Partial<SecurityGuard>>({
     name: '',
     shift: 'Malam',
     date: new Date().toISOString().split('T')[0],
     location: 'Pos Utama',
-    notes: ''
+    notes: '',
+    photo: ''
   });
+
+  const getGoogleDrivePreview = (url: string) => {
+    if (!url) return null;
+    // Extract file ID from various Google Drive link formats
+    const regExp = /[-\w]{25,}/;
+    const match = url.match(regExp);
+    if (match) {
+      return `https://drive.google.com/uc?export=view&id=${match[0]}`;
+    }
+    return url;
+  };
 
   useEffect(() => {
     fetchData();
@@ -51,7 +72,8 @@ const SecuritySchedulePage: React.FC = () => {
         shift: 'Malam',
         date: new Date().toISOString().split('T')[0],
         location: 'Pos Utama',
-        notes: ''
+        notes: '',
+        photo: ''
       });
     }
     setIsModalOpen(true);
@@ -94,7 +116,7 @@ const SecuritySchedulePage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteSecurityGuard(id);
         fetchData();
@@ -102,11 +124,11 @@ const SecuritySchedulePage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting record', error);
       }
-    }
+    });
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteSecurityGuard(id)));
         fetchData();
@@ -114,7 +136,7 @@ const SecuritySchedulePage: React.FC = () => {
       } catch (error) {
         console.error('Error bulk deleting records', error);
       }
-    }
+    });
   };
 
   const toggleSelectAll = () => {
@@ -178,6 +200,7 @@ const SecuritySchedulePage: React.FC = () => {
                 </th>
                 <th className="px-6 py-4">Tanggal</th>
                 <th className="px-6 py-4">Nama Satpam</th>
+                <th className="px-6 py-4">Photo</th>
                 <th className="px-6 py-4">Shift</th>
                 <th className="px-6 py-4">Lokasi Jaga</th>
                 <th className="px-6 py-4">Catatan</th>
@@ -206,6 +229,25 @@ const SecuritySchedulePage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{guard.date}</td>
                     <td className="px-6 py-4 text-slate-700 font-bold">{guard.name}</td>
+                    <td className="px-6 py-4">
+                      {guard.photo ? (
+                        <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+                          <img 
+                            src={getGoogleDrivePreview(guard.photo) || ''} 
+                            alt={guard.name}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = 'https://via.placeholder.com/40?text=?';
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center text-[10px] text-slate-400">
+                          No Photo
+                        </div>
+                      )}
+                    </td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
                         guard.shift === 'Malam' ? 'bg-indigo-100 text-indigo-600' : 
@@ -309,6 +351,26 @@ const SecuritySchedulePage: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">Link Photo (Google Drive)</label>
+                    <input 
+                      type="text" 
+                      value={formData.photo || ''} 
+                      onChange={(e) => setFormData({...formData, photo: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="https://drive.google.com/file/d/..."
+                    />
+                    {formData.photo && (
+                      <div className="mt-2 w-20 h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
+                        <img 
+                          src={getGoogleDrivePreview(formData.photo) || ''} 
+                          alt="Preview" 
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-500">Catatan</label>
                     <textarea 
                       value={formData.notes} 
@@ -329,6 +391,11 @@ const SecuritySchedulePage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

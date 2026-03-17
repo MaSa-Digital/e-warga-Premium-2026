@@ -4,6 +4,8 @@ import { sheetService } from '../services/sheetService';
 import { AppUser, Resident } from '../types';
 import { NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const UserManagementPage: React.FC = () => {
   const { profile } = useProfile();
@@ -13,6 +15,13 @@ const UserManagementPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   const [formData, setFormData] = useState<AppUser>({
     id: '',
@@ -92,14 +101,14 @@ const UserManagementPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus user ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteUser(id);
         fetchUsers();
       } catch (error) {
         console.error('Error deleting user', error);
       }
-    }
+    });
   };
 
   const toggleMenuPermission = (path: string) => {
@@ -196,14 +205,16 @@ const UserManagementPage: React.FC = () => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </button>
-                        <button 
-                          onClick={() => handleDelete(user.id)}
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
+                        {profile.role === 'admin' && (
+                          <button 
+                            onClick={() => handleDelete(user.id)}
+                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -354,6 +365,11 @@ const UserManagementPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

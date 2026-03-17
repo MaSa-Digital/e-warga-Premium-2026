@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useProfile } from '../context/ProfileContext';
 import { sheetService } from '../services/sheetService';
 import { Suggestion } from '../types';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const SuggestionBoxPage: React.FC = () => {
   const { profile } = useProfile();
@@ -14,6 +16,14 @@ const SuggestionBoxPage: React.FC = () => {
     content: ''
   });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
+
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   useEffect(() => {
@@ -69,7 +79,7 @@ const SuggestionBoxPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Hapus saran ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteSuggestion(id);
         await fetchSuggestions();
@@ -77,7 +87,7 @@ const SuggestionBoxPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting suggestion:', error);
       }
-    }
+    });
   };
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -95,7 +105,7 @@ const SuggestionBoxPage: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} saran terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteSuggestion(id)));
         await fetchSuggestions();
@@ -103,11 +113,11 @@ const SuggestionBoxPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting multiple suggestions:', error);
       }
-    }
+    });
   };
 
   const canEdit = profile.role === 'admin' || profile.role === 'petugas';
-  const canDelete = profile.role === 'admin';
+  const canDelete = profile.role === 'admin' || profile.role === 'petugas';
   const canManageSuggestion = (s: Suggestion) => {
     if (profile.role === 'admin' || profile.role === 'petugas') return true;
     if (profile.role === 'warga' && s.residentId === profile.appUser?.residentId) return true;
@@ -307,6 +317,11 @@ const SuggestionBoxPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

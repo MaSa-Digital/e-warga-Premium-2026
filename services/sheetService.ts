@@ -257,9 +257,16 @@ const defaultData = {
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
 
+let currentUserRole: string = 'warga';
+
 export const sheetService = {
   // Helper to check if we should use Appwrite
   useAppwrite: () => isAppwriteConfigured,
+
+  // Set current user role for permission checks
+  setRole: (role: string) => {
+    currentUserRole = role;
+  },
 
   // Fallback LocalStorage logic
   getLocalData: () => {
@@ -518,6 +525,10 @@ export const sheetService = {
 
   // Generic deleter
   deleteFromCollection: async (collectionKey: keyof typeof COLLECTIONS, id: string): Promise<void> => {
+    if (currentUserRole !== 'admin') {
+      alert('Akses Ditolak: Hanya Admin yang dapat menghapus data.');
+      throw new Error('Hanya Admin yang dapat menghapus data.');
+    }
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         let retries = 3;

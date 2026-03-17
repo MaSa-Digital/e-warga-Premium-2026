@@ -6,6 +6,8 @@ import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { excelService } from '../services/excelService';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const KasRTPage: React.FC = () => {
   const { profile } = useProfile();
@@ -15,6 +17,13 @@ const KasRTPage: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   // Filter & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
@@ -138,7 +147,7 @@ const KasRTPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteKasRT(id);
         const data = await sheetService.getKasRT();
@@ -146,7 +155,7 @@ const KasRTPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting transaction:', error);
       }
-    }
+    });
   };
 
   const handleEdit = (transaction: Transaction) => {
@@ -156,7 +165,7 @@ const KasRTPage: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} transaksi terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteKasRT(id)));
         const data = await sheetService.getKasRT();
@@ -165,7 +174,7 @@ const KasRTPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting multiple transactions:', error);
       }
-    }
+    });
   };
 
   const openAddModal = () => {
@@ -370,7 +379,7 @@ const KasRTPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <h3 className="font-bold text-slate-900">Riwayat Transaksi</h3>
-              {selectedIds.length > 0 && (
+              {selectedIds.length > 0 && profile.role === 'admin' && (
                 <button 
                   onClick={handleBulkDelete}
                   className="inline-flex items-center justify-center px-4 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all border border-rose-200 animate-fadeIn"
@@ -723,6 +732,11 @@ const KasRTPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

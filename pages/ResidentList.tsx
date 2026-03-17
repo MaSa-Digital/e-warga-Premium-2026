@@ -7,6 +7,8 @@ import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { excelService } from '../services/excelService';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const ResidentList: React.FC = () => {
   const { profile } = useProfile();
@@ -24,6 +26,13 @@ const ResidentList: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [displayLimit, setDisplayLimit] = useState<number | 'all'>(50);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   // Form States
   const [residentData, setResidentData] = useState<Partial<Resident>>({
@@ -255,7 +264,7 @@ const ResidentList: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data warga terpilih?`)) {
+    confirmAdmin(async () => {
       setLoading(true);
       try {
         // Process in batches of 3 to avoid rate limits and CORS errors
@@ -277,7 +286,7 @@ const ResidentList: React.FC = () => {
       } finally {
         setLoading(false);
       }
-    }
+    });
   };
 
   const handleVerify = async (resident: Resident, approve: boolean) => {
@@ -381,14 +390,14 @@ const ResidentList: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data warga ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteResident(id);
         fetchResidents();
       } catch (error) {
         console.error('Error deleting resident:', error);
       }
-    }
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -616,7 +625,7 @@ const ResidentList: React.FC = () => {
                 <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
                   {selectedIds.length} Terpilih
                 </span>
-                {canEdit && (
+                {profile.role === 'admin' && (
                   <button 
                     onClick={handleBulkDelete}
                     className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
@@ -1360,6 +1369,11 @@ const ResidentList: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

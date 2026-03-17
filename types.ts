@@ -184,6 +184,7 @@ export interface SecurityGuard {
   date: string;
   location: string;
   notes: string;
+  photo?: string;
 }
 
 export interface GuestBookEntry {

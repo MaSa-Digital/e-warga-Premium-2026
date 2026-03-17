@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { sheetService } from '../services/sheetService';
-import { WasteDeposit, GarbageSchedule, Transaction, MudikRecord, Package, GuestBookEntry } from '../types';
+import { WasteDeposit, GarbageSchedule, Transaction, MudikRecord, Package, GuestBookEntry, Resident } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const ReportChartsPage: React.FC = () => {

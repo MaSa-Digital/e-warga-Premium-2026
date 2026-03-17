@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Package, Resident } from '../types';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const PackagePage: React.FC = () => {
   const { profile } = useProfile();
@@ -11,6 +13,13 @@ const PackagePage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   const [formData, setFormData] = useState<Partial<Package>>({
     recipientResidentId: '',
@@ -91,7 +100,7 @@ const PackagePage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deletePackage(id);
         fetchData();
@@ -99,11 +108,11 @@ const PackagePage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting record', error);
       }
-    }
+    });
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deletePackage(id)));
         fetchData();
@@ -111,7 +120,7 @@ const PackagePage: React.FC = () => {
       } catch (error) {
         console.error('Error bulk deleting records', error);
       }
-    }
+    });
   };
 
   const toggleSelectAll = () => {
@@ -149,7 +158,7 @@ const PackagePage: React.FC = () => {
   };
 
   const canEdit = profile.role === 'admin' || profile.role === 'petugas';
-  const canDelete = profile.role === 'admin';
+  const canDelete = profile.role === 'admin' || profile.role === 'petugas';
 
   const filteredPackages = packages.filter(pkg => {
     if (profile.role === 'admin' || profile.role === 'petugas') return true;
@@ -159,6 +168,13 @@ const PackagePage: React.FC = () => {
     }
     return false;
   });
+
+  const stats = {
+    total: packages.length,
+    waiting: packages.filter(p => p.status === 'Diterima Satpam').length,
+    pickedUp: packages.filter(p => p.status === 'Diambil Warga').length,
+    today: packages.filter(p => p.arrivalDate === new Date().toISOString().split('T')[0]).length
+  };
 
   return (
     <div className="space-y-6">
@@ -187,6 +203,62 @@ const PackagePage: React.FC = () => {
               + Catat Paket
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Total Paket</p>
+              <h3 className="text-2xl font-bold text-slate-900">{stats.total}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Belum Diambil</p>
+              <h3 className="text-2xl font-bold text-amber-600">{stats.waiting}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Sudah Diambil</p>
+              <h3 className="text-2xl font-bold text-emerald-600">{stats.pickedUp}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Masuk Hari Ini</p>
+              <h3 className="text-2xl font-bold text-blue-600">{stats.today}</h3>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -439,6 +511,11 @@ const PackagePage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

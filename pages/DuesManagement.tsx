@@ -5,6 +5,8 @@ import { Resident, DueRecord } from '../types';
 import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { excelService } from '../services/excelService';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const DuesManagement: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
@@ -17,6 +19,14 @@ const DuesManagement: React.FC = () => {
   const suggestionRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
+
   const [newDue, setNewDue] = useState<Partial<DueRecord>>({
     residentId: '',
     type: 'Bulanan',
@@ -84,14 +94,14 @@ const DuesManagement: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data pembayaran ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteDue(id);
         fetchData();
       } catch (error) {
         console.error('Error deleting due:', error);
       }
-    }
+    });
   };
 
   const handleExport = () => {
@@ -469,6 +479,11 @@ const DuesManagement: React.FC = () => {
           </div>
         </div>
       </div>
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

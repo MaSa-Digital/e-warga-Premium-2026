@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { SocialFundRecord, Resident, Transaction } from '../types';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const DanaSosialPage: React.FC = () => {
   const [records, setRecords] = useState<SocialFundRecord[]>([]);
@@ -12,6 +14,13 @@ const DanaSosialPage: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const { profile } = useProfile();
   const suggestionRef = useRef<HTMLDivElement>(null);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
 
   const [settings, setSettings] = useState({
     period: 'Sebulan', // 'Sebulan' | 'Setahun'
@@ -177,7 +186,7 @@ const DanaSosialPage: React.FC = () => {
   };
 
   const handleDelete = async (record: SocialFundRecord) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini? Transaksi terkait di Kas RT juga akan dihapus otomatis.')) {
+    confirmAdmin(async () => {
       try {
         // 1. Delete from Social Fund
         await sheetService.deleteSocialFund(record.id);
@@ -193,7 +202,7 @@ const DanaSosialPage: React.FC = () => {
         console.error('Error deleting record:', error);
         alert('Terjadi kesalahan saat menghapus data.');
       }
-    }
+    });
   };
 
   if (loading) {
@@ -511,6 +520,11 @@ const DanaSosialPage: React.FC = () => {
           </table>
         </div>
       </div>
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

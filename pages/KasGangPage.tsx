@@ -6,6 +6,8 @@ import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { excelService } from '../services/excelService';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const KasGangPage: React.FC = () => {
   const { profile } = useProfile();
@@ -14,7 +16,7 @@ const KasGangPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const canEdit = profile.role === 'admin' || profile.role === 'petugas';
-  const canDelete = profile.role === 'admin';
+  const canDelete = profile.role === 'admin' || profile.role === 'petugas';
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,6 +26,14 @@ const KasGangPage: React.FC = () => {
   const [filterYear, setFilterYear] = useState('');
   const [itemsPerPage, setItemsPerPage] = useState<number | 'all'>(10);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
+
   const [newRecord, setNewRecord] = useState<Partial<KasGangRecord>>({
     gangName: profile.gangs[0] || 'Gang 1',
     date: new Date().toISOString().split('T')[0],
@@ -97,7 +107,7 @@ const KasGangPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteKasGang(id);
         fetchRecords();
@@ -105,7 +115,7 @@ const KasGangPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting record:', error);
       }
-    }
+    });
   };
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,7 +133,7 @@ const KasGangPage: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteKasGang(id)));
         fetchRecords();
@@ -131,7 +141,7 @@ const KasGangPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting multiple records:', error);
       }
-    }
+    });
   };
 
   const handleExport = () => {
@@ -589,6 +599,11 @@ const KasGangPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

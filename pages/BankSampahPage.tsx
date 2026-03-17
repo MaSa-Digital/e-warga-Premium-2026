@@ -6,6 +6,8 @@ import * as XLSX from 'xlsx';
 import { Download, Upload } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { excelService } from '../services/excelService';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const BankSampahPage: React.FC = () => {
   const { profile } = useProfile();
@@ -27,6 +29,13 @@ const BankSampahPage: React.FC = () => {
   const [filterGang, setFilterGang] = useState('Semua');
   const [itemsPerPage, setItemsPerPage] = useState<number | 'all'>(10);
 
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
+
   // Form State
   const [newDeposit, setNewDeposit] = useState<Partial<WasteDeposit>>({
     date: new Date().toISOString().split('T')[0],
@@ -40,6 +49,9 @@ const BankSampahPage: React.FC = () => {
     residentId: '',
     gang: profile.gangs[0] || 'Gang 1'
   });
+
+  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
+  const canDelete = profile.role === 'admin' || profile.role === 'petugas';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -165,7 +177,7 @@ const BankSampahPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteBankSampah(id);
         const data = await sheetService.getBankSampah();
@@ -173,7 +185,7 @@ const BankSampahPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting deposit:', error);
       }
-    }
+    });
   };
 
   const handleEdit = (deposit: WasteDeposit) => {
@@ -183,7 +195,7 @@ const BankSampahPage: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} transaksi terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteBankSampah(id)));
         const data = await sheetService.getBankSampah();
@@ -192,7 +204,7 @@ const BankSampahPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting multiple deposits:', error);
       }
-    }
+    });
   };
 
   const handleExport = () => {
@@ -798,6 +810,11 @@ const BankSampahPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

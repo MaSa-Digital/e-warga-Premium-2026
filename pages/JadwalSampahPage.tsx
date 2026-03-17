@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { GarbageSchedule } from '../types';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const JadwalSampahPage: React.FC = () => {
   const { profile } = useProfile();
@@ -10,6 +12,13 @@ const JadwalSampahPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   // Filter & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
@@ -105,7 +114,7 @@ const JadwalSampahPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus jadwal ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteGarbageSchedule(id);
         const data = await sheetService.getGarbageSchedules();
@@ -113,7 +122,7 @@ const JadwalSampahPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting schedule:', error);
       }
-    }
+    });
   };
 
   const handleEdit = (schedule: GarbageSchedule) => {
@@ -123,7 +132,7 @@ const JadwalSampahPage: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} jadwal terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteGarbageSchedule(id)));
         const data = await sheetService.getGarbageSchedules();
@@ -132,7 +141,7 @@ const JadwalSampahPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting multiple schedules:', error);
       }
-    }
+    });
   };
 
   const openAddModal = () => {
@@ -462,6 +471,11 @@ const JadwalSampahPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

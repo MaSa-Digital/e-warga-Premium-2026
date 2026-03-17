@@ -24,6 +24,7 @@ interface ProfileContextType {
   login: (username: string, password?: string) => Promise<{ success: boolean; message?: string }>;
   register: (userData: any, residentData: any) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
+  verifyAdminPassword: (password: string) => Promise<boolean>;
 }
 
 const defaultProfile: Profile = {
@@ -51,12 +52,19 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     // Seed default admin if needed on startup
     sheetService.checkAndSeedAdmin();
+    // Sync role to sheetService
+    if (profile.isLoggedIn && profile.role) {
+      sheetService.setRole(profile.role);
+    }
   }, []);
 
   const updateProfile = (newProfile: Partial<Profile>) => {
     setProfile(prev => {
       const updated = { ...prev, ...newProfile };
       localStorage.setItem('user_profile', JSON.stringify(updated));
+      if (updated.role) {
+        sheetService.setRole(updated.role);
+      }
       return updated;
     });
   };
@@ -120,6 +128,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
         setProfile(userProfile);
         localStorage.setItem('user_profile', JSON.stringify(userProfile));
+        sheetService.setRole(userProfile.role);
         return { success: true };
       }
       return { success: false, message: 'Username atau Password salah.' };
@@ -148,10 +157,22 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const logout = () => {
     setProfile(defaultProfile);
     localStorage.removeItem('user_profile');
+    sheetService.setRole('warga');
+  };
+
+  const verifyAdminPassword = async (password: string): Promise<boolean> => {
+    try {
+      const users = await sheetService.getUsers();
+      const admin = users.find(u => u.role === 'admin');
+      return admin ? admin.password === password : false;
+    } catch (error) {
+      console.error('Verify admin password error', error);
+      return false;
+    }
   };
 
   return (
-    <ProfileContext.Provider value={{ profile, updateProfile, login, register, logout }}>
+    <ProfileContext.Provider value={{ profile, updateProfile, login, register, logout, verifyAdminPassword }}>
       {children}
     </ProfileContext.Provider>
   );

@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Download, Upload, Filter, FileText } from 'lucide-react';
 import { sheetService } from '../services/sheetService';
 import { excelService } from '../services/excelService';
-import { Resident, MudikRecord, DueRecord, Transaction, KasGangRecord, WasteDeposit } from '../types';
+import { Resident, MudikRecord, DueRecord, Transaction, KasGangRecord, WasteDeposit, SocialFundRecord, Asset, AssetLoan } from '../types';
 
 const ImportExportPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'warga' | 'mudik' | 'iuran' | 'kas-rt' | 'kas-gang' | 'bank-sampah'>('warga');
+  const [activeTab, setActiveTab] = useState<'warga' | 'mudik' | 'iuran' | 'kas-rt' | 'kas-gang' | 'bank-sampah' | 'backup'>('warga');
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -16,6 +16,9 @@ const ImportExportPage: React.FC = () => {
   const [kasRTData, setKasRTData] = useState<Transaction[]>([]);
   const [kasGangData, setKasGangData] = useState<KasGangRecord[]>([]);
   const [bankSampahData, setBankSampahData] = useState<WasteDeposit[]>([]);
+  const [socialFunds, setSocialFunds] = useState<SocialFundRecord[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [assetLoans, setAssetLoans] = useState<AssetLoan[]>([]);
 
   // Filter States
   const [filterBlok, setFilterBlok] = useState('');
@@ -48,13 +51,16 @@ const ImportExportPage: React.FC = () => {
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      const [res, mudik, dues, rt, gang, sampah] = await Promise.all([
+      const [res, mudik, dues, rt, gang, sampah, social, assetList, loans] = await Promise.all([
         sheetService.getResidents(),
         sheetService.getMudikRecords(),
         sheetService.getDues(),
         sheetService.getKasRT(),
         sheetService.getKasGang(),
-        sheetService.getBankSampah()
+        sheetService.getBankSampah(),
+        sheetService.getSocialFunds(),
+        sheetService.getAssets(),
+        sheetService.getAssetLoans()
       ]);
       setResidents(res);
       setMudikData(mudik);
@@ -62,6 +68,9 @@ const ImportExportPage: React.FC = () => {
       setKasRTData(rt);
       setKasGangData(gang);
       setBankSampahData(sampah);
+      setSocialFunds(social);
+      setAssets(assetList);
+      setAssetLoans(loans);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -119,6 +128,11 @@ const ImportExportPage: React.FC = () => {
   };
 
   const handleExport = () => {
+    if (activeTab === 'backup') {
+      handleFullBackup();
+      return;
+    }
+
     const data = getFilteredData();
     let formattedData: any[] = [];
     let fileName = '';
@@ -151,6 +165,22 @@ const ImportExportPage: React.FC = () => {
     }
 
     excelService.exportData(formattedData, fileName, activeTab.toUpperCase());
+  };
+
+  const handleFullBackup = () => {
+    const sheets = [
+      { data: excelService.formatResidents(residents), name: 'Data Warga' },
+      { data: excelService.formatMudik(mudikData, residents), name: 'Warga Mudik' },
+      { data: excelService.formatDues(duesData, residents), name: 'Iuran Warga' },
+      { data: excelService.formatKas(kasRTData), name: 'Kas RT' },
+      { data: excelService.formatKas(kasGangData), name: 'Kas Gang' },
+      { data: excelService.formatBankSampah(bankSampahData, residents), name: 'Bank Sampah' },
+      { data: excelService.formatSocialFund(socialFunds), name: 'Dana Sosial' },
+      { data: excelService.formatAssets(assets), name: 'Aset' },
+      { data: excelService.formatAssetLoans(assetLoans), name: 'Peminjaman Aset' }
+    ];
+
+    excelService.exportMultiSheet(sheets, 'Full_Backup_E_Warga');
   };
 
   const handleDownloadTemplate = () => {
@@ -454,7 +484,8 @@ const ImportExportPage: React.FC = () => {
     { id: 'iuran', label: 'Iuran Warga' },
     { id: 'kas-rt', label: 'Kas RT' },
     { id: 'kas-gang', label: 'Kas Gang' },
-    { id: 'bank-sampah', label: 'Bank Sampah' }
+    { id: 'bank-sampah', label: 'Bank Sampah' },
+    { id: 'backup', label: 'Full Backup' }
   ];
 
   return (
@@ -490,6 +521,12 @@ const ImportExportPage: React.FC = () => {
               <Filter className="w-4 h-4" /> Filter Data
             </h3>
             
+            {activeTab === 'backup' && (
+              <div className="p-4 bg-blue-50 text-blue-700 rounded-xl text-xs leading-relaxed">
+                Mode Full Backup akan mengekspor seluruh data dari semua kategori ke dalam satu file Excel dengan beberapa sheet. Filter tidak berlaku pada mode ini.
+              </div>
+            )}
+
             {activeTab === 'warga' && (
               <>
                 <div>
@@ -531,7 +568,7 @@ const ImportExportPage: React.FC = () => {
               </div>
             )}
 
-            {activeTab !== 'warga' && (
+            {activeTab !== 'warga' && activeTab !== 'backup' && (
               <>
                 <div>
                   <label className="text-xs font-bold text-slate-500 uppercase">Bulan</label>
@@ -576,35 +613,39 @@ const ImportExportPage: React.FC = () => {
                 className="flex items-center px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50"
               >
                 <Download className="w-5 h-5 mr-2" />
-                Export Excel
+                {activeTab === 'backup' ? 'Export Semua (Backup)' : 'Export Excel'}
               </button>
               
-              <div className="relative">
-                <input 
-                  type="file" 
-                  ref={fileInputRef}
-                  onChange={handleImport}
-                  accept=".xlsx, .xls"
-                  className="hidden"
-                />
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={loading}
-                  className="flex items-center px-6 py-3 bg-white text-slate-700 border border-slate-200 rounded-xl font-bold hover:bg-slate-50 transition-all shadow-sm disabled:opacity-50"
-                >
-                  <Upload className="w-5 h-5 mr-2" />
-                  Import Excel
-                </button>
-              </div>
+              {activeTab !== 'backup' && (
+                <div className="relative">
+                  <input 
+                    type="file" 
+                    ref={fileInputRef}
+                    onChange={handleImport}
+                    accept=".xlsx, .xls"
+                    className="hidden"
+                  />
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={loading}
+                    className="flex items-center px-6 py-3 bg-white text-slate-700 border border-slate-200 rounded-xl font-bold hover:bg-slate-50 transition-all shadow-sm disabled:opacity-50"
+                  >
+                    <Upload className="w-5 h-5 mr-2" />
+                    Import Excel
+                  </button>
+                </div>
+              )}
 
-              <button 
-                onClick={handleDownloadTemplate}
-                disabled={loading}
-                className="flex items-center px-6 py-3 bg-amber-500 text-white rounded-xl font-bold hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
-              >
-                <FileText className="w-5 h-5 mr-2" />
-                Unduh Template
-              </button>
+              {activeTab !== 'backup' && (
+                <button 
+                  onClick={handleDownloadTemplate}
+                  disabled={loading}
+                  className="flex items-center px-6 py-3 bg-amber-500 text-white rounded-xl font-bold hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
+                >
+                  <FileText className="w-5 h-5 mr-2" />
+                  Unduh Template
+                </button>
+              )}
             </div>
             {loading && <p className="mt-4 text-sm text-slate-500 animate-pulse">Memproses data...</p>}
           </div>

@@ -3,6 +3,8 @@ import { sheetService } from '../services/sheetService';
 import { GuestBookEntry, Resident } from '../types';
 import { useProfile } from '../context/ProfileContext';
 import { Search, Filter, RefreshCw, Eye, LogOut, Edit, Trash2 } from 'lucide-react';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const GuestBookPage: React.FC = () => {
   const { profile } = useProfile();
@@ -12,6 +14,13 @@ const GuestBookPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -105,7 +114,7 @@ const GuestBookPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteGuestBookEntry(id);
         fetchData();
@@ -113,11 +122,11 @@ const GuestBookPage: React.FC = () => {
       } catch (error) {
         console.error('Error deleting record', error);
       }
-    }
+    });
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus ${selectedIds.length} data terpilih?`)) {
+    confirmAdmin(async () => {
       try {
         await Promise.all(selectedIds.map(id => sheetService.deleteGuestBookEntry(id)));
         fetchData();
@@ -125,7 +134,7 @@ const GuestBookPage: React.FC = () => {
       } catch (error) {
         console.error('Error bulk deleting records', error);
       }
-    }
+    });
   };
 
   const toggleSelectAll = () => {
@@ -631,6 +640,11 @@ const GuestBookPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { OrganizationMember, Resident } from '../types';
 import { Plus, Edit2, Trash2, Save, X, User, Search } from 'lucide-react';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const OrganizationPage: React.FC = () => {
   const [members, setMembers] = useState<OrganizationMember[]>([]);
@@ -12,6 +14,13 @@ const OrganizationPage: React.FC = () => {
   const [editingMember, setEditingMember] = useState<OrganizationMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [showResidentList, setShowResidentList] = useState(false);
+
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   
   const [formData, setFormData] = useState<Partial<OrganizationMember>>({
     position: '',
@@ -168,7 +177,7 @@ const OrganizationPage: React.FC = () => {
   );
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus anggota ini?')) {
+    confirmAdmin(async () => {
       try {
         await sheetService.deleteOrganizationMember(id);
         fetchMembers();
@@ -176,7 +185,7 @@ const OrganizationPage: React.FC = () => {
         console.error('Error deleting member:', error);
         alert('Gagal menghapus data');
       }
-    }
+    });
   };
 
   if (loading) {
@@ -347,6 +356,11 @@ const OrganizationPage: React.FC = () => {
           </div>
         </div>
       )}
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };

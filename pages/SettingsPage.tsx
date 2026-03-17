@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
 import { useProfile } from '../context/ProfileContext';
+import AdminPasswordModal from '../components/AdminPasswordModal';
+import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
 const SettingsPage: React.FC = () => {
   const { profile, updateProfile } = useProfile();
+  const {
+    isAdminPasswordModalOpen,
+    confirmAdmin,
+    onConfirm,
+    onClose
+  } = useAdminConfirm();
   const [formData, setFormData] = useState({
     name: profile.name,
     email: profile.email,
@@ -60,9 +68,9 @@ const SettingsPage: React.FC = () => {
   };
 
   const handleRemoveGang = (gang: string) => {
-    if (window.confirm(`Hapus ${gang} dari daftar?`)) {
+    confirmAdmin(() => {
       setFormData({ ...formData, gangs: formData.gangs.filter(g => g !== gang) });
-    }
+    });
   };
 
   return (
@@ -263,6 +271,11 @@ const SettingsPage: React.FC = () => {
           </form>
         </div>
       </div>
+      <AdminPasswordModal 
+        isOpen={isAdminPasswordModalOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </div>
   );
 };
