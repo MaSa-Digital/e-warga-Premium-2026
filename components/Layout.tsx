@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ICONS, COLORS, NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
+import ChangePasswordModal from './ChangePasswordModal';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -11,11 +12,33 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(false);
-  const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
+  const [expandedMenus, setExpandedMenus] = useState<string[]>(() => {
+    const activeItem = NAV_ITEMS.find(item => 
+      item.subItems?.some(sub => 
+        window.location.pathname + window.location.search === sub.path || 
+        (sub.path === '/warga' && window.location.pathname === '/warga' && !window.location.search)
+      )
+    );
+    return activeItem ? [activeItem.name] : [];
+  });
   const location = useLocation();
+
+  // Effect to expand active menu on navigation
+  React.useEffect(() => {
+    const activeItem = NAV_ITEMS.find(item => 
+      item.subItems?.some(sub => 
+        location.pathname + location.search === sub.path || 
+        (sub.path === '/warga' && location.pathname === '/warga' && !location.search)
+      )
+    );
+    if (activeItem) {
+      setExpandedMenus(prev => prev.includes(activeItem.name) ? prev : [...prev, activeItem.name]);
+    }
+  }, [location.pathname, location.search]);
   const [regData, setRegData] = useState({
     username: '',
     password: '',
@@ -35,11 +58,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   );
 
   const toggleSubMenu = (name: string) => {
-    if (expandedMenu === name) {
-      setExpandedMenu(null);
-    } else {
-      setExpandedMenu(name);
-    }
+    setExpandedMenus(prev => 
+      prev.includes(name) 
+        ? prev.filter(n => n !== name) 
+        : [...prev, name]
+    );
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -382,7 +405,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 (sub.path === '/warga' && location.pathname === '/warga' && !location.search)
               );
               const isActive = location.pathname === item.path && !item.subItems;
-              const isExpanded = expandedMenu === item.name || (expandedMenu === null && isSubActive);
+              const isExpanded = expandedMenus.includes(item.name);
 
               if (item.subItems) {
                 return (
@@ -413,7 +436,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     
                     {isExpanded && (
                       <div className="mt-1 ml-4 pl-4 border-l border-slate-700 space-y-1">
-                        {item.subItems.map((sub) => {
+                        {item.subItems.filter(sub => !sub.roles || sub.roles.includes(profile.role)).map((sub) => {
                           const isExternalSOP = sub.path === 'EXTERNAL_SOP';
                           const subPath = isExternalSOP ? profile.sopLink : sub.path;
                           const isSubItemActive = !isExternalSOP && (location.pathname + location.search === sub.path || 
@@ -513,6 +536,13 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               <img src={profile.photo} className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-slate-100 shadow-sm object-cover cursor-pointer" alt="Profile" />
               <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
                 <button 
+                  onClick={() => setIsChangePasswordModalOpen(true)}
+                  className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Ganti Password
+                </button>
+                <div className="h-px bg-slate-100 my-1"></div>
+                <button 
                   onClick={logout}
                   className="w-full flex items-center gap-3 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
                 >
@@ -541,6 +571,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           border-radius: 10px;
         }
       `}</style>
+      
+      <ChangePasswordModal 
+        isOpen={isChangePasswordModalOpen} 
+        onClose={() => setIsChangePasswordModalOpen(false)} 
+      />
     </div>
   );
 };

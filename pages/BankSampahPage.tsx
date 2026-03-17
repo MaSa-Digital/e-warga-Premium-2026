@@ -50,8 +50,8 @@ const BankSampahPage: React.FC = () => {
     gang: profile.gangs[0] || 'Gang 1'
   });
 
-  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
-  const canDelete = profile.role === 'admin' || profile.role === 'petugas';
+  const canEdit = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+  const canDelete = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
 
   useEffect(() => {
     const fetchData = async () => {

@@ -91,16 +91,18 @@ const LetterManagementPage: React.FC = () => {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const section = searchParams.get('section');
-    if (section === 'config') {
+    const isStaff = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+    
+    if (section === 'config' && isStaff) {
       setView('config');
-    } else if (section === 'preview') {
+    } else if (section === 'preview' && isStaff) {
       setView('preview');
     } else if (section === 'history') {
       setView('history');
     } else {
       setView('data');
     }
-  }, [location.search]);
+  }, [location.search, profile.role]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -230,6 +232,7 @@ const LetterManagementPage: React.FC = () => {
                 {showSuggestions && residentSearch && (
                   <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto animate-fadeIn">
                     {residents
+                      .filter(r => profile.role !== 'warga' || r.id === profile.appUser?.residentId)
                       .flatMap(r => r.members.map(m => ({ ...m, resident: r })))
                       .filter(m => m.nama.toLowerCase().includes(residentSearch.toLowerCase()) || m.nik.includes(residentSearch))
                       .map((person, idx) => (

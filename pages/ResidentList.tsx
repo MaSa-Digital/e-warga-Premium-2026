@@ -93,10 +93,10 @@ const ResidentList: React.FC = () => {
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
   const [editingMemberIndex, setEditingMemberIndex] = useState<number | null>(null);
 
-  const canEdit = profile.role === 'admin' || profile.role === 'petugas' || profile.role === 'warga';
+  const canAddFamily = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
   
   const canModifyResident = (resident: Resident) => {
-    if (profile.role === 'admin' || profile.role === 'petugas') return true;
+    if (['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role)) return true;
     if (profile.role === 'warga' && profile.appUser?.noKK === resident.noKK) return true;
     return false;
   };
@@ -597,7 +597,7 @@ const ResidentList: React.FC = () => {
           <p className="text-slate-500 text-sm">Kelola data keluarga, alamat, dan kontak warga.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canEdit && (
+          {canAddFamily && (
             <button 
               onClick={openAddModal}
               className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"

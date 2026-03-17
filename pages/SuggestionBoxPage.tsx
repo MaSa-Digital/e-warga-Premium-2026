@@ -116,10 +116,10 @@ const SuggestionBoxPage: React.FC = () => {
     });
   };
 
-  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
-  const canDelete = profile.role === 'admin' || profile.role === 'petugas';
+  const canEdit = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+  const canDelete = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
   const canManageSuggestion = (s: Suggestion) => {
-    if (profile.role === 'admin' || profile.role === 'petugas') return true;
+    if (['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role)) return true;
     if (profile.role === 'warga' && s.residentId === profile.appUser?.residentId) return true;
     return false;
   };
@@ -132,7 +132,7 @@ const SuggestionBoxPage: React.FC = () => {
           <p className="text-slate-500 text-sm">Sampaikan aspirasi, keluhan, atau saran untuk kemajuan lingkungan kita.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {profile.role === 'admin' && suggestions.length > 0 && (
+          {canDelete && suggestions.length > 0 && (
             <div className="flex items-center gap-3 mr-2">
               <label className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors">
                 <input 

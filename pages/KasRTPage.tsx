@@ -62,8 +62,8 @@ const KasRTPage: React.FC = () => {
 
   const categories = ['Iuran', 'Gaji Linmas', 'Kas', 'Dana Sosial', 'Bayar Sampah', 'Posyandu', 'Konsumsi', 'Kasbon', 'Donasi', 'Jasa', 'Lainnya'];
 
-  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
-  const canDelete = profile.role === 'admin';
+  const canEdit = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+  const canDelete = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
 
   // Calculate Totals
   const totalIncome = transactions

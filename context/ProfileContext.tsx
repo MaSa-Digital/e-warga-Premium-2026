@@ -76,34 +76,36 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const users = await sheetService.getUsers();
       let user = users.find(u => u.username === username && u.password === password);
       
-      // Support NIK as username & password for residents who don't have an account yet
-      if (!user && username === password && username.length >= 15) {
+      // Support Blok + NoRumah as username & password for residents who don't have an account yet
+      if (!user && username === password) {
         const residents = await sheetService.getResidents();
-        const resident = residents.find(r => r.members.some(m => m.nik === username) || r.nik === username);
+        const formattedUsername = username.replace(/\s+/g, '').toLowerCase();
+        
+        const resident = residents.find(r => {
+          const blokNo = `${r.blok || ''}${r.noRumah || ''}`.replace(/\s+/g, '').toLowerCase();
+          return blokNo === formattedUsername && blokNo.length > 0;
+        });
         
         if (resident) {
-          // Check if this specific member already has a user account
-          const existingUser = users.find(u => u.username === username);
+          // Check if this resident already has a user account
+          const existingUser = users.find(u => u.username.replace(/\s+/g, '').toLowerCase() === formattedUsername);
           
           if (!existingUser) {
-            // Find the specific member that matches the NIK
-            const member = resident.members.find(m => m.nik === username);
-            
             // Auto-create user account for this resident
             const newUser: AppUser = {
-              id: `user_${resident.id}_${username}`,
+              id: `user_${resident.id}_${formattedUsername}`,
               username: username,
               password: username,
-              role: member?.isPetugas ? 'petugas' : 'warga',
-              name: member?.nama || resident.kepalaKeluarga,
+              role: 'warga',
+              name: resident.kepalaKeluarga,
               residentId: resident.id,
               noKK: resident.noKK,
               allowedMenus: []
             };
             await sheetService.addUser(newUser);
             user = newUser;
-          } else if (existingUser.password === username) {
-            // They already have an account and the password matches (e.g. still using NIK)
+          } else if (existingUser.password === password) {
+            // They already have an account and the password matches
             user = existingUser;
           }
         }

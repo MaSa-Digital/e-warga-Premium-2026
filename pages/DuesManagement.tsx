@@ -7,8 +7,10 @@ import { Download, Upload } from 'lucide-react';
 import { excelService } from '../services/excelService';
 import AdminPasswordModal from '../components/AdminPasswordModal';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
+import { useProfile } from '../context/ProfileContext';
 
 const DuesManagement: React.FC = () => {
+  const { profile } = useProfile();
   const [residents, setResidents] = useState<Resident[]>([]);
   const [dues, setDues] = useState<DueRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +21,15 @@ const DuesManagement: React.FC = () => {
   const suggestionRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const canEditRecord = (due: DueRecord) => {
+    if (['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role)) return true;
+    if (profile.role === 'warga' && due.residentId === profile.appUser?.residentId) return true;
+    return false;
+  };
+
+  const canAddRecord = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'warga'].includes(profile.role);
+  const canDelete = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
 
   const {
     isAdminPasswordModalOpen,
@@ -57,7 +68,15 @@ const DuesManagement: React.FC = () => {
         setResidents(resData);
         setDues(duesData);
         if (resData.length > 0) {
-          setNewDue(prev => ({ ...prev, residentId: resData[0].id }));
+          if (profile.role === 'warga' && profile.appUser?.residentId) {
+            setNewDue(prev => ({ ...prev, residentId: profile.appUser?.residentId }));
+            const resident = resData.find(r => r.id === profile.appUser?.residentId);
+            if (resident) {
+              setResidentSearch(resident.kepalaKeluarga);
+            }
+          } else {
+            setNewDue(prev => ({ ...prev, residentId: resData[0].id }));
+          }
         }
       } catch (error) {
         console.error('Error fetching dues data:', error);
@@ -78,7 +97,15 @@ const DuesManagement: React.FC = () => {
       setResidents(resData);
       setDues(duesData);
       if (resData.length > 0 && !editingId) {
-        setNewDue(prev => ({ ...prev, residentId: resData[0].id }));
+        if (profile.role === 'warga' && profile.appUser?.residentId) {
+          setNewDue(prev => ({ ...prev, residentId: profile.appUser?.residentId }));
+          const resident = resData.find(r => r.id === profile.appUser?.residentId);
+          if (resident) {
+            setResidentSearch(resident.kepalaKeluarga);
+          }
+        } else {
+          setNewDue(prev => ({ ...prev, residentId: resData[0].id }));
+        }
       }
     } catch (error) {
       console.error('Error fetching dues data:', error);
@@ -285,7 +312,7 @@ const DuesManagement: React.FC = () => {
                     <th className="px-6 py-3">Tipe Iuran</th>
                     <th className="px-6 py-3">Jumlah</th>
                     <th className="px-6 py-3">Status</th>
-                    <th className="px-6 py-3 text-center">Aksi</th>
+                    {canAddRecord && <th className="px-6 py-3 text-center">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -298,31 +325,37 @@ const DuesManagement: React.FC = () => {
                       <td className="px-6 py-4 text-xs">{due.type}</td>
                       <td className="px-6 py-4 text-xs font-semibold">Rp {due.amount.toLocaleString('id-ID')}</td>
                       <td className="px-6 py-4"><span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded uppercase">{due.status}</span></td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button 
-                            onClick={() => handleEdit(due)}
-                            className="p-1 text-slate-400 hover:text-emerald-600 transition-colors"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
-                          <button 
-                            onClick={() => handleDelete(due.id)}
-                            className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
+                      {canAddRecord && (
+                        <td className="px-6 py-4">
+                          {canEditRecord(due) && (
+                            <div className="flex items-center justify-center gap-2">
+                              <button 
+                                onClick={() => handleEdit(due)}
+                                className="p-1 text-slate-400 hover:text-emerald-600 transition-colors"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </button>
+                              {canDelete && (
+                                <button 
+                                  onClick={() => handleDelete(due.id)}
+                                  className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                  </svg>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                   {filteredDues.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-slate-500 text-sm">Belum ada data pembayaran.</td>
+                      <td colSpan={canAddRecord ? 6 : 5} className="px-6 py-8 text-center text-slate-500 text-sm">Belum ada data pembayaran.</td>
                     </tr>
                   )}
                 </tbody>
@@ -336,9 +369,10 @@ const DuesManagement: React.FC = () => {
              <p className="text-3xl font-bold mb-4">Rp {dues.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('id-ID')}</p>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-             <h4 className="font-bold text-slate-900 mb-4">{editingId ? 'Edit Pembayaran' : 'Input Pembayaran Baru'}</h4>
-             <form onSubmit={handleSubmit} className="space-y-4">
+          {canAddRecord && (
+            <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+               <h4 className="font-bold text-slate-900 mb-4">{editingId ? 'Edit Pembayaran' : 'Input Pembayaran Baru'}</h4>
+               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="relative" ref={suggestionRef}>
                   <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Cari Warga</label>
                   <div className="relative">
@@ -355,14 +389,15 @@ const DuesManagement: React.FC = () => {
                         setNewDue(prev => ({ ...prev, residentId: '' }));
                       }}
                       onFocus={() => setShowSuggestions(true)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                      disabled={profile.role === 'warga'}
+                      className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 disabled:bg-slate-50 disabled:text-slate-500"
                     />
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                   </div>
                   
-                  {showSuggestions && residentSearch && (
+                  {showSuggestions && residentSearch && profile.role !== 'warga' && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
                       {residents
                         .filter(r => r.kepalaKeluarga.toLowerCase().includes(residentSearch.toLowerCase()))
@@ -477,6 +512,7 @@ const DuesManagement: React.FC = () => {
                 </div>
              </form>
           </div>
+          )}
         </div>
       </div>
       <AdminPasswordModal 

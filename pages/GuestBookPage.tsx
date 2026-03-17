@@ -193,7 +193,7 @@ const GuestBookPage: React.FC = () => {
     setFilterDate('');
   };
 
-  const canEdit = profile.role === 'admin' || (profile.appUser && profile.appUser.role !== 'Read');
+  const canEdit = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'satpam'].includes(profile.role);
 
   // Statistics
   const today = new Date().toISOString().split('T')[0];

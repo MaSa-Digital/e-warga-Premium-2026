@@ -158,7 +158,7 @@ const SecuritySchedulePage: React.FC = () => {
     );
   };
 
-  const canEdit = profile.role === 'admin' || profile.role === 'petugas';
+  const canEdit = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'satpam'].includes(profile.role);
 
   return (
     <div className="space-y-6">

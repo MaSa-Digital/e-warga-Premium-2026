@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff, User, CreditCard } from 'lucide-react';
 import { sheetService } from '../services/sheetService';
 import { AppUser, Resident } from '../types';
-import { NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
 import AdminPasswordModal from '../components/AdminPasswordModal';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
@@ -109,31 +108,6 @@ const UserManagementPage: React.FC = () => {
         console.error('Error deleting user', error);
       }
     });
-  };
-
-  const toggleMenuPermission = (path: string) => {
-    setFormData(prev => {
-      const current = prev.allowedMenus || [];
-      if (current.includes(path)) {
-        return { ...prev, allowedMenus: current.filter(p => p !== path) };
-      } else {
-        return { ...prev, allowedMenus: [...current, path] };
-      }
-    });
-  };
-
-  const handleSelectAllMenus = () => {
-    setFormData(prev => ({
-      ...prev,
-      allowedMenus: NAV_ITEMS.map(item => item.path)
-    }));
-  };
-
-  const handleDeselectAllMenus = () => {
-    setFormData(prev => ({
-      ...prev,
-      allowedMenus: []
-    }));
   };
 
   const isSuperAdmin = profile.role === 'admin';
@@ -291,13 +265,17 @@ const UserManagementPage: React.FC = () => {
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none"
                     >
                       <option value="admin">Admin (Full Access)</option>
-                      <option value="petugas">Petugas (Operasional)</option>
+                      <option value="petugas">Petugas</option>
+                      <option value="staff">Staff</option>
+                      <option value="bendahara">Bendahara</option>
+                      <option value="sekertaris">Sekertaris</option>
+                      <option value="satpam">Satpam</option>
                       <option value="warga">Warga (Akses Terbatas)</option>
                     </select>
                   </div>
                 </div>
 
-                {(formData.role === 'warga' || formData.role === 'petugas') && (
+                {formData.role !== 'admin' && (
                   <div className="space-y-2 pt-4 border-t border-slate-100">
                     <label className="text-xs font-bold text-slate-500">Hubungkan dengan Data Warga</label>
                     <select 
@@ -324,35 +302,6 @@ const UserManagementPage: React.FC = () => {
                         Terhubung dengan KK: {formData.noKK}
                       </div>
                     )}
-                  </div>
-                )}
-
-                {formData.role !== 'admin' && (
-                  <div className="space-y-3 pt-4 border-t border-slate-100">
-                    <div className="flex justify-between items-center">
-                      <label className="text-sm font-bold text-slate-900">Akses Menu</label>
-                      <div className="space-x-2">
-                        <button type="button" onClick={handleSelectAllMenus} className="text-xs text-amber-600 font-bold hover:underline">Pilih Semua</button>
-                        <span className="text-slate-300">|</span>
-                        <button type="button" onClick={handleDeselectAllMenus} className="text-xs text-slate-400 font-bold hover:underline">Hapus Semua</button>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {NAV_ITEMS.map((item) => (
-                        <label key={item.path} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors">
-                          <input 
-                            type="checkbox" 
-                            checked={formData.allowedMenus.includes(item.path)}
-                            onChange={() => toggleMenuPermission(item.path)}
-                            className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
-                          />
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <item.icon />
-                            <span className="text-sm font-medium">{item.name}</span>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
                   </div>
                 )}
 

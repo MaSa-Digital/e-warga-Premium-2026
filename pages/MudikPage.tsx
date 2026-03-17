@@ -212,7 +212,14 @@ const MudikPage: React.FC = () => {
     );
   };
 
-  const canEdit = profile.role === 'admin' || profile.role === 'petugas' || profile.role === 'warga';
+  const canEditRecord = (record: MudikRecord) => {
+    if (['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role)) return true;
+    if (profile.role === 'warga' && record.residentId === profile.appUser?.residentId) return true;
+    return false;
+  };
+  
+  const canAddRecord = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'warga'].includes(profile.role);
+  const canBulkDelete = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
 
   // Get unique gangs for filter dropdown
   const uniqueGangs = Array.from(new Set(mudikRecords.map(r => r.gang).filter(Boolean))).sort();
@@ -232,7 +239,7 @@ const MudikPage: React.FC = () => {
           <p className="text-slate-500">Pantau warga yang sedang bepergian/mudik.</p>
         </div>
         <div className="flex items-center gap-3">
-          {selectedIds.length > 0 && canEdit && (
+          {selectedIds.length > 0 && canBulkDelete && (
             <button 
               onClick={handleBulkDelete}
               className="px-4 py-2 bg-rose-50 text-rose-600 font-bold rounded-xl hover:bg-rose-100 transition-all flex items-center gap-2"
@@ -243,7 +250,7 @@ const MudikPage: React.FC = () => {
               Hapus ({selectedIds.length})
             </button>
           )}
-          {canEdit && (
+          {canAddRecord && (
             <button 
               onClick={() => handleOpenModal()}
               className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
@@ -413,7 +420,7 @@ const MudikPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      {canEdit && (
+                      {canEditRecord(record) && (
                         <div className="flex justify-end gap-2">
                           <button 
                             onClick={() => handleOpenModal(record)}
