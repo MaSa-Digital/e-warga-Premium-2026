@@ -19,7 +19,8 @@ const SettingsPage: React.FC = () => {
     perumahan: profile.perumahan || 'Perum. Puri Nirwana Residence',
     rt: profile.rt || '011',
     rw: profile.rw || '008',
-    gangs: profile.gangs || []
+    gangs: profile.gangs || [],
+    sopLink: profile.sopLink || 'https://drive.google.com'
   });
   const [passwords, setPasswords] = useState({
     oldPassword: '',
@@ -172,6 +173,16 @@ const SettingsPage: React.FC = () => {
                   value={formData.rw} 
                   onChange={(e) => setFormData({...formData, rw: e.target.value})}
                   className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <label className="text-xs font-bold text-slate-500 uppercase">Link Google Drive (Document SOP)</label>
+                <input 
+                  type="url" 
+                  value={formData.sopLink} 
+                  onChange={(e) => setFormData({...formData, sopLink: e.target.value})}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500 bg-white text-slate-900" 
+                  placeholder="https://drive.google.com/..."
                 />
               </div>
             </div>

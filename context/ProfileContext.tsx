@@ -14,6 +14,7 @@ interface Profile {
   rt: string;
   rw: string;
   gangs: string[];
+  sopLink: string;
   appUser?: AppUser;
   isLoggedIn: boolean;
 }
@@ -38,6 +39,7 @@ const defaultProfile: Profile = {
   rt: '011',
   rw: '008',
   gangs: ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'],
+  sopLink: 'https://drive.google.com',
   isLoggedIn: false
 };
 

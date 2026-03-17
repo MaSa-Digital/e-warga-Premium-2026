@@ -131,6 +131,7 @@ export const NAV_ITEMS = [
     roles: ['admin', 'petugas', 'warga'],
     subItems: [
       { name: 'Data Mudik', path: '/mudik' },
+      { name: 'Document SOP', path: 'EXTERNAL_SOP' },
       { name: 'Satpam Jaga', path: '/mudik/jaga' },
       { name: 'Buku Tamu', path: '/mudik/tamu' },
       { name: 'Paket', path: '/mudik/paket' }

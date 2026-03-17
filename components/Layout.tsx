@@ -414,13 +414,29 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     {isExpanded && (
                       <div className="mt-1 ml-4 pl-4 border-l border-slate-700 space-y-1">
                         {item.subItems.map((sub) => {
-                          const isSubItemActive = location.pathname + location.search === sub.path || 
-                            (sub.path === '/warga' && location.pathname === '/warga' && !location.search);
+                          const isExternalSOP = sub.path === 'EXTERNAL_SOP';
+                          const subPath = isExternalSOP ? profile.sopLink : sub.path;
+                          const isSubItemActive = !isExternalSOP && (location.pathname + location.search === sub.path || 
+                            (sub.path === '/warga' && location.pathname === '/warga' && !location.search));
                           
+                          if (isExternalSOP) {
+                            return (
+                              <a
+                                key={sub.path}
+                                href={subPath}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block px-4 py-2 rounded-lg text-sm transition-all duration-200 text-slate-400 hover:text-white hover:bg-slate-800"
+                              >
+                                {sub.name}
+                              </a>
+                            );
+                          }
+
                           return (
                             <Link
                               key={sub.path}
-                              to={sub.path}
+                              to={subPath}
                               onClick={() => setIsSidebarOpen(false)}
                               className={`
                                 block px-4 py-2 rounded-lg text-sm transition-all duration-200
