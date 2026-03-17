@@ -185,6 +185,7 @@ export interface SecurityGuard {
   location: string;
   notes: string;
   photo?: string;
+  whatsapp?: string;
 }
 
 export interface GuestBookEntry {

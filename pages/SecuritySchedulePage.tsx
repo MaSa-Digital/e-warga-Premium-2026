@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { sheetService } from '../services/sheetService';
 import { SecurityGuard } from '../types';
 import { useProfile } from '../context/ProfileContext';
+import { ICONS } from '../constants';
 import AdminPasswordModal from '../components/AdminPasswordModal';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
 
@@ -28,7 +29,8 @@ const SecuritySchedulePage: React.FC = () => {
     date: new Date().toISOString().split('T')[0],
     location: 'Pos Utama',
     notes: '',
-    photo: ''
+    photo: '',
+    whatsapp: ''
   });
 
   const getGoogleDrivePreview = (url: string) => {
@@ -75,7 +77,8 @@ const SecuritySchedulePage: React.FC = () => {
         date: new Date().toISOString().split('T')[0],
         location: 'Pos Utama',
         notes: '',
-        photo: ''
+        photo: '',
+        whatsapp: ''
       });
     }
     setIsModalOpen(true);
@@ -202,6 +205,7 @@ const SecuritySchedulePage: React.FC = () => {
                 </th>
                 <th className="px-6 py-4">Tanggal</th>
                 <th className="px-6 py-4">Nama Satpam</th>
+                <th className="px-6 py-4">WhatsApp</th>
                 <th className="px-6 py-4">Photo</th>
                 <th className="px-6 py-4">Shift</th>
                 <th className="px-6 py-4">Lokasi Jaga</th>
@@ -231,6 +235,21 @@ const SecuritySchedulePage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{guard.date}</td>
                     <td className="px-6 py-4 text-slate-700 font-bold">{guard.name}</td>
+                    <td className="px-6 py-4">
+                      {guard.whatsapp ? (
+                        <a 
+                          href={`https://wa.me/${guard.whatsapp.replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
+                        >
+                          <ICONS.WhatsApp />
+                          <span className="text-xs">{guard.whatsapp}</span>
+                        </a>
+                      ) : (
+                        <span className="text-slate-400 text-xs">-</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4">
                       {guard.photo ? (
                         <button 
@@ -317,6 +336,16 @@ const SecuritySchedulePage: React.FC = () => {
                       onChange={(e) => setFormData({...formData, name: e.target.value})} 
                       className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
                       placeholder="Nama Lengkap"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500">No. WhatsApp</label>
+                    <input 
+                      type="text" 
+                      value={formData.whatsapp || ''} 
+                      onChange={(e) => setFormData({...formData, whatsapp: e.target.value})} 
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 outline-none" 
+                      placeholder="Contoh: 08123456789"
                     />
                   </div>
                   <div className="space-y-2">

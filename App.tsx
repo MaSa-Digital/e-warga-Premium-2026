@@ -26,6 +26,7 @@ import PackagePage from './pages/PackagePage';
 import AssetPage from './pages/AssetPage';
 import ImportExportPage from './pages/ImportExportPage';
 import MapPage from './pages/MapPage';
+import MudikMapPage from './pages/MudikMapPage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -38,6 +39,7 @@ const App: React.FC = () => {
             <Route path="/warga" element={<ResidentList />} />
             <Route path="/denah" element={<MapPage />} />
             <Route path="/mudik" element={<MudikPage />} />
+            <Route path="/mudik/denah" element={<MudikMapPage />} />
             <Route path="/mudik/jaga" element={<SecuritySchedulePage />} />
             <Route path="/mudik/tamu" element={<GuestBookPage />} />
             <Route path="/mudik/paket" element={<PackagePage />} />
