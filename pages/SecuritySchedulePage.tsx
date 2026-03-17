@@ -13,6 +13,7 @@ const SecuritySchedulePage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
 
   const {
     isAdminPasswordModalOpen,
@@ -231,17 +232,16 @@ const SecuritySchedulePage: React.FC = () => {
                     <td className="px-6 py-4 text-slate-700 font-bold">{guard.name}</td>
                     <td className="px-6 py-4">
                       {guard.photo ? (
-                        <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
-                          <img 
-                            src={getGoogleDrivePreview(guard.photo) || ''} 
-                            alt={guard.name}
-                            className="w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = 'https://via.placeholder.com/40?text=?';
-                            }}
-                          />
-                        </div>
+                        <button 
+                          onClick={() => setSelectedPhoto(guard.photo || null)}
+                          className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                          title="Lihat Photo"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                        </button>
                       ) : (
                         <div className="w-10 h-10 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center text-[10px] text-slate-400">
                           No Photo
@@ -291,7 +291,7 @@ const SecuritySchedulePage: React.FC = () => {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
             <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
               <h2 className="text-xl font-bold text-slate-900">{editingId ? 'Edit Jadwal' : 'Tambah Jadwal Jaga'}</h2>
               <button 
@@ -391,6 +391,33 @@ const SecuritySchedulePage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Photo Preview Modal */}
+      {selectedPhoto && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" onClick={() => setSelectedPhoto(null)}>
+          <div className="relative bg-white p-2 rounded-2xl shadow-2xl max-w-sm w-full" onClick={e => e.stopPropagation()}>
+            <button 
+              onClick={() => setSelectedPhoto(null)}
+              className="absolute -top-12 right-0 p-2 text-white hover:text-slate-300 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <div className="aspect-[4/6] w-full bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+              <img 
+                src={getGoogleDrivePreview(selectedPhoto) || ''} 
+                alt="Photo Satpam" 
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div className="mt-4 text-center pb-2">
+              <p className="text-slate-500 text-sm font-medium">Ukuran Photo 4x6</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <AdminPasswordModal 
         isOpen={isAdminPasswordModalOpen}
         onClose={onClose}
