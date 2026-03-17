@@ -245,6 +245,14 @@ const defaultData = {
       role: 'admin', 
       allowedMenus: [], // Empty means all for admin
       name: 'Super Admin' 
+    },
+    {
+      id: 'warga',
+      username: 'warga',
+      password: 'warga123',
+      role: 'warga',
+      allowedMenus: [],
+      name: 'Warga Default'
     }
   ],
   mudik: [],
@@ -654,12 +662,14 @@ export const sheetService = {
   updateAssetLoan: async (loan: AssetLoan) => sheetService.updateInCollection('assetLoans', loan),
   deleteAssetLoan: async (id: string) => sheetService.deleteFromCollection('assetLoans', id),
 
-  // Seed default admin if no users exist
-  checkAndSeedAdmin: async (): Promise<void> => {
+  // Seed default admin and warga if they don't exist
+  checkAndSeedUsers: async (): Promise<void> => {
     if (!isAppwriteConfigured) return;
     try {
       const users = await sheetService.getUsers();
-      if (users.length === 0) {
+      
+      const adminExists = users.some(u => u.username === 'admin');
+      if (!adminExists) {
         const defaultAdmin: AppUser = {
           id: 'admin',
           username: 'admin',
@@ -671,8 +681,22 @@ export const sheetService = {
         await sheetService.addUser(defaultAdmin);
         console.log('Default admin seeded successfully');
       }
+
+      const wargaExists = users.some(u => u.username === 'warga');
+      if (!wargaExists) {
+        const defaultWarga: AppUser = {
+          id: 'warga',
+          username: 'warga',
+          password: 'warga123',
+          role: 'warga',
+          name: 'Warga Default',
+          allowedMenus: []
+        };
+        await sheetService.addUser(defaultWarga);
+        console.log('Default warga seeded successfully');
+      }
     } catch (error) {
-      console.error('Error seeding default admin:', error);
+      console.error('Error seeding default users:', error);
     }
   },
 

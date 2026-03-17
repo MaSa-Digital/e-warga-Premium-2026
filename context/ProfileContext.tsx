@@ -53,7 +53,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => {
     // Seed default admin if needed on startup
-    sheetService.checkAndSeedAdmin();
+    sheetService.checkAndSeedUsers();
     // Sync role to sheetService
     if (profile.isLoggedIn && profile.role) {
       sheetService.setRole(profile.role);
