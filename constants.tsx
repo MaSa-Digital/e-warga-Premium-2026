@@ -122,13 +122,13 @@ export const NAV_ITEMS = [
     roles: ['admin', 'petugas', 'warga'],
     subItems: [
       { name: 'Semua Warga', path: '/warga' },
+      { name: 'Denah RT', path: '/denah' },
       { name: 'Verifikasi Baru', path: '/warga?filter=verifikasi' },
       { name: 'Pindah', path: '/warga?filter=pindah' },
       { name: 'Meninggal', path: '/warga?filter=meninggal' },
       { name: 'Janda & Duda', path: '/warga?filter=janda-duda' }
     ]
   },
-  { name: 'Denah RT', path: '/denah', icon: ICONS.Map, roles: ['admin', 'petugas', 'warga'] },
   { 
     name: 'Warga Mudik', 
     path: '/mudik', 

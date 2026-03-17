@@ -181,6 +181,37 @@ const MudikMapPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Info Card */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-start gap-4">
+          <div className="p-3 bg-rose-50 rounded-2xl">
+            <Plane className="w-6 h-6 text-rose-600" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900">Warga Mudik</h3>
+            <p className="text-slate-500 text-sm mt-1">Rumah dalam pengawasan khusus satpam dan linmas.</p>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-start gap-4">
+          <div className="p-3 bg-emerald-50 rounded-2xl">
+            <Home className="w-6 h-6 text-emerald-600" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900">Warga Standby</h3>
+            <p className="text-slate-500 text-sm mt-1">Warga yang tetap berada di rumah selama periode mudik.</p>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-start gap-4">
+          <div className="p-3 bg-blue-50 rounded-2xl">
+            <Info className="w-6 h-6 text-blue-600" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900">Info Keamanan</h3>
+            <p className="text-slate-500 text-sm mt-1">Gunakan fitur ini untuk memantau keamanan lingkungan secara kolektif.</p>
+          </div>
+        </div>
+      </div>
+
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto p-8 md:p-12" style={{ backgroundImage: 'linear-gradient(#f8fafc 1px, transparent 1px), linear-gradient(90deg, #f8fafc 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
           <div className="min-w-[1000px] flex flex-col items-center">
@@ -284,37 +315,6 @@ const MudikMapPage: React.FC = () => {
               </div>
 
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Info Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-start gap-4">
-          <div className="p-3 bg-rose-50 rounded-2xl">
-            <Plane className="w-6 h-6 text-rose-600" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900">Warga Mudik</h3>
-            <p className="text-slate-500 text-sm mt-1">Rumah dalam pengawasan khusus satpam dan linmas.</p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-start gap-4">
-          <div className="p-3 bg-emerald-50 rounded-2xl">
-            <Home className="w-6 h-6 text-emerald-600" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900">Warga Standby</h3>
-            <p className="text-slate-500 text-sm mt-1">Warga yang tetap berada di rumah selama periode mudik.</p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-start gap-4">
-          <div className="p-3 bg-blue-50 rounded-2xl">
-            <Info className="w-6 h-6 text-blue-600" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900">Info Keamanan</h3>
-            <p className="text-slate-500 text-sm mt-1">Gunakan fitur ini untuk memantau keamanan lingkungan secara kolektif.</p>
           </div>
         </div>
       </div>
