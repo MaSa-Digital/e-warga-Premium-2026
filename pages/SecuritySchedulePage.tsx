@@ -37,7 +37,8 @@ const SecuritySchedulePage: React.FC = () => {
     const regExp = /[-\w]{25,}/;
     const match = url.match(regExp);
     if (match) {
-      return `https://drive.google.com/uc?export=view&id=${match[0]}`;
+      // Using thumbnail API is more reliable for embedding images
+      return `https://drive.google.com/thumbnail?id=${match[0]}&sz=w1000`;
     }
     return url;
   };
@@ -409,6 +410,9 @@ const SecuritySchedulePage: React.FC = () => {
                 alt="Photo Satpam" 
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x600?text=Photo+Tidak+Tersedia';
+                }}
               />
             </div>
             <div className="mt-4 text-center pb-2">
