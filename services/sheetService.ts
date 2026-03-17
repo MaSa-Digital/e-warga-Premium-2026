@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -33,6 +33,7 @@ const COLLECTIONS = {
   socialFund: import.meta.env.VITE_APPWRITE_SOCIAL_FUND_COLLECTION_ID,
   assets: import.meta.env.VITE_APPWRITE_ASSETS_COLLECTION_ID,
   assetLoans: import.meta.env.VITE_APPWRITE_ASSET_LOANS_COLLECTION_ID,
+  activityLogs: import.meta.env.VITE_APPWRITE_ACTIVITY_LOGS_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -260,7 +261,8 @@ const defaultData = {
   guestbook: [],
   packages: [],
   socialFund: [],
-  assets: []
+  assets: [],
+  activityLogs: []
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -661,6 +663,23 @@ export const sheetService = {
   addAssetLoan: async (loan: Omit<AssetLoan, 'id'>) => sheetService.addToCollection('assetLoans', loan),
   updateAssetLoan: async (loan: AssetLoan) => sheetService.updateInCollection('assetLoans', loan),
   deleteAssetLoan: async (id: string) => sheetService.deleteFromCollection('assetLoans', id),
+
+  // Activity Logs
+  getActivityLogs: async (): Promise<ActivityLog[]> => {
+    const logs = await sheetService.fetchCollection<ActivityLog>('activityLogs');
+    return logs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  },
+  addActivityLog: async (action: string, module: string, description: string, user: string) => {
+    const log: ActivityLog = {
+      id: Date.now().toString(),
+      action,
+      module,
+      description,
+      user,
+      timestamp: new Date().toISOString()
+    };
+    return sheetService.addToCollection('activityLogs', log);
+  },
 
   // Seed default admin and warga if they don't exist
   checkAndSeedUsers: async (): Promise<void> => {

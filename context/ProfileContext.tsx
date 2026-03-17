@@ -131,6 +131,10 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setProfile(userProfile);
         localStorage.setItem('user_profile', JSON.stringify(userProfile));
         sheetService.setRole(userProfile.role);
+        
+        // Log activity
+        sheetService.addActivityLog('LOGIN', 'Sistem', `User ${user.name} berhasil login`, user.name);
+        
         return { success: true };
       }
       return { success: false, message: 'Username atau Password salah.' };

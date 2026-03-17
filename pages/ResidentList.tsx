@@ -392,7 +392,11 @@ const ResidentList: React.FC = () => {
   const handleDelete = async (id: string) => {
     confirmAdmin(async () => {
       try {
+        const residentToDelete = residents.find(r => r.id === id);
         await sheetService.deleteResident(id);
+        if (residentToDelete) {
+          sheetService.addActivityLog('DELETE', 'Data Warga', `Menghapus data warga: ${residentToDelete.kepalaKeluarga}`, profile.name);
+        }
         fetchResidents();
       } catch (error) {
         console.error('Error deleting resident:', error);
@@ -430,8 +434,10 @@ const ResidentList: React.FC = () => {
     try {
       if (editingId) {
         await sheetService.updateResident(residentToSave);
+        sheetService.addActivityLog('UPDATE', 'Data Warga', `Memperbarui data warga: ${residentToSave.kepalaKeluarga}`, profile.name);
       } else {
         await sheetService.addResident(residentToSave);
+        sheetService.addActivityLog('CREATE', 'Data Warga', `Menambahkan warga baru: ${residentToSave.kepalaKeluarga}`, profile.name);
       }
       
       await fetchResidents();

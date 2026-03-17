@@ -27,6 +27,7 @@ import AssetPage from './pages/AssetPage';
 import ImportExportPage from './pages/ImportExportPage';
 import MapPage from './pages/MapPage';
 import MudikMapPage from './pages/MudikMapPage';
+import ActivityLogPage from './pages/ActivityLogPage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -58,6 +59,7 @@ const App: React.FC = () => {
             <Route path="/saran" element={<SuggestionBoxPage />} />
             <Route path="/organisasi" element={<OrganizationPage />} />
             <Route path="/users" element={<UserManagementPage />} />
+            <Route path="/log-aktivitas" element={<ActivityLogPage />} />
             <Route path="/pengaturan" element={<SettingsPage />} />
             <Route path="/import-export" element={<ImportExportPage />} />
           </Routes>

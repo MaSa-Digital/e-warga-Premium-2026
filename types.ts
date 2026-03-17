@@ -262,3 +262,12 @@ export interface SocialFundRecord {
   notes?: string;
   kasTransactionId?: string;
 }
+
+export interface ActivityLog {
+  id: string;
+  action: string;
+  module: string;
+  description: string;
+  user: string;
+  timestamp: string;
+}

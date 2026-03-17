@@ -169,6 +169,7 @@ export const NAV_ITEMS = [
   { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ['admin', 'petugas', 'warga'] },
   { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ['admin', 'petugas'] },
   { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ['admin'] },
+  { name: 'Log Aktivitas', path: '/log-aktivitas', icon: ICONS.DocumentText, roles: ['admin'] },
   { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ['admin'] },
   { name: 'Import/Export', path: '/import-export', icon: ICONS.DocumentText, roles: ['admin', 'petugas'] },
 ];
