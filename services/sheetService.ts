@@ -380,10 +380,11 @@ export const sheetService = {
       } catch (error: any) {
         // Suppress logging for permission errors for warga users to avoid console clutter
         const isPermissionError = error?.code === 401 || error?.code === 403;
-        const isWarga = localStorage.getItem('user_role') === 'warga';
         
-        if (!(isPermissionError && isWarga)) {
+        if (!isPermissionError) {
           console.error(`Appwrite error fetching ${collectionKey}:`, error);
+        } else {
+          console.warn(`Permission denied for ${collectionKey}. Falling back to local data.`);
         }
         const localData = sheetService.getLocalData() as any;
         return localData[collectionKey] || (defaultData as any)[collectionKey] || [];
@@ -815,7 +816,15 @@ export const sheetService = {
       user,
       timestamp: new Date().toISOString()
     };
-    return sheetService.addToCollection('activityLogs', log);
+    try {
+      return await sheetService.addToCollection('activityLogs', log);
+    } catch (error: any) {
+      if (error?.code === 401 || error?.code === 403) {
+        console.warn('Permission denied to add activity log. Please check Appwrite permissions for activityLogs collection.');
+        return;
+      }
+      console.error('Error adding to activityLogs:', error);
+    }
   },
 
   // Seed default admin and warga if they don't exist

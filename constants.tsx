@@ -134,7 +134,6 @@ export const NAV_ITEMS = [
     subItems: [
       { name: 'Semua warga', path: '/warga', roles: WARGA_ACCESS },
       { name: 'Import/Export Data', path: '/import-export', roles: ALL_STAFF },
-      { name: 'Denah RT', path: '/denah', roles: ALL_STAFF },
       { name: 'Verifikasi Baru', path: '/warga?filter=verifikasi', roles: ALL_STAFF },
       { name: 'Pindah', path: '/warga?filter=pindah', roles: ALL_STAFF },
       { name: 'Meninggal', path: '/warga?filter=meninggal', roles: ALL_STAFF },
@@ -148,11 +147,20 @@ export const NAV_ITEMS = [
     roles: ALL_ROLES,
     subItems: [
       { name: 'Data Mudik', path: '/mudik', roles: WARGA_ACCESS },
-      { name: 'Denah Mudik', path: '/mudik/denah', roles: ALL_STAFF },
       { name: 'Document SOP', path: 'EXTERNAL_SOP', roles: ALL_STAFF },
       { name: 'Satpam Jaga', path: '/mudik/jaga', roles: SATPAM_ACCESS },
       { name: 'Buku Tamu', path: '/mudik/tamu', roles: WARGA_ACCESS },
       { name: 'Paket', path: '/mudik/paket', roles: WARGA_ACCESS }
+    ]
+  },
+  {
+    name: 'Denah Warga',
+    path: '/denah',
+    icon: ICONS.Map,
+    roles: WARGA_ACCESS,
+    subItems: [
+      { name: 'Denah RT', path: '/denah', roles: WARGA_ACCESS },
+      { name: 'Denah Mudik', path: '/mudik/denah', roles: WARGA_ACCESS },
     ]
   },
   { 

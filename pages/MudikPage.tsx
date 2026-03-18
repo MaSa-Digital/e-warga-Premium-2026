@@ -195,10 +195,9 @@ const MudikPage: React.FC = () => {
     const gangMatch = filterGang ? record.gang === filterGang : true;
     const statusMatch = filterStatus ? record.status === filterStatus : true;
 
-    const isWarga = profile.role === 'warga';
-    const residentMatch = !isWarga || record.residentId === profile.appUser?.residentId;
-
-    return searchMatch && dateMatch && gangMatch && statusMatch && residentMatch;
+    // Allow warga to see all records if they have read access, 
+    // but they can only edit their own (handled by canEditRecord)
+    return searchMatch && dateMatch && gangMatch && statusMatch;
   });
 
   const toggleSelectAll = () => {
