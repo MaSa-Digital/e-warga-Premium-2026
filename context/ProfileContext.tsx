@@ -82,17 +82,11 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     try {
       console.log('Attempting login for:', username);
       const users = await sheetService.getUsers();
-      console.log('Fetched users count:', users.length);
-      if (users.length > 0) {
-        console.log('User document keys:', Object.keys(users[0]));
-      }
-      console.log('Users data (no passwords):', users.map(u => ({ ...u, password: '***' })));
       
       let user = users.find(u => {
         const uName = (u.username || (u as any).userName || (u as any).Username || (u as any).name || '').toString().trim().toLowerCase();
         const uPass = (u.password || (u as any).Password || (u as any).pass || '').toString();
         const matches = uName === username.trim().toLowerCase() && uPass === password;
-        if (matches) console.log('Robust match found for:', uName);
         return matches;
       });
       

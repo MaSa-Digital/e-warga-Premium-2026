@@ -356,9 +356,6 @@ export const sheetService = {
           Query.limit(5000),
           Query.orderDesc('$createdAt')
         ]);
-        if (collectionKey === 'users' && response.documents.length > 0) {
-          console.log('Raw Appwrite users document sample:', response.documents[0]);
-        }
         return response.documents.map(doc => {
           const item = { ...doc, id: doc.$id } as any;
           // Parse complex fields back from JSON string
@@ -752,13 +749,10 @@ export const sheetService = {
   // Seed default admin and warga if they don't exist
   checkAndSeedUsers: async (): Promise<void> => {
     if (!isAppwriteConfigured) {
-      console.log('Appwrite not configured, skipping seed');
       return;
     }
     try {
-      console.log('Checking for default users...');
       const users = await sheetService.getUsers();
-      console.log('Current users count:', users.length);
       
       // Check if osadarmawan exists specifically
       const osadarmawan = users.find(u => {
@@ -767,7 +761,6 @@ export const sheetService = {
       });
 
       if (!osadarmawan) {
-        console.log('Seeding osadarmawan...');
         const defaultAdmin: AppUser = {
           id: 'admin_osa',
           username: 'osadarmawan',
@@ -778,20 +771,15 @@ export const sheetService = {
           allowedMenus: []
         };
         await sheetService.addUser(defaultAdmin);
-        console.log('Default admin (osadarmawan) seeded successfully');
       } else {
         // Ensure password matches default if it's the admin account and they are having trouble
         const uPass = (osadarmawan.password || (osadarmawan as any).Password || (osadarmawan as any).pass || '').toString();
         if (uPass !== 'logik@123') {
-          console.log('Resetting osadarmawan password to default...');
           try {
             await sheetService.updateUser({ ...osadarmawan, password: 'logik@123' });
-            console.log('Password reset successful');
           } catch (e) {
-            console.error('Failed to reset password (likely permissions):', e);
+            // Ignore
           }
-        } else {
-          console.log('osadarmawan already exists with correct password');
         }
       }
 

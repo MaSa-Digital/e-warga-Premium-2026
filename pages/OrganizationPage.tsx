@@ -5,8 +5,10 @@ import { OrganizationMember, Resident } from '../types';
 import { Plus, Edit2, Trash2, Save, X, User, Search } from 'lucide-react';
 import AdminPasswordModal from '../components/AdminPasswordModal';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
+import { useProfile } from '../context/ProfileContext';
 
 const OrganizationPage: React.FC = () => {
+  const { profile } = useProfile();
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);

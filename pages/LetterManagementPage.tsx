@@ -96,9 +96,9 @@ const LetterManagementPage: React.FC = () => {
     
     if (section === 'config' && isStaff) {
       setView('config');
-    } else if (section === 'preview' && (isStaff || isWarga)) {
+    } else if (section === 'preview' && isStaff) {
       setView('preview');
-    } else if (section === 'history' && (isStaff || isWarga)) {
+    } else if (section === 'history' && isStaff) {
       setView('history');
     } else {
       setView('data');
