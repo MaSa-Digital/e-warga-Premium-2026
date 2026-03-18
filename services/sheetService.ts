@@ -356,6 +356,9 @@ export const sheetService = {
           Query.limit(5000),
           Query.orderDesc('$createdAt')
         ]);
+        if (collectionKey === 'users' && response.documents.length > 0) {
+          console.log('Raw Appwrite users document sample:', response.documents[0]);
+        }
         return response.documents.map(doc => {
           const item = { ...doc, id: doc.$id } as any;
           // Parse complex fields back from JSON string
@@ -748,15 +751,25 @@ export const sheetService = {
 
   // Seed default admin and warga if they don't exist
   checkAndSeedUsers: async (): Promise<void> => {
-    if (!isAppwriteConfigured) return;
+    if (!isAppwriteConfigured) {
+      console.log('Appwrite not configured, skipping seed');
+      return;
+    }
     try {
+      console.log('Checking for default users...');
       const users = await sheetService.getUsers();
+      console.log('Current users count:', users.length);
       
-      // Check if any admin exists (either 'admin' or 'osadarmawan' or any user with role 'admin')
-      const adminExists = users.some(u => u.username === 'admin' || u.username === 'osadarmawan' || u.role === 'admin');
-      if (!adminExists) {
+      // Check if osadarmawan exists specifically
+      const osadarmawan = users.find(u => {
+        const uName = (u.username || (u as any).userName || (u as any).Username || (u as any).name || '').toString().trim().toLowerCase();
+        return uName === 'osadarmawan';
+      });
+
+      if (!osadarmawan) {
+        console.log('Seeding osadarmawan...');
         const defaultAdmin: AppUser = {
-          id: 'admin',
+          id: 'admin_osa',
           username: 'osadarmawan',
           email: 'osadarmawan@gmail.com',
           password: 'logik@123',
@@ -765,14 +778,28 @@ export const sheetService = {
           allowedMenus: []
         };
         await sheetService.addUser(defaultAdmin);
-        console.log('Default admin seeded successfully');
+        console.log('Default admin (osadarmawan) seeded successfully');
+      } else {
+        // Ensure password matches default if it's the admin account and they are having trouble
+        const uPass = (osadarmawan.password || (osadarmawan as any).Password || (osadarmawan as any).pass || '').toString();
+        if (uPass !== 'logik@123') {
+          console.log('Resetting osadarmawan password to default...');
+          try {
+            await sheetService.updateUser({ ...osadarmawan, password: 'logik@123' });
+            console.log('Password reset successful');
+          } catch (e) {
+            console.error('Failed to reset password (likely permissions):', e);
+          }
+        } else {
+          console.log('osadarmawan already exists with correct password');
+        }
       }
 
-      // Check if warga exists
-      const wargaExists = users.some(u => u.username === 'warga' || u.role === 'warga');
-      if (!wargaExists) {
+      // Check if warga exists specifically
+      const warga = users.find(u => u.username && u.username.toLowerCase() === 'warga');
+      if (!warga) {
         const defaultWarga: AppUser = {
-          id: 'warga',
+          id: 'warga_default',
           username: 'warga',
           password: 'warga123',
           role: 'warga',
