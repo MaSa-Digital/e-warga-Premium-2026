@@ -279,6 +279,7 @@ export interface WAGatewayConfig {
   senderNumber: string;
   status: 'Connected' | 'Disconnected';
   updatedAt: string;
+  dueDate?: string;
 }
 
 export interface WAMessageTemplate {
@@ -287,4 +288,15 @@ export interface WAMessageTemplate {
   category: 'Tagihan' | 'Informasi' | 'Undangan' | 'Lainnya';
   content: string;
   variables: string[];
+}
+
+export interface WAMessageLog {
+  id: string;
+  recipientNumber: string;
+  recipientName: string;
+  message: string;
+  status: 'Sent' | 'Failed' | 'Pending';
+  timestamp: string;
+  type: 'Broadcast' | 'Manual' | 'Reminder';
+  error?: string;
 }

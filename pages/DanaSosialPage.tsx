@@ -46,12 +46,16 @@ const DanaSosialPage: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [socialData, residentData] = await Promise.all([
+      const [socialData, residentData, socialSettings] = await Promise.all([
         sheetService.getSocialFunds(),
-        sheetService.getResidents()
+        sheetService.getResidents(),
+        sheetService.getSocialFundSettings()
       ]);
       setRecords(socialData);
       setResidents(residentData.filter(r => r.status === 'Aktif'));
+      if (socialSettings) {
+        setSettings(socialSettings);
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -61,10 +65,6 @@ const DanaSosialPage: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-    const savedSettings = localStorage.getItem('social_fund_settings');
-    if (savedSettings) {
-      setSettings(JSON.parse(savedSettings));
-    }
     const handleClickOutside = (event: MouseEvent) => {
       if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
         setShowSuggestions(false);
@@ -442,8 +442,8 @@ const DanaSosialPage: React.FC = () => {
                 Batal
               </button>
               <button 
-                onClick={() => {
-                  localStorage.setItem('social_fund_settings', JSON.stringify(settings));
+                onClick={async () => {
+                  await sheetService.saveSocialFundSettings(settings);
                   setShowSettings(false);
                   alert('Pengaturan berhasil disimpan.');
                 }} 

@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query, Account } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate, WAMessageLog } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -35,6 +35,11 @@ const COLLECTIONS = {
   assets: import.meta.env.VITE_APPWRITE_ASSETS_COLLECTION_ID,
   assetLoans: import.meta.env.VITE_APPWRITE_ASSET_LOANS_COLLECTION_ID,
   activityLogs: import.meta.env.VITE_APPWRITE_ACTIVITY_LOGS_COLLECTION_ID,
+  waLogs: import.meta.env.VITE_APPWRITE_WA_LOGS_COLLECTION_ID,
+  waConfig: import.meta.env.VITE_APPWRITE_WA_CONFIG_COLLECTION_ID,
+  waTemplates: import.meta.env.VITE_APPWRITE_WA_TEMPLATES_COLLECTION_ID,
+  socialFundSettings: import.meta.env.VITE_APPWRITE_SOCIAL_FUND_SETTINGS_COLLECTION_ID,
+  systemFlags: import.meta.env.VITE_APPWRITE_SYSTEM_FLAGS_COLLECTION_ID,
 };
 
 const STORAGE_KEY = 'e_warga_db';
@@ -263,7 +268,8 @@ const defaultData = {
   packages: [],
   socialFund: [],
   assets: [],
-  activityLogs: []
+  activityLogs: [],
+  waLogs: []
 };
 
 const isAppwriteConfigured = !!(endpoint && projectId && DB_ID);
@@ -285,14 +291,40 @@ export const sheetService = {
     try {
       // Check if already logged in
       try {
-        await account.get();
-        return;
+        const session = await account.get();
+        if (session) return;
       } catch (e) {
         // Not logged in, create anonymous session
         await account.createAnonymousSession();
       }
     } catch (error) {
-      console.error('Appwrite Auth Error:', error);
+      console.error('Appwrite Anonymous Auth Error:', error);
+    }
+  },
+
+  loginAppwriteWithEmail: async (email: string, password?: string) => {
+    if (!isAppwriteConfigured) return;
+    try {
+      // Check if already logged in as this user
+      try {
+        const currentAccount = await account.get();
+        if (currentAccount.email === email) return;
+        // If logged in as someone else, logout first
+        await account.deleteSession('current');
+      } catch (e) {
+        // Not logged in, proceed
+      }
+
+      if (password) {
+        await account.createEmailPasswordSession(email, password);
+      } else {
+        // Fallback to anonymous if no password provided for some reason
+        await account.createAnonymousSession();
+      }
+    } catch (error) {
+      console.error('Appwrite Email Auth Error:', error);
+      // Fallback to anonymous on failure
+      await sheetService.loginAppwrite();
     }
   },
 
@@ -675,6 +707,11 @@ export const sheetService = {
   updatePackage: async (pkg: Package) => sheetService.updateInCollection('packages', pkg),
   deletePackage: async (id: string) => sheetService.deleteFromCollection('packages', id),
 
+  getWALogs: async (): Promise<WAMessageLog[]> => sheetService.fetchCollection<WAMessageLog>('waLogs'),
+  addWALog: async (log: WAMessageLog) => sheetService.addToCollection('waLogs', log),
+  updateWALog: async (log: WAMessageLog) => sheetService.updateInCollection('waLogs', log),
+  deleteWALog: async (id: string) => sheetService.deleteFromCollection('waLogs', id),
+
   getSocialFunds: async (): Promise<SocialFundRecord[]> => sheetService.fetchCollection<SocialFundRecord>('socialFund'),
   addSocialFund: async (record: SocialFundRecord) => sheetService.addToCollection('socialFund', record),
   updateSocialFund: async (record: SocialFundRecord) => sheetService.updateInCollection('socialFund', record),
@@ -811,6 +848,19 @@ export const sheetService = {
 
   // WA Gateway Config
   getWAConfig: async (): Promise<WAGatewayConfig> => {
+    if (isAppwriteConfigured && COLLECTIONS.waConfig) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.waConfig, [
+          Query.limit(1)
+        ]);
+        if (response.documents.length > 0) {
+          return response.documents[0] as unknown as WAGatewayConfig;
+        }
+      } catch (error) {
+        console.error('Error fetching WA config from Appwrite:', error);
+      }
+    }
+
     const stored = localStorage.getItem('wa_config');
     if (stored) return JSON.parse(stored);
     return {
@@ -819,16 +869,45 @@ export const sheetService = {
       apiKey: '',
       senderNumber: '',
       status: 'Disconnected',
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
+      dueDate: '10'
     };
   },
 
   saveWAConfig: async (config: WAGatewayConfig): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS.waConfig) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.waConfig, [
+          Query.limit(1)
+        ]);
+        
+        const { $id, $databaseId, $collectionId, $createdAt, $updatedAt, $permissions, ...data } = config as any;
+        
+        if (response.documents.length > 0) {
+          await databases.updateDocument(DB_ID, COLLECTIONS.waConfig, response.documents[0].$id, data);
+        } else {
+          await databases.createDocument(DB_ID, COLLECTIONS.waConfig, ID.unique(), data);
+        }
+      } catch (error) {
+        console.error('Error saving WA config to Appwrite:', error);
+      }
+    }
     localStorage.setItem('wa_config', JSON.stringify(config));
   },
 
   // WA Templates
   getWATemplates: async (): Promise<WAMessageTemplate[]> => {
+    if (isAppwriteConfigured && COLLECTIONS.waTemplates) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.waTemplates);
+        if (response.documents.length > 0) {
+          return response.documents as unknown as WAMessageTemplate[];
+        }
+      } catch (error) {
+        console.error('Error fetching WA templates from Appwrite:', error);
+      }
+    }
+
     const stored = localStorage.getItem('wa_templates');
     if (stored) return JSON.parse(stored);
     return [
@@ -836,8 +915,8 @@ export const sheetService = {
         id: '1',
         name: 'Tagihan Iuran Bulanan',
         category: 'Tagihan',
-        content: 'Halo [NAMA], ini adalah pengingat untuk iuran bulanan Anda di Blok [BLOK] No [NOMOR]. Mohon segera melakukan pembayaran. Terima kasih.',
-        variables: ['NAMA', 'BLOK', 'NOMOR']
+        content: 'Halo [NAMA], ini adalah pengingat untuk iuran bulanan Anda di Blok [BLOK] No [NOMOR]. Jatuh tempo tanggal [TGL_JATUH_TEMPO]. Mohon segera melakukan pembayaran. Terima kasih.',
+        variables: ['NAMA', 'BLOK', 'NOMOR', 'TGL_JATUH_TEMPO']
       },
       {
         id: '2',
@@ -850,7 +929,102 @@ export const sheetService = {
   },
 
   saveWATemplates: async (templates: WAMessageTemplate[]): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS.waTemplates) {
+      try {
+        // Simple sync: delete all and add all
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.waTemplates, [
+          Query.limit(100)
+        ]);
+        
+        for (const doc of response.documents) {
+          await databases.deleteDocument(DB_ID, COLLECTIONS.waTemplates, doc.$id);
+        }
+        
+        for (const template of templates) {
+          const { $id, $databaseId, $collectionId, $createdAt, $updatedAt, $permissions, ...data } = template as any;
+          await databases.createDocument(DB_ID, COLLECTIONS.waTemplates, ID.unique(), data);
+        }
+      } catch (error) {
+        console.error('Error saving WA templates to Appwrite:', error);
+      }
+    }
     localStorage.setItem('wa_templates', JSON.stringify(templates));
+  },
+
+  // Social Fund Settings
+  getSocialFundSettings: async (): Promise<{ period: string; maxTimes: number }> => {
+    if (isAppwriteConfigured && COLLECTIONS.socialFundSettings) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.socialFundSettings, [
+          Query.limit(1)
+        ]);
+        if (response.documents.length > 0) {
+          return {
+            period: response.documents[0].period,
+            maxTimes: response.documents[0].maxTimes
+          };
+        }
+      } catch (error) {
+        console.error('Error fetching social fund settings from Appwrite:', error);
+      }
+    }
+    const saved = localStorage.getItem('social_fund_settings');
+    return saved ? JSON.parse(saved) : { period: 'Sebulan', maxTimes: 2 };
+  },
+
+  saveSocialFundSettings: async (settings: { period: string; maxTimes: number }): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS.socialFundSettings) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.socialFundSettings, [
+          Query.limit(1)
+        ]);
+        if (response.documents.length > 0) {
+          await databases.updateDocument(DB_ID, COLLECTIONS.socialFundSettings, response.documents[0].$id, settings);
+        } else {
+          await databases.createDocument(DB_ID, COLLECTIONS.socialFundSettings, ID.unique(), settings);
+        }
+      } catch (error) {
+        console.error('Error saving social fund settings to Appwrite:', error);
+      }
+    }
+    localStorage.setItem('social_fund_settings', JSON.stringify(settings));
+  },
+
+  // System Flags (e.g., humas_seeded)
+  getSystemFlag: async (key: string): Promise<boolean> => {
+    if (isAppwriteConfigured && COLLECTIONS.systemFlags) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.systemFlags, [
+          Query.equal('key', key),
+          Query.limit(1)
+        ]);
+        if (response.documents.length > 0) {
+          return response.documents[0].value;
+        }
+      } catch (error) {
+        console.error(`Error fetching system flag ${key} from Appwrite:`, error);
+      }
+    }
+    return localStorage.getItem(key) === 'true';
+  },
+
+  setSystemFlag: async (key: string, value: boolean): Promise<void> => {
+    if (isAppwriteConfigured && COLLECTIONS.systemFlags) {
+      try {
+        const response = await databases.listDocuments(DB_ID, COLLECTIONS.systemFlags, [
+          Query.equal('key', key),
+          Query.limit(1)
+        ]);
+        if (response.documents.length > 0) {
+          await databases.updateDocument(DB_ID, COLLECTIONS.systemFlags, response.documents[0].$id, { value });
+        } else {
+          await databases.createDocument(DB_ID, COLLECTIONS.systemFlags, ID.unique(), { key, value });
+        }
+      } catch (error) {
+        console.error(`Error saving system flag ${key} to Appwrite:`, error);
+      }
+    }
+    localStorage.setItem(key, value.toString());
   },
 };
 

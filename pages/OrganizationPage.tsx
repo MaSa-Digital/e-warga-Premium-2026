@@ -38,7 +38,7 @@ const OrganizationPage: React.FC = () => {
     const seedHumas = async () => {
       if (members.length > 0 && residents.length > 0) {
         const hasHumas = members.some(m => m.position.toLowerCase() === 'humas');
-        const hasSeeded = localStorage.getItem('humas_seeded');
+        const hasSeeded = await sheetService.getSystemFlag('humas_seeded');
         
         if (!hasHumas && !hasSeeded) {
           const wachid = residents.find(r => r.kepalaKeluarga.toLowerCase().includes('wachid ansori'));
@@ -52,7 +52,7 @@ const OrganizationPage: React.FC = () => {
             };
             try {
               await sheetService.addOrganizationMember(newHumas);
-              localStorage.setItem('humas_seeded', 'true');
+              await sheetService.setSystemFlag('humas_seeded', true);
               fetchMembers();
             } catch (error) {
               console.error('Error seeding Humas:', error);

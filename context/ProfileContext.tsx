@@ -57,9 +57,14 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Sync role to sheetService
     if (profile.isLoggedIn && profile.role) {
       sheetService.setRole(profile.role);
-      sheetService.loginAppwrite();
+      // Use email login for all staff roles to enable Team-based permissions in Appwrite
+      if (profile.role !== 'warga' && profile.appUser) {
+        sheetService.loginAppwriteWithEmail(profile.email, profile.appUser.password);
+      } else {
+        sheetService.loginAppwrite();
+      }
     }
-  }, [profile.isLoggedIn, profile.role]);
+  }, [profile.isLoggedIn, profile.role, profile.email, profile.appUser]);
 
   const updateProfile = (newProfile: Partial<Profile>) => {
     setProfile(prev => {
@@ -134,7 +139,13 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setProfile(userProfile);
         localStorage.setItem('user_profile', JSON.stringify(userProfile));
         sheetService.setRole(userProfile.role);
-        await sheetService.loginAppwrite();
+        
+        // Use email login for all staff roles
+        if (user.role !== 'warga') {
+          await sheetService.loginAppwriteWithEmail(userProfile.email, user.password);
+        } else {
+          await sheetService.loginAppwrite();
+        }
         
         // Log activity
         sheetService.addActivityLog('LOGIN', 'Sistem', `User ${user.name} berhasil login`, user.name);

@@ -1,5 +1,6 @@
 
-import { Resident } from '../types';
+import { Resident, WAMessageLog } from '../types';
+import { sheetService } from './sheetService';
 
 export interface WASendOptions {
   apiKey: string;
@@ -8,6 +9,7 @@ export interface WASendOptions {
   onProgress?: (current: number, total: number) => void;
   onComplete?: (results: { success: number; failed: number }) => void;
   onLog?: (message: string) => void;
+  type?: 'Broadcast' | 'Manual' | 'Reminder';
 }
 
 class WAService {
@@ -46,7 +48,17 @@ class WAService {
   /**
    * Send a single message (Real API call)
    */
-  async sendMessage(apiKey: string, to: string, message: string, provider: string = 'Fonnte'): Promise<boolean> {
+  async sendMessage(
+    apiKey: string, 
+    to: string, 
+    message: string, 
+    provider: string = 'Fonnte',
+    recipientName: string = 'Unknown',
+    type: 'Broadcast' | 'Manual' | 'Reminder' = 'Manual'
+  ): Promise<boolean> {
+    let success = false;
+    let errorMsg = '';
+
     try {
       if (provider === 'Fonnte') {
         const response = await fetch('https://api.fonnte.com/send', {
@@ -61,10 +73,9 @@ class WAService {
           })
         });
         const data = await response.json();
-        console.log('Fonnte Response:', data);
-        return data.status === true;
+        success = data.status === true;
+        if (!success) errorMsg = data.reason || 'Unknown Fonnte error';
       } else if (provider === 'Wablas') {
-        // Wablas implementation (example)
         const response = await fetch('https://api.wablas.com/api/send-message', {
           method: 'POST',
           headers: {
@@ -77,14 +88,30 @@ class WAService {
           })
         });
         const data = await response.json();
-        return data.status === 'success';
+        success = data.status === 'success';
+        if (!success) errorMsg = data.message || 'Unknown Wablas error';
       }
-      
-      return false;
-    } catch (error) {
+    } catch (error: any) {
       console.error('WA Send Error:', error);
-      return false;
+      errorMsg = error.message || 'Network error';
+      success = false;
     }
+
+    // Log the message
+    const log: WAMessageLog = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      recipientNumber: to,
+      recipientName: recipientName,
+      message: message,
+      status: success ? 'Sent' : 'Failed',
+      timestamp: new Date().toISOString(),
+      type: type,
+      error: errorMsg
+    };
+    
+    await sheetService.addWALog(log);
+
+    return success;
   }
 
   /**
@@ -106,6 +133,7 @@ class WAService {
     let failedCount = 0;
     const total = residents.length;
     const delayMs = options.delayMs || 10000; // Default 10s
+    const type = options.type || 'Broadcast';
 
     options.onLog?.(`Starting broadcast to ${total} residents...`);
 
@@ -123,11 +151,19 @@ class WAService {
       const personalizedMessage = messageTemplate
         .replace(/\[NAMA\]/g, resident.kepalaKeluarga)
         .replace(/\[BLOK\]/g, resident.blok)
-        .replace(/\[NOMOR\]/g, resident.noRumah);
+        .replace(/\[NOMOR\]/g, resident.noRumah)
+        .replace(/\[GANG\]/g, resident.gang || '-');
 
       options.onLog?.(`[${i + 1}/${total}] Sending to ${resident.kepalaKeluarga} (${phone})...`);
       
-      const success = await this.sendMessage(options.apiKey, phone, personalizedMessage, options.provider);
+      const success = await this.sendMessage(
+        options.apiKey, 
+        phone, 
+        personalizedMessage, 
+        options.provider,
+        resident.kepalaKeluarga,
+        type
+      );
       
       if (success) {
         successCount++;

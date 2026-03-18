@@ -3,11 +3,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Resident, DueRecord } from '../types';
 import * as XLSX from 'xlsx';
-import { Download, Upload } from 'lucide-react';
+import { Download, Upload, MessageSquare } from 'lucide-react';
 import { excelService } from '../services/excelService';
 import AdminPasswordModal from '../components/AdminPasswordModal';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
 import { useProfile } from '../context/ProfileContext';
+import { Link } from 'react-router-dom';
 
 const DuesManagement: React.FC = () => {
   const { profile } = useProfile();
@@ -276,6 +277,22 @@ const DuesManagement: React.FC = () => {
           <p className="text-slate-500 text-sm">Monitor pembayaran bulanan, iuran gang, dan iuran sampah.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {['admin', 'bendahara', 'sekertaris'].includes(profile.role) && (
+            <Link 
+              to="/wa-gateway"
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
+            >
+              <MessageSquare className="w-4 h-4" />
+              Kirim Pengingat WA
+            </Link>
+          )}
+          <button 
+            onClick={handleExport}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition-all"
+          >
+            <Download className="w-4 h-4" />
+            Export
+          </button>
         </div>
       </div>
 
