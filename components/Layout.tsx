@@ -15,6 +15,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
+  const [otpStep, setOtpStep] = useState<1 | 2>(1);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [loginError, setLoginError] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState<string[]>(() => {
     const activeItem = NAV_ITEMS.find(item => 
@@ -51,7 +56,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   });
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
-  const { profile, login, register, logout } = useProfile();
+  const { profile, login, sendOTP, verifyOTP, register, logout } = useProfile();
 
   const filteredNavItems = NAV_ITEMS.filter(item => 
     item.roles.includes(profile.role)
@@ -63,6 +68,36 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         ? prev.filter(n => n !== name) 
         : [...prev, name]
     );
+  };
+
+  const handleSendOTP = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMessage(null);
+    setIsSendingOtp(true);
+    
+    const result = await sendOTP(phone);
+    setIsSendingOtp(false);
+    
+    if (result.success) {
+      setOtpStep(2);
+      setStatusMessage({ type: 'success', text: 'Kode OTP telah dikirim ke WhatsApp Anda.' });
+    } else {
+      setStatusMessage({ type: 'error', text: result.message || 'Gagal mengirim OTP.' });
+    }
+  };
+
+  const handleVerifyOTP = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMessage(null);
+    
+    const result = await verifyOTP(phone, otpCode);
+    if (result.success) {
+      setPhone('');
+      setOtpCode('');
+      setOtpStep(1);
+    } else {
+      setStatusMessage({ type: 'error', text: result.message || 'Kode OTP salah.' });
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -193,49 +228,146 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             )}
 
             {!isRegisterMode ? (
-              <form onSubmit={handleLogin} className="space-y-5">
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Username</label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
-                    </div>
-                    <input 
-                      type="text" 
-                      required
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
-                      placeholder="Masukkan username"
-                    />
-                  </div>
+              <div className="space-y-6">
+                {/* Login Method Toggle */}
+                <div className="flex p-1 bg-slate-100 rounded-2xl">
+                  <button 
+                    onClick={() => { setLoginMethod('password'); setStatusMessage(null); }}
+                    className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${loginMethod === 'password' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    Username
+                  </button>
+                  <button 
+                    onClick={() => { setLoginMethod('otp'); setStatusMessage(null); }}
+                    className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${loginMethod === 'otp' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    WhatsApp OTP
+                  </button>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Kata Sandi</label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
+
+                {loginMethod === 'password' ? (
+                  <form onSubmit={handleLogin} className="space-y-5">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Username</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          </svg>
+                        </div>
+                        <input 
+                          type="text" 
+                          required
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
+                          placeholder="Masukkan username"
+                        />
+                      </div>
                     </div>
-                    <input 
-                      type="password" 
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
-                      placeholder="••••••••"
-                    />
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Kata Sandi</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                          </svg>
+                        </div>
+                        <input 
+                          type="password" 
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
+                          placeholder="••••••••"
+                        />
+                      </div>
+                    </div>
+                    <button 
+                      type="submit"
+                      className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 active:scale-[0.98] mt-4"
+                    >
+                      Masuk Sekarang
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-5">
+                    {otpStep === 1 ? (
+                      <form onSubmit={handleSendOTP} className="space-y-5">
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Nomor WhatsApp</label>
+                          <div className="relative group">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-emerald-500 transition-colors">
+                              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                              </svg>
+                            </div>
+                            <input 
+                              type="tel" 
+                              required
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all"
+                              placeholder="Contoh: 08123456789"
+                            />
+                          </div>
+                          <p className="text-[10px] text-slate-400 ml-1 italic">* Gunakan nomor yang terdaftar di data warga.</p>
+                        </div>
+                        <button 
+                          type="submit"
+                          disabled={isSendingOtp}
+                          className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-sm hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-600/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          {isSendingOtp ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                              Mengirim...
+                            </>
+                          ) : 'Kirim Kode OTP'}
+                        </button>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleVerifyOTP} className="space-y-5">
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Kode OTP</label>
+                          <div className="relative group">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
+                              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                              </svg>
+                            </div>
+                            <input 
+                              type="text" 
+                              required
+                              maxLength={6}
+                              value={otpCode}
+                              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                              className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-center text-xl font-black tracking-[0.5em] outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
+                              placeholder="000000"
+                            />
+                          </div>
+                          <div className="flex justify-between items-center px-1">
+                            <p className="text-[10px] text-slate-400 italic">Dikirim ke: {phone}</p>
+                            <button 
+                              type="button"
+                              onClick={() => setOtpStep(1)}
+                              className="text-[10px] font-bold text-amber-600 hover:underline"
+                            >
+                              Ganti Nomor
+                            </button>
+                          </div>
+                        </div>
+                        <button 
+                          type="submit"
+                          className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 active:scale-[0.98]"
+                        >
+                          Verifikasi & Masuk
+                        </button>
+                      </form>
+                    )}
                   </div>
-                </div>
-                <button 
-                  type="submit"
-                  className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 active:scale-[0.98] mt-4"
-                >
-                  Masuk Sekarang
-                </button>
+                )}
+
                 <div className="pt-6 text-center">
                   <p className="text-sm text-slate-500">
                     Belum terdaftar?{' '}
@@ -248,7 +380,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     </button>
                   </p>
                 </div>
-              </form>
+              </div>
             ) : (
               <form onSubmit={handleRegister} className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

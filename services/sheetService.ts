@@ -317,14 +317,32 @@ export const sheetService = {
       }
 
       if (password) {
-        await account.createEmailPasswordSession(email, password);
+        try {
+          await account.createEmailPasswordSession(email, password);
+        } catch (loginErr: any) {
+          // If user not found (code 401/404 depending on Appwrite version/config)
+          // or if it's the first time the admin logs in, try to create the account
+          if (loginErr.code === 401 || loginErr.code === 404 || loginErr.message?.toLowerCase().includes('not found')) {
+            try {
+              // Try to create the account in Appwrite Auth
+              // We use a simple name from the email prefix
+              const name = email.split('@')[0];
+              await account.create(ID.unique(), email, password, name);
+              // Try login again after creation
+              await account.createEmailPasswordSession(email, password);
+            } catch (createErr) {
+              console.error('Failed to auto-create Appwrite Auth account:', createErr);
+              throw loginErr; // Throw original login error if creation fails
+            }
+          } else {
+            throw loginErr;
+          }
+        }
       } else {
-        // Fallback to anonymous if no password provided for some reason
         await account.createAnonymousSession();
       }
     } catch (error) {
       console.error('Appwrite Email Auth Error:', error);
-      // Fallback to anonymous on failure
       await sheetService.loginAppwrite();
     }
   },

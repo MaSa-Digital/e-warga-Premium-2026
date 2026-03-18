@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppUser } from '../types';
 import { sheetService } from '../services/sheetService';
+import { waService } from '../services/waService';
 
 interface Profile {
   name: string;
@@ -23,6 +24,8 @@ interface ProfileContextType {
   profile: Profile;
   updateProfile: (newProfile: Partial<Profile>) => void;
   login: (username: string, password?: string) => Promise<{ success: boolean; message?: string }>;
+  sendOTP: (phone: string) => Promise<{ success: boolean; message?: string }>;
+  verifyOTP: (phone: string, code: string) => Promise<{ success: boolean; message?: string }>;
   register: (userData: any, residentData: any) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   verifyAdminPassword: (password: string) => Promise<boolean>;
@@ -39,7 +42,7 @@ const defaultProfile: Profile = {
   rt: '011',
   rw: '008',
   gangs: ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'],
-  sopLink: 'https://drive.google.com',
+  sopLink: 'https://drive.google.com/file/d/1zlzSKfGmtsCdoTD2EdqJEsU_9x63p-yn/view?usp=drive_link',
   isLoggedIn: false
 };
 
@@ -50,6 +53,8 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const saved = localStorage.getItem('user_profile');
     return saved ? JSON.parse(saved) : defaultProfile;
   });
+
+  const [otpData, setOtpData] = useState<{ [phone: string]: { code: string; expiry: number } }>({});
 
   useEffect(() => {
     console.log('Appwrite Configured:', sheetService.useAppwrite());
@@ -178,6 +183,145 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const sendOTP = async (phone: string) => {
+    try {
+      const residents = await sheetService.getResidents();
+      const normalizedInput = waService.normalizePhoneNumber(phone);
+      
+      const resident = residents.find(r => {
+        const rPhone = waService.normalizePhoneNumber(r.noWhatsapp || '');
+        return rPhone === normalizedInput && rPhone.length > 0;
+      });
+
+      if (!resident) {
+        return { success: false, message: 'Nomor WhatsApp tidak terdaftar sebagai warga.' };
+      }
+
+      // Generate 6-digit OTP
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiry = Date.now() + 5 * 60 * 1000; // 5 minutes expiry
+
+      setOtpData(prev => ({
+        ...prev,
+        [normalizedInput]: { code, expiry }
+      }));
+
+      // Get WA Config
+      const waConfig = await sheetService.getWAConfig();
+      if (!waConfig.apiKey || waConfig.status !== 'Connected') {
+        // For testing/demo if not connected, we can log it to console
+        console.log(`[DEMO MODE] OTP for ${phone}: ${code}`);
+        // But we should still try to send if apiKey exists
+        if (!waConfig.apiKey) {
+          return { success: false, message: 'Gateway WhatsApp belum dikonfigurasi oleh Admin.' };
+        }
+      }
+
+      const message = `Kode OTP login E-Warga Anda adalah: *${code}*. Kode ini berlaku selama 5 menit. Jangan berikan kode ini kepada siapapun.`;
+      
+      const sent = await waService.sendMessage(
+        waConfig.apiKey,
+        normalizedInput,
+        message,
+        waConfig.provider,
+        resident.kepalaKeluarga,
+        'Manual'
+      );
+
+      if (sent) {
+        return { success: true };
+      } else {
+        return { success: false, message: 'Gagal mengirim OTP. Pastikan Gateway WA aktif.' };
+      }
+    } catch (error) {
+      console.error('Send OTP error', error);
+      return { success: false, message: 'Terjadi kesalahan sistem.' };
+    }
+  };
+
+  const verifyOTP = async (phone: string, code: string) => {
+    try {
+      const normalizedPhone = waService.normalizePhoneNumber(phone);
+      const stored = otpData[normalizedPhone];
+
+      if (!stored) {
+        return { success: false, message: 'Silakan minta kode OTP terlebih dahulu.' };
+      }
+
+      if (Date.now() > stored.expiry) {
+        return { success: false, message: 'Kode OTP sudah kadaluarsa.' };
+      }
+
+      if (stored.code !== code) {
+        return { success: false, message: 'Kode OTP salah.' };
+      }
+
+      // OTP Correct, find resident and login
+      const residents = await sheetService.getResidents();
+      const resident = residents.find(r => waService.normalizePhoneNumber(r.noWhatsapp || '') === normalizedPhone);
+
+      if (!resident) {
+        return { success: false, message: 'Data warga tidak ditemukan.' };
+      }
+
+      // Find or create user account
+      const users = await sheetService.getUsers();
+      const formattedUsername = `${resident.blok || ''}${resident.noRumah || ''}`.replace(/\s+/g, '').toLowerCase();
+      
+      let user = users.find(u => u.username.replace(/\s+/g, '').toLowerCase() === formattedUsername);
+
+      if (!user) {
+        // Auto-create user account
+        const newUser: AppUser = {
+          id: `user_${resident.id}_${formattedUsername}`,
+          username: formattedUsername,
+          password: formattedUsername, // Default password same as username
+          role: 'warga',
+          name: resident.kepalaKeluarga,
+          residentId: resident.id,
+          noKK: resident.noKK,
+          allowedMenus: []
+        };
+        await sheetService.addUser(newUser);
+        user = newUser;
+      }
+
+      // Check verification status
+      if (resident.status === 'Menunggu Verifikasi') {
+        return { success: false, message: 'Akun Anda sedang menunggu verifikasi dari Admin.' };
+      }
+
+      const userProfile: Profile = {
+        ...profile,
+        name: user.name,
+        email: (user as any).email || `${user.username}@rt011.com`,
+        role: user.role as any,
+        photo: `https://ui-avatars.com/api/?name=${user.name}&background=random`,
+        appUser: user,
+        isLoggedIn: true
+      };
+
+      setProfile(userProfile);
+      localStorage.setItem('user_profile', JSON.stringify(userProfile));
+      sheetService.setRole(userProfile.role);
+      await sheetService.loginAppwrite();
+      
+      // Clear OTP
+      setOtpData(prev => {
+        const next = { ...prev };
+        delete next[normalizedPhone];
+        return next;
+      });
+
+      sheetService.addActivityLog('LOGIN_OTP', 'Sistem', `User ${user.name} login via WhatsApp OTP`, user.name);
+
+      return { success: true };
+    } catch (error) {
+      console.error('Verify OTP error', error);
+      return { success: false, message: 'Terjadi kesalahan sistem.' };
+    }
+  };
+
   const register = async (userData: any, residentData: any) => {
     try {
       // Check if username already exists
@@ -213,7 +357,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   return (
-    <ProfileContext.Provider value={{ profile, updateProfile, login, register, logout, verifyAdminPassword }}>
+    <ProfileContext.Provider value={{ profile, updateProfile, login, sendOTP, verifyOTP, register, logout, verifyAdminPassword }}>
       {children}
     </ProfileContext.Provider>
   );

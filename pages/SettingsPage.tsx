@@ -20,7 +20,7 @@ const SettingsPage: React.FC = () => {
     rt: profile.rt || '011',
     rw: profile.rw || '008',
     gangs: profile.gangs || [],
-    sopLink: profile.sopLink || 'https://drive.google.com'
+    sopLink: profile.sopLink || 'https://drive.google.com/file/d/1zlzSKfGmtsCdoTD2EdqJEsU_9x63p-yn/view?usp=drive_link'
   });
   const [passwords, setPasswords] = useState({
     oldPassword: '',
