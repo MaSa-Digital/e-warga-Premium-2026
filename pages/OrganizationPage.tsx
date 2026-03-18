@@ -144,6 +144,8 @@ const OrganizationPage: React.FC = () => {
     }
   };
 
+  const canEdit = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+
   const OrganizationCard: React.FC<{ 
     member: OrganizationMember; 
     onEdit: (m: OrganizationMember) => void; 
@@ -152,14 +154,16 @@ const OrganizationPage: React.FC = () => {
     isSmall?: boolean;
   }> = ({ member, onEdit, onDelete, isTop, isSmall }) => (
     <div className={`bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all relative group ${isTop ? 'p-8 w-64' : isSmall ? 'p-4 w-48' : 'p-6 w-56'}`}>
-      <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button onClick={() => onEdit(member)} className="p-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50">
-          <Edit2 size={12} />
-        </button>
-        <button onClick={() => onDelete(member.id)} className="p-1.5 bg-white border border-slate-200 text-rose-600 rounded-lg hover:bg-rose-50">
-          <Trash2 size={12} />
-        </button>
-      </div>
+      {canEdit && (
+        <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button onClick={() => onEdit(member)} className="p-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50">
+            <Edit2 size={12} />
+          </button>
+          <button onClick={() => onDelete(member.id)} className="p-1.5 bg-white border border-slate-200 text-rose-600 rounded-lg hover:bg-rose-50">
+            <Trash2 size={12} />
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-col items-center text-center space-y-3">
         <div className={`${isTop ? 'w-24 h-24' : isSmall ? 'w-14 h-14' : 'w-18 h-18'} bg-slate-100 rounded-full flex items-center justify-center text-slate-400 border-2 border-white shadow-inner overflow-hidden`}>
@@ -203,13 +207,15 @@ const OrganizationPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">Struktur Organisasi RT</h1>
           <p className="text-slate-500 text-sm">Pengurus Rukun Tetangga periode aktif.</p>
         </div>
-        <button
-          onClick={() => handleOpenModal()}
-          className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg"
-        >
-          <Plus size={18} />
-          Tambah Pengurus
-        </button>
+        {canEdit && (
+          <button
+            onClick={() => handleOpenModal()}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg"
+          >
+            <Plus size={18} />
+            Tambah Pengurus
+          </button>
+        )}
       </div>
 
       <div className="flex flex-col items-center space-y-12 py-8">

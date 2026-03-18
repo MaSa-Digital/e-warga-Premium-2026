@@ -151,8 +151,8 @@ export const NAV_ITEMS = [
       { name: 'Denah Mudik', path: '/mudik/denah', roles: ALL_STAFF },
       { name: 'Document SOP', path: 'EXTERNAL_SOP', roles: ALL_STAFF },
       { name: 'Satpam Jaga', path: '/mudik/jaga', roles: SATPAM_ACCESS },
-      { name: 'Buku Tamu', path: '/mudik/tamu', roles: SATPAM_ACCESS },
-      { name: 'Paket', path: '/mudik/paket', roles: SATPAM_ACCESS }
+      { name: 'Buku Tamu', path: '/mudik/tamu', roles: WARGA_ACCESS },
+      { name: 'Paket', path: '/mudik/paket', roles: WARGA_ACCESS }
     ]
   },
   { 
@@ -193,10 +193,10 @@ export const NAV_ITEMS = [
     name: 'Laporan', 
     path: '/grafik-laporan', 
     icon: ICONS.ChartBar, 
-    roles: ALL_STAFF,
+    roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Grafik Statistik', path: '/grafik-laporan', roles: ALL_STAFF },
-      { name: 'Cetak Dokumen/Laporan', path: '/laporan', roles: ALL_STAFF },
+      { name: 'Grafik Statistik', path: '/grafik-laporan', roles: WARGA_ACCESS },
+      { name: 'Cetak Dokumen/Laporan', path: '/laporan', roles: WARGA_ACCESS },
       { name: 'Log Aktivitas', path: '/log-aktivitas', roles: ALL_STAFF },
     ]
   },
@@ -212,7 +212,7 @@ export const NAV_ITEMS = [
       { name: 'Riwayat Surat', path: '/surat?section=history', roles: WARGA_ACCESS },
     ]
   },
-  { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ALL_STAFF },
+  { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: WARGA_ACCESS },
   { name: 'WA Gateway', path: '/wa-gateway', icon: ICONS.MessageSquare, roles: ALL_STAFF },
   { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ALL_STAFF },
   { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ALL_STAFF },

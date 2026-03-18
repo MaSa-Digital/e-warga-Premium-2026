@@ -163,17 +163,17 @@ const PackagePage: React.FC = () => {
   const filteredPackages = packages.filter(pkg => {
     if (['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'satpam'].includes(profile.role)) return true;
     if (profile.role === 'warga') {
-      const resident = residents.find(r => r.id === pkg.residentId);
+      const resident = residents.find(r => r.id === pkg.recipientResidentId);
       return resident?.noKK === profile.appUser?.noKK;
     }
     return false;
   });
 
   const stats = {
-    total: packages.length,
-    waiting: packages.filter(p => p.status === 'Diterima Satpam').length,
-    pickedUp: packages.filter(p => p.status === 'Diambil Warga').length,
-    today: packages.filter(p => p.arrivalDate === new Date().toISOString().split('T')[0]).length
+    total: filteredPackages.length,
+    waiting: filteredPackages.filter(p => p.status === 'Diterima Satpam').length,
+    pickedUp: filteredPackages.filter(p => p.status === 'Diambil Warga').length,
+    today: filteredPackages.filter(p => p.arrivalDate === new Date().toISOString().split('T')[0]).length
   };
 
   return (
@@ -267,43 +267,47 @@ const PackagePage: React.FC = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <th className="px-6 py-4 w-10">
-                  <input 
-                    type="checkbox" 
-                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                    checked={packages.length > 0 && selectedIds.length === packages.length}
-                    onChange={toggleSelectAll}
-                  />
-                </th>
+                {canEdit && (
+                  <th className="px-6 py-4 w-10">
+                    <input 
+                      type="checkbox" 
+                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                      checked={filteredPackages.length > 0 && selectedIds.length === filteredPackages.length}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
+                )}
                 <th className="px-6 py-4">Waktu Terima</th>
                 <th className="px-6 py-4">Penerima</th>
                 <th className="px-6 py-4">Kurir</th>
                 <th className="px-6 py-4">Diterima Oleh</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Diambil Pada</th>
-                <th className="px-6 py-4 text-right">Aksi</th>
+                {canEdit && <th className="px-6 py-4 text-right">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
+                  <td colSpan={canEdit ? 8 : 7} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
                 </tr>
-              ) : packages.length === 0 ? (
+              ) : filteredPackages.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">Belum ada data paket.</td>
+                  <td colSpan={canEdit ? 8 : 7} className="px-6 py-8 text-center text-slate-500">Belum ada data paket.</td>
                 </tr>
               ) : (
-                packages.map((pkg) => (
+                filteredPackages.map((pkg) => (
                   <tr key={pkg.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(pkg.id) ? 'bg-slate-50' : ''}`}>
-                    <td className="px-6 py-4">
-                      <input 
-                        type="checkbox" 
-                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                        checked={selectedIds.includes(pkg.id)}
-                        onChange={() => toggleSelectOne(pkg.id)}
-                      />
-                    </td>
+                    {canEdit && (
+                      <td className="px-6 py-4">
+                        <input 
+                          type="checkbox" 
+                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                          checked={selectedIds.includes(pkg.id)}
+                          onChange={() => toggleSelectOne(pkg.id)}
+                        />
+                      </td>
+                    )}
                     <td className="px-6 py-4 text-slate-600 text-xs">
                       <div className="font-bold text-slate-900">{pkg.arrivalDate}</div>
                       <div>{pkg.arrivalTime}</div>

@@ -79,11 +79,21 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const login = async (username: string, password?: string) => {
     try {
+      console.log('Attempting login for:', username);
       const users = await sheetService.getUsers();
+      console.log('Fetched users count:', users.length);
+      
       let user = users.find(u => u.username === username && u.password === password);
       
+      if (user) {
+        console.log('User found:', user.username, 'Role:', user.role);
+      } else {
+        console.log('User not found with provided credentials');
+      }
+
       // Support Blok + NoRumah as username & password for residents who don't have an account yet
       if (!user && username === password) {
+        console.log('Checking for resident auto-login...');
         const residents = await sheetService.getResidents();
         const formattedUsername = username.replace(/\s+/g, '').toLowerCase();
         
@@ -93,10 +103,12 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
         
         if (resident) {
+          console.log('Resident found for auto-login:', resident.kepalaKeluarga);
           // Check if this resident already has a user account
           const existingUser = users.find(u => u.username.replace(/\s+/g, '').toLowerCase() === formattedUsername);
           
           if (!existingUser) {
+            console.log('Auto-creating user account for resident...');
             // Auto-create user account for this resident
             const newUser: AppUser = {
               id: `user_${resident.id}_${formattedUsername}`,
@@ -111,6 +123,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
             await sheetService.addUser(newUser);
             user = newUser;
           } else if (existingUser.password === password) {
+            console.log('Existing resident user account found');
             // They already have an account and the password matches
             user = existingUser;
           }

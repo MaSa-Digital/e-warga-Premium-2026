@@ -752,21 +752,24 @@ export const sheetService = {
     try {
       const users = await sheetService.getUsers();
       
-      const adminExists = users.some(u => u.username === 'admin');
+      // Check if any admin exists (either 'admin' or 'osadarmawan' or any user with role 'admin')
+      const adminExists = users.some(u => u.username === 'admin' || u.username === 'osadarmawan' || u.role === 'admin');
       if (!adminExists) {
         const defaultAdmin: AppUser = {
           id: 'admin',
-          username: 'admin',
-          password: '123',
+          username: 'osadarmawan',
+          email: 'osadarmawan@gmail.com',
+          password: 'logik@123',
           role: 'admin',
-          name: 'Super Admin',
+          name: 'Osa Darmawan',
           allowedMenus: []
         };
         await sheetService.addUser(defaultAdmin);
         console.log('Default admin seeded successfully');
       }
 
-      const wargaExists = users.some(u => u.username === 'warga');
+      // Check if warga exists
+      const wargaExists = users.some(u => u.username === 'warga' || u.role === 'warga');
       if (!wargaExists) {
         const defaultWarga: AppUser = {
           id: 'warga',

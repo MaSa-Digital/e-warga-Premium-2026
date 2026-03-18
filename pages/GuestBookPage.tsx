@@ -329,42 +329,46 @@ const GuestBookPage: React.FC = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <th className="px-6 py-4 w-10">
-                  <input 
-                    type="checkbox" 
-                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                    checked={filteredGuests.length > 0 && selectedIds.length === filteredGuests.length}
-                    onChange={toggleSelectAll}
-                  />
-                </th>
+                {canEdit && (
+                  <th className="px-6 py-4 w-10">
+                    <input 
+                      type="checkbox" 
+                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                      checked={filteredGuests.length > 0 && selectedIds.length === filteredGuests.length}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
+                )}
                 <th className="px-6 py-4">Waktu</th>
                 <th className="px-6 py-4">Nama Tamu</th>
                 <th className="px-6 py-4">Tipe & Status</th>
                 <th className="px-6 py-4">Mengunjungi</th>
                 <th className="px-6 py-4">Kendaraan</th>
-                <th className="px-6 py-4 text-right">Aksi</th>
+                {canEdit && <th className="px-6 py-4 text-right">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
+                  <td colSpan={canEdit ? 7 : 5} className="px-6 py-8 text-center text-slate-500">Memuat data...</td>
                 </tr>
               ) : filteredGuests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-slate-500">Belum ada data tamu.</td>
+                  <td colSpan={canEdit ? 7 : 5} className="px-6 py-8 text-center text-slate-500">Belum ada data tamu.</td>
                 </tr>
               ) : (
                 filteredGuests.map((guest) => (
                   <tr key={guest.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(guest.id) ? 'bg-slate-50' : ''}`}>
-                    <td className="px-6 py-4">
-                      <input 
-                        type="checkbox" 
-                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                        checked={selectedIds.includes(guest.id)}
-                        onChange={() => toggleSelectOne(guest.id)}
-                      />
-                    </td>
+                    {canEdit && (
+                      <td className="px-6 py-4">
+                        <input 
+                          type="checkbox" 
+                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                          checked={selectedIds.includes(guest.id)}
+                          onChange={() => toggleSelectOne(guest.id)}
+                        />
+                      </td>
+                    )}
                     <td className="px-6 py-4 text-slate-600 text-xs">
                       <div className="font-bold text-slate-900">{guest.visitDate}</div>
                       <div>{guest.visitTime}</div>
