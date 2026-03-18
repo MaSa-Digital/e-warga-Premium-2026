@@ -44,31 +44,43 @@ class WAService {
   }
 
   /**
-   * Send a single message (Mock API call)
+   * Send a single message (Real API call)
    */
-  async sendMessage(apiKey: string, to: string, message: string): Promise<boolean> {
+  async sendMessage(apiKey: string, to: string, message: string, provider: string = 'Fonnte'): Promise<boolean> {
     try {
-      // In a real scenario, you would call Fonnte/Wablas API here
-      // Example Fonnte:
-      /*
-      const response = await fetch('https://api.fonnte.com/send', {
-        method: 'POST',
-        headers: {
-          'Authorization': apiKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          target: to,
-          message: message
-        })
-      });
-      return response.ok;
-      */
+      if (provider === 'Fonnte') {
+        const response = await fetch('https://api.fonnte.com/send', {
+          method: 'POST',
+          headers: {
+            'Authorization': apiKey,
+          },
+          body: new URLSearchParams({
+            target: to,
+            message: message,
+            countryCode: '62', // Default to Indonesia
+          })
+        });
+        const data = await response.json();
+        console.log('Fonnte Response:', data);
+        return data.status === true;
+      } else if (provider === 'Wablas') {
+        // Wablas implementation (example)
+        const response = await fetch('https://api.wablas.com/api/send-message', {
+          method: 'POST',
+          headers: {
+            'Authorization': apiKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            phone: to,
+            message: message
+          })
+        });
+        const data = await response.json();
+        return data.status === 'success';
+      }
       
-      console.log(`Sending WA to ${to}: ${message.substring(0, 20)}...`);
-      // Simulate network delay
-      await this.delay(500);
-      return true;
+      return false;
     } catch (error) {
       console.error('WA Send Error:', error);
       return false;
@@ -115,7 +127,7 @@ class WAService {
 
       options.onLog?.(`[${i + 1}/${total}] Sending to ${resident.kepalaKeluarga} (${phone})...`);
       
-      const success = await this.sendMessage(options.apiKey, phone, personalizedMessage);
+      const success = await this.sendMessage(options.apiKey, phone, personalizedMessage, options.provider);
       
       if (success) {
         successCount++;

@@ -1,5 +1,5 @@
 
-import { Client, Databases, ID, Query } from 'appwrite';
+import { Client, Databases, ID, Query, Account } from 'appwrite';
 import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate } from '../types';
 
 const client = new Client();
@@ -11,6 +11,7 @@ if (endpoint && projectId) {
 }
 
 const databases = new Databases(client);
+const account = new Account(client);
 
 const DB_ID = import.meta.env.VITE_APPWRITE_DATABASE_ID;
 const COLLECTIONS = {
@@ -276,6 +277,32 @@ export const sheetService = {
   // Set current user role for permission checks
   setRole: (role: string) => {
     currentUserRole = role;
+  },
+
+  // Appwrite Auth integration
+  loginAppwrite: async () => {
+    if (!isAppwriteConfigured) return;
+    try {
+      // Check if already logged in
+      try {
+        await account.get();
+        return;
+      } catch (e) {
+        // Not logged in, create anonymous session
+        await account.createAnonymousSession();
+      }
+    } catch (error) {
+      console.error('Appwrite Auth Error:', error);
+    }
+  },
+
+  logoutAppwrite: async () => {
+    if (!isAppwriteConfigured) return;
+    try {
+      await account.deleteSession('current');
+    } catch (error) {
+      console.error('Appwrite Logout Error:', error);
+    }
   },
 
   // Fallback LocalStorage logic

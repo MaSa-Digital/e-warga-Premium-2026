@@ -24,7 +24,7 @@ interface ProfileContextType {
   updateProfile: (newProfile: Partial<Profile>) => void;
   login: (username: string, password?: string) => Promise<{ success: boolean; message?: string }>;
   register: (userData: any, residentData: any) => Promise<{ success: boolean; message?: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   verifyAdminPassword: (password: string) => Promise<boolean>;
 }
 
@@ -57,8 +57,9 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Sync role to sheetService
     if (profile.isLoggedIn && profile.role) {
       sheetService.setRole(profile.role);
+      sheetService.loginAppwrite();
     }
-  }, []);
+  }, [profile.isLoggedIn, profile.role]);
 
   const updateProfile = (newProfile: Partial<Profile>) => {
     setProfile(prev => {
@@ -133,6 +134,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setProfile(userProfile);
         localStorage.setItem('user_profile', JSON.stringify(userProfile));
         sheetService.setRole(userProfile.role);
+        await sheetService.loginAppwrite();
         
         // Log activity
         sheetService.addActivityLog('LOGIN', 'Sistem', `User ${user.name} berhasil login`, user.name);
@@ -162,10 +164,11 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
     setProfile(defaultProfile);
     localStorage.removeItem('user_profile');
     sheetService.setRole('warga');
+    await sheetService.logoutAppwrite();
   };
 
   const verifyAdminPassword = async (password: string): Promise<boolean> => {

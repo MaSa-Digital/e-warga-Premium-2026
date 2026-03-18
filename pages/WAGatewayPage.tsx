@@ -82,7 +82,7 @@ const WAGatewayPage: React.FC = () => {
     }
 
     const normalized = waService.normalizePhoneNumber(testNumber);
-    const success = await waService.sendMessage(config.apiKey, normalized, 'Ini adalah pesan tes dari E-Warga WA Gateway.');
+    const success = await waService.sendMessage(config.apiKey, normalized, 'Ini adalah pesan tes dari E-Warga WA Gateway.', config.provider);
     
     if (success) {
       alert('Pesan tes berhasil dikirim!');
