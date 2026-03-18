@@ -153,6 +153,7 @@ export interface OrganizationMember {
 export interface AppUser {
   id: string;
   username: string;
+  email?: string; // Optional email for Appwrite login
   password?: string; // Optional because we might not return it in list
   role: 'admin' | 'petugas' | 'staff' | 'bendahara' | 'sekertaris' | 'satpam' | 'warga';
   allowedMenus: string[]; // List of menu paths or names

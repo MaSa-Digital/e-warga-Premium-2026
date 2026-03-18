@@ -247,11 +247,12 @@ const defaultData = {
   users: [
     { 
       id: 'admin', 
-      username: 'admin', 
+      username: 'osadarmawan', 
+      email: 'osadarmawan@gmail.com',
       password: '123', // In a real app, hash this!
       role: 'admin', 
       allowedMenus: [], // Empty means all for admin
-      name: 'Super Admin' 
+      name: 'Osa Darmawan' 
     },
     {
       id: 'warga',

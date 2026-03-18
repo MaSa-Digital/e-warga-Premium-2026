@@ -130,7 +130,8 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const userProfile: Profile = {
           ...profile,
           name: user.name,
-          email: `${user.username}@rt011.com`,
+          // Use user's specific email if it exists, otherwise fallback to default format
+          email: (user as any).email || `${user.username}@rt011.com`,
           role: user.role as any,
           photo: `https://ui-avatars.com/api/?name=${user.name}&background=random`,
           appUser: user,
