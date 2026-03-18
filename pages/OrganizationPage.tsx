@@ -69,9 +69,14 @@ const OrganizationPage: React.FC = () => {
   const fetchMembers = async () => {
     try {
       const data = await sheetService.getOrganization();
-      setMembers(data.sort((a, b) => (a.order || 0) - (b.order || 0)));
+      if (data && data.length > 0) {
+        setMembers(data.sort((a, b) => (a.order || 0) - (b.order || 0)));
+      }
     } catch (error) {
-      console.error('Error fetching organization members:', error);
+      // Only log if not a permission error for warga
+      if (profile.role !== 'warga') {
+        console.error('Error fetching organization members:', error);
+      }
     } finally {
       setLoading(false);
     }
@@ -80,9 +85,13 @@ const OrganizationPage: React.FC = () => {
   const fetchResidents = async () => {
     try {
       const data = await sheetService.getResidents();
-      setResidents(data);
+      if (data && data.length > 0) {
+        setResidents(data);
+      }
     } catch (error) {
-      console.error('Error fetching residents:', error);
+      if (profile.role !== 'warga') {
+        console.error('Error fetching residents:', error);
+      }
     }
   };
 

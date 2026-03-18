@@ -446,8 +446,14 @@ const ResidentList: React.FC = () => {
       
       await fetchResidents();
       setIsModalOpen(false);
-    } catch (error) {
+      alert('Data berhasil disimpan!');
+    } catch (error: any) {
       console.error('Error saving resident:', error);
+      if (error?.code === 401 || error?.code === 403) {
+        alert('Gagal menyimpan: Anda tidak memiliki izin untuk mengubah data ini. Silakan hubungi Admin jika Anda merasa ini adalah kesalahan.');
+      } else {
+        alert('Gagal menyimpan data: ' + (error?.message || 'Terjadi kesalahan sistem.'));
+      }
     }
   };
 

@@ -196,8 +196,8 @@ export const NAV_ITEMS = [
     roles: WARGA_ACCESS,
     subItems: [
       { name: 'Grafik Statistik', path: '/grafik-laporan', roles: WARGA_ACCESS },
-      { name: 'Cetak Dokumen/Laporan', path: '/laporan', roles: ALL_STAFF },
-      { name: 'Log Aktivitas', path: '/log-aktivitas', roles: ALL_STAFF },
+      { name: 'Cetak Dokumen/Laporan', path: '/laporan', roles: ADMIN_ONLY },
+      { name: 'Log Aktivitas', path: '/log-aktivitas', roles: ADMIN_ONLY },
     ]
   },
   { 
@@ -207,9 +207,9 @@ export const NAV_ITEMS = [
     roles: WARGA_ACCESS,
     subItems: [
       { name: 'Data Pemohon', path: '/surat', roles: WARGA_ACCESS },
-      { name: 'Konfigurasi Surat', path: '/surat?section=config', roles: ALL_STAFF },
-      { name: 'Pratinjau Surat (A4)', path: '/surat?section=preview', roles: ALL_STAFF },
-      { name: 'Riwayat Surat', path: '/surat?section=history', roles: ALL_STAFF },
+      { name: 'Konfigurasi Surat', path: '/surat?section=config', roles: ADMIN_ONLY },
+      { name: 'Pratinjau Surat (A4)', path: '/surat?section=preview', roles: ADMIN_ONLY },
+      { name: 'Riwayat Surat', path: '/surat?section=history', roles: ADMIN_ONLY },
     ]
   },
   { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: WARGA_ACCESS },

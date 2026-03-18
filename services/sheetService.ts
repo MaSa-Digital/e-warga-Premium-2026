@@ -1,5 +1,5 @@
 
-import { Client, Databases, ID, Query, Account } from 'appwrite';
+import { Client, Databases, ID, Query, Account, Permission, Role } from 'appwrite';
 import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate, WAMessageLog } from '../types';
 
 const client = new Client();
@@ -377,8 +377,14 @@ export const sheetService = {
           }
           return item as unknown as T;
         });
-      } catch (error) {
-        console.error(`Appwrite error fetching ${collectionKey}:`, error);
+      } catch (error: any) {
+        // Suppress logging for permission errors for warga users to avoid console clutter
+        const isPermissionError = error?.code === 401 || error?.code === 403;
+        const isWarga = localStorage.getItem('user_role') === 'warga';
+        
+        if (!(isPermissionError && isWarga)) {
+          console.error(`Appwrite error fetching ${collectionKey}:`, error);
+        }
         const localData = sheetService.getLocalData() as any;
         return localData[collectionKey] || (defaultData as any)[collectionKey] || [];
       }
@@ -388,7 +394,7 @@ export const sheetService = {
   },
 
   // Generic adder
-  addToCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, item: any): Promise<void> => {
+  addToCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, item: any, customPermissions?: string[]): Promise<void> => {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
         const { id, ...data } = item;
@@ -455,7 +461,13 @@ export const sheetService = {
         let retries = 3;
         while (retries > 0) {
           try {
-            await databases.createDocument(DB_ID!, COLLECTIONS[collectionKey]!, ID.unique(), data);
+            await databases.createDocument(
+              DB_ID!, 
+              COLLECTIONS[collectionKey]!, 
+              ID.unique(), 
+              data,
+              customPermissions
+            );
             return;
           } catch (error: any) {
             if (error?.code === 429 && retries > 1) {
@@ -503,7 +515,8 @@ export const sheetService = {
   updateInCollection: async <T>(collectionKey: keyof typeof COLLECTIONS, item: any): Promise<void> => {
     if (isAppwriteConfigured && COLLECTIONS[collectionKey]) {
       try {
-        const { id, ...data } = item;
+        // Strip Appwrite system attributes and the 'id' field
+        const { id, $id, $createdAt, $updatedAt, $permissions, $databaseId, $collectionId, ...data } = item;
 
         // Stringify complex fields for Appwrite Text columns
         if (collectionKey === 'residents') {
@@ -575,13 +588,22 @@ export const sheetService = {
               await new Promise(resolve => setTimeout(resolve, 2000));
               continue;
             }
+            // If it's a permission error, we should probably throw it so the UI can inform the user
+            if (error?.code === 401 || error?.code === 403) {
+              console.error(`Appwrite permission error updating ${collectionKey}:`, error);
+              throw error;
+            }
             throw error;
           }
         }
       } catch (error) {
         console.error(`Appwrite error updating ${collectionKey}:`, error);
+        // Re-throw to let the UI handle it
+        throw error;
       }
     }
+    
+    // Fallback to local storage only if Appwrite is not configured or explicitly failed
     const data = sheetService.getLocalData();
     if (!data[collectionKey]) {
       data[collectionKey] = (defaultData as any)[collectionKey] || [];
@@ -669,12 +691,44 @@ export const sheetService = {
   deleteGarbageSchedule: async (id: string) => sheetService.deleteFromCollection('garbageSchedules', id),
 
   getLetters: async (): Promise<Letter[]> => sheetService.fetchCollection<Letter>('letters'),
-  addLetter: async (letter: Letter) => sheetService.addToCollection('letters', letter),
+  addLetter: async (letter: Letter): Promise<void> => {
+    const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
+    const permissions = [
+      Permission.read(Role.team('admins')),
+      Permission.update(Role.team('admins')),
+      Permission.delete(Role.team('admins')),
+      Permission.read(Role.team('secretaries')),
+      Permission.update(Role.team('secretaries')),
+    ];
+
+    if (currentUser && currentUser.id) {
+      permissions.push(Permission.read(Role.user(currentUser.id)));
+      permissions.push(Permission.update(Role.user(currentUser.id)));
+    }
+
+    await sheetService.addToCollection('letters', letter, permissions);
+  },
   updateLetter: async (letter: Letter) => sheetService.updateInCollection('letters', letter),
   deleteLetter: async (id: string) => sheetService.deleteFromCollection('letters', id),
   
   getSuggestions: async (): Promise<Suggestion[]> => sheetService.fetchCollection<Suggestion>('suggestions'),
-  addSuggestion: async (suggestion: Suggestion) => sheetService.addToCollection('suggestions', suggestion),
+  addSuggestion: async (suggestion: Suggestion): Promise<void> => {
+    const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
+    const permissions = [
+      Permission.read(Role.team('admins')),
+      Permission.update(Role.team('admins')),
+      Permission.delete(Role.team('admins')),
+      Permission.read(Role.team('secretaries')),
+      Permission.update(Role.team('secretaries')),
+    ];
+
+    if (currentUser && currentUser.id) {
+      permissions.push(Permission.read(Role.user(currentUser.id)));
+      permissions.push(Permission.update(Role.user(currentUser.id)));
+    }
+
+    await sheetService.addToCollection('suggestions', suggestion, permissions);
+  },
   updateSuggestion: async (suggestion: Suggestion) => sheetService.updateInCollection('suggestions', suggestion),
   deleteSuggestion: async (id: string) => sheetService.deleteFromCollection('suggestions', id),
 
@@ -689,7 +743,25 @@ export const sheetService = {
   deleteUser: async (id: string) => sheetService.deleteFromCollection('users', id),
 
   getMudikRecords: async (): Promise<MudikRecord[]> => sheetService.fetchCollection<MudikRecord>('mudik'),
-  addMudikRecord: async (record: MudikRecord) => sheetService.addToCollection('mudik', record),
+  addMudikRecord: async (record: MudikRecord): Promise<void> => {
+    const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
+    const permissions = [
+      Permission.read(Role.team('admins')),
+      Permission.update(Role.team('admins')),
+      Permission.delete(Role.team('admins')),
+      Permission.read(Role.team('secretaries')),
+      Permission.update(Role.team('secretaries')),
+      Permission.read(Role.team('security')),
+    ];
+
+    // If reported by a logged in user, give them read/update access to their own record
+    if (currentUser && currentUser.id) {
+      permissions.push(Permission.read(Role.user(currentUser.id)));
+      permissions.push(Permission.update(Role.user(currentUser.id)));
+    }
+
+    await sheetService.addToCollection('mudik', record, permissions);
+  },
   updateMudikRecord: async (record: MudikRecord) => sheetService.updateInCollection('mudik', record),
   deleteMudikRecord: async (id: string) => sheetService.deleteFromCollection('mudik', id),
 
@@ -810,15 +882,17 @@ export const sheetService = {
 
     let residentId = '';
     let noKK = residentData.noKK;
+    const newUserId = ID.unique();
 
     if (existingResident) {
       residentId = existingResident.id;
       noKK = existingResident.noKK;
     } else {
       // Create new resident with status 'Menunggu Verifikasi'
+      const resId = ID.unique();
       const newResident: Resident = {
         ...residentData,
-        id: ID.unique(),
+        id: resId,
         status: 'Menunggu Verifikasi',
         members: [
           {
@@ -837,13 +911,25 @@ export const sheetService = {
           }
         ]
       };
-      await sheetService.addResident(newResident);
-      residentId = newResident.id;
+      
+      // Set permissions: Admins/Secretaries can do everything, this specific user can read/update
+      const permissions = [
+        Permission.read(Role.team('admins')),
+        Permission.update(Role.team('admins')),
+        Permission.delete(Role.team('admins')),
+        Permission.read(Role.team('secretaries')),
+        Permission.update(Role.team('secretaries')),
+        Permission.read(Role.user(newUserId)),
+        Permission.update(Role.user(newUserId)),
+      ];
+
+      await sheetService.addToCollection('residents', newResident, permissions);
+      residentId = resId;
     }
 
     // 2. Create user account
     const newUser: AppUser = {
-      id: ID.unique(),
+      id: newUserId,
       username: userData.username,
       password: userData.password,
       role: 'warga',
@@ -852,7 +938,12 @@ export const sheetService = {
       noKK: noKK,
       allowedMenus: []
     };
-    await sheetService.addUser(newUser);
+    await sheetService.addToCollection('users', newUser, [
+      Permission.read(Role.team('admins')),
+      Permission.update(Role.team('admins')),
+      Permission.read(Role.user(newUserId)),
+      Permission.update(Role.user(newUserId)),
+    ]);
   },
 
   // ... other methods can be implemented similarly
