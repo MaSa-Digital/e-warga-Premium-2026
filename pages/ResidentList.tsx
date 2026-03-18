@@ -93,7 +93,7 @@ const ResidentList: React.FC = () => {
   const [newMember, setNewMember] = useState<Partial<FamilyMember>>({});
   const [editingMemberIndex, setEditingMemberIndex] = useState<number | null>(null);
 
-  const canAddFamily = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+  const canAddFamily = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'warga'].includes(profile.role);
   
   const canModifyResident = (resident: Resident) => {
     if (['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role)) return true;
@@ -165,7 +165,11 @@ const ResidentList: React.FC = () => {
     const matchesGang = filterGang ? ind.gang === filterGang : true;
     const matchesBlok = filterBlok ? ind.blok === filterBlok : true;
     
-    return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesSpecialFilter;
+    // Filter by noKK if user is warga
+    const isWarga = profile.role === 'warga';
+    const matchesResident = !isWarga || ind.noKK === profile.appUser?.noKK;
+    
+    return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesSpecialFilter && matchesResident;
   });
 
   const displayedIndividuals = displayLimit === 'all' 

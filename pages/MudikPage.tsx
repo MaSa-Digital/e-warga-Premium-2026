@@ -195,7 +195,10 @@ const MudikPage: React.FC = () => {
     const gangMatch = filterGang ? record.gang === filterGang : true;
     const statusMatch = filterStatus ? record.status === filterStatus : true;
 
-    return searchMatch && dateMatch && gangMatch && statusMatch;
+    const isWarga = profile.role === 'warga';
+    const residentMatch = !isWarga || record.residentId === profile.appUser?.residentId;
+
+    return searchMatch && dateMatch && gangMatch && statusMatch && residentMatch;
   });
 
   const toggleSelectAll = () => {

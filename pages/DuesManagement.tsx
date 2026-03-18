@@ -260,7 +260,12 @@ const DuesManagement: React.FC = () => {
     const matchesType = filterType === 'Semua Tipe' || due.type === filterType;
     const residentName = getResidentName(due.residentId).toLowerCase();
     const matchesSearch = residentName.includes(searchTerm.toLowerCase());
-    return matchesType && matchesSearch;
+    
+    // Filter by residentId if user is warga
+    const isWarga = profile.role === 'warga';
+    const matchesResident = !isWarga || due.residentId === profile.appUser?.residentId;
+    
+    return matchesType && matchesSearch && matchesResident;
   });
 
   return (

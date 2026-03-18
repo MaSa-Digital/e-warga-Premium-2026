@@ -127,7 +127,8 @@ export const NAV_ITEMS = [
     icon: ICONS.Users, 
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Semua Warga', path: '/warga', roles: WARGA_ACCESS },
+      { name: 'Semua warga', path: '/warga', roles: WARGA_ACCESS },
+      { name: 'Import/Export Data', path: '/import-export', roles: ALL_STAFF },
       { name: 'Denah RT', path: '/denah', roles: ALL_STAFF },
       { name: 'Verifikasi Baru', path: '/warga?filter=verifikasi', roles: ALL_STAFF },
       { name: 'Pindah', path: '/warga?filter=pindah', roles: ALL_STAFF },
@@ -149,16 +150,51 @@ export const NAV_ITEMS = [
       { name: 'Paket', path: '/mudik/paket', roles: SATPAM_ACCESS }
     ]
   },
-  { name: 'Iuran Warga', path: '/iuran', icon: ICONS.Wallet, roles: WARGA_ACCESS },
-  { name: 'Kas RT', path: '/kas-rt', icon: ICONS.ChartBar, roles: ALL_STAFF },
-  { name: 'Dana Sosial', path: '/dana-sosial', icon: ICONS.Heart, roles: ALL_STAFF },
-  { name: 'Aset RT & Gang', path: '/aset', icon: ICONS.Box, roles: ALL_STAFF },
-  { name: 'Kas Gang', path: '/kas-gang', icon: ICONS.Bank, roles: ALL_STAFF },
-  { name: 'Bank Sampah', path: '/bank-sampah', icon: ICONS.Recycle, roles: ALL_STAFF },
-  { name: 'Jadwal Sampah', path: '/sampah', icon: ICONS.Trash, roles: ALL_STAFF },
-  { name: 'Grafik Laporan', path: '/grafik-laporan', icon: ICONS.ChartBar, roles: ALL_STAFF },
-  { name: 'Pengumuman', path: '/pengumuman', icon: ICONS.Bell, roles: ALL_STAFF },
-  { name: 'Kegiatan', path: '/kegiatan', icon: ICONS.Calendar, roles: ALL_STAFF },
+  { 
+    name: 'Keuangan', 
+    path: '/iuran', 
+    icon: ICONS.Wallet, 
+    roles: WARGA_ACCESS,
+    subItems: [
+      { name: 'Iuran Warga', path: '/iuran', roles: WARGA_ACCESS },
+      { name: 'Kas RT', path: '/kas-rt', roles: ALL_STAFF },
+      { name: 'Kas Gang', path: '/kas-gang', roles: ALL_STAFF },
+      { name: 'Dana Sosial', path: '/dana-sosial', roles: ALL_STAFF },
+    ]
+  },
+  { 
+    name: 'Lingkungan & Aset', 
+    path: '/bank-sampah', 
+    icon: ICONS.Box, 
+    roles: ALL_STAFF,
+    subItems: [
+      { name: 'Bank Sampah', path: '/bank-sampah', roles: ALL_STAFF },
+      { name: 'Jadwal Sampah', path: '/sampah', roles: ALL_STAFF },
+      { name: 'Aset RT & Gang', path: '/aset', roles: ALL_STAFF },
+    ]
+  },
+  { 
+    name: 'Pusat Informasi', 
+    path: '/pengumuman', 
+    icon: ICONS.Bell, 
+    roles: ALL_STAFF,
+    subItems: [
+      { name: 'Pengumuman', path: '/pengumuman', roles: ALL_STAFF },
+      { name: 'Kegiatan', path: '/kegiatan', roles: ALL_STAFF },
+      { name: 'Kotak Saran', path: '/saran', roles: ALL_STAFF },
+    ]
+  },
+  { 
+    name: 'Laporan', 
+    path: '/grafik-laporan', 
+    icon: ICONS.ChartBar, 
+    roles: ALL_STAFF,
+    subItems: [
+      { name: 'Grafik Statistik', path: '/grafik-laporan', roles: ALL_STAFF },
+      { name: 'Cetak Dokumen/Laporan', path: '/laporan', roles: ALL_STAFF },
+      { name: 'Log Aktivitas', path: '/log-aktivitas', roles: ALL_STAFF },
+    ]
+  },
   { 
     name: 'Kelola Surat', 
     path: '/surat', 
@@ -167,15 +203,11 @@ export const NAV_ITEMS = [
     subItems: [
       { name: 'Data Pemohon', path: '/surat', roles: WARGA_ACCESS },
       { name: 'Konfigurasi Surat', path: '/surat?section=config', roles: ALL_STAFF },
-      { name: 'Pratinjau Surat (A4)', path: '/surat?section=preview', roles: ALL_STAFF },
-      { name: 'Riwayat Surat', path: '/surat?section=history', roles: ALL_STAFF },
+      { name: 'Pratinjau Surat (A4)', path: '/surat?section=preview', roles: WARGA_ACCESS },
+      { name: 'Riwayat Surat', path: '/surat?section=history', roles: WARGA_ACCESS },
     ]
   },
-  { name: 'Kotak Saran', path: '/saran', icon: ICONS.Mail, roles: ALL_STAFF },
   { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: ALL_STAFF },
-  { name: 'Cetak Laporan', path: '/laporan', icon: ICONS.Printer, roles: ALL_STAFF },
-  { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ADMIN_ONLY },
-  { name: 'Log Aktivitas', path: '/log-aktivitas', icon: ICONS.DocumentText, roles: ADMIN_ONLY },
-  { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ADMIN_ONLY },
-  { name: 'Import/Export', path: '/import-export', icon: ICONS.DocumentText, roles: ALL_STAFF },
+  { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ALL_STAFF },
+  { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ALL_STAFF },
 ];

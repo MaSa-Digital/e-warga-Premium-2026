@@ -92,12 +92,13 @@ const LetterManagementPage: React.FC = () => {
     const searchParams = new URLSearchParams(location.search);
     const section = searchParams.get('section');
     const isStaff = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
+    const isWarga = profile.role === 'warga';
     
     if (section === 'config' && isStaff) {
       setView('config');
-    } else if (section === 'preview' && isStaff) {
+    } else if (section === 'preview' && (isStaff || isWarga)) {
       setView('preview');
-    } else if (section === 'history') {
+    } else if (section === 'history' && (isStaff || isWarga)) {
       setView('history');
     } else {
       setView('data');
@@ -179,12 +180,14 @@ const LetterManagementPage: React.FC = () => {
         <div className="flex items-center gap-3">
           {view === 'preview' && (
             <>
-              <button 
-                onClick={() => setView('config')}
-                className="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all"
-              >
-                Edit Konfigurasi
-              </button>
+              {['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role) && (
+                <button 
+                  onClick={() => setView('config')}
+                  className="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all"
+                >
+                  Edit Konfigurasi
+                </button>
+              )}
               <button 
                 onClick={handleSaveLetter}
                 className="px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-md shadow-slate-900/20"
@@ -647,12 +650,17 @@ const LetterManagementPage: React.FC = () => {
                                           l.residentName.toLowerCase().includes(historySearch.toLowerCase());
                       const matchesType = filterType === 'Semua' || l.type === filterType;
                       const matchesStatus = filterStatus === 'Semua' || l.status === filterStatus;
+                      
                       const [y, m, d] = l.date.split('-');
                       const matchesDate = filterDate === 'Semua' || d === filterDate;
                       const matchesMonth = filterMonth === 'Semua' || m === filterMonth;
                       const matchesYear = filterYear === 'Semua' || y === filterYear;
+
+                      // Filter by residentId if user is warga
+                      const isWarga = profile.role === 'warga';
+                      const matchesResident = !isWarga || l.residentId === profile.appUser?.residentId;
                       
-                      return matchesSearch && matchesType && matchesStatus && matchesDate && matchesMonth && matchesYear;
+                      return matchesSearch && matchesType && matchesStatus && matchesDate && matchesMonth && matchesYear && matchesResident;
                     });
 
                     if (filteredLetters.length > 0) {
