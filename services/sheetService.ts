@@ -249,7 +249,7 @@ const defaultData = {
       id: 'admin', 
       username: 'osadarmawan', 
       email: 'osadarmawan@gmail.com',
-      password: '123', // In a real app, hash this!
+      password: 'logik@123', 
       role: 'admin', 
       allowedMenus: [], // Empty means all for admin
       name: 'Osa Darmawan' 
