@@ -271,3 +271,20 @@ export interface ActivityLog {
   user: string;
   timestamp: string;
 }
+
+export interface WAGatewayConfig {
+  id: string;
+  provider: 'Fonnte' | 'Wablas' | 'Custom';
+  apiKey: string;
+  senderNumber: string;
+  status: 'Connected' | 'Disconnected';
+  updatedAt: string;
+}
+
+export interface WAMessageTemplate {
+  id: string;
+  name: string;
+  category: 'Tagihan' | 'Informasi' | 'Undangan' | 'Lainnya';
+  content: string;
+  variables: string[];
+}

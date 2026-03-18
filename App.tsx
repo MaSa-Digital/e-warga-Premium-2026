@@ -28,6 +28,7 @@ import ImportExportPage from './pages/ImportExportPage';
 import MapPage from './pages/MapPage';
 import MudikMapPage from './pages/MudikMapPage';
 import ActivityLogPage from './pages/ActivityLogPage';
+import WAGatewayPage from './pages/WAGatewayPage';
 import { ProfileProvider } from './context/ProfileContext';
 
 const App: React.FC = () => {
@@ -58,6 +59,7 @@ const App: React.FC = () => {
             <Route path="/laporan" element={<ReportPage />} />
             <Route path="/saran" element={<SuggestionBoxPage />} />
             <Route path="/organisasi" element={<OrganizationPage />} />
+            <Route path="/wa-gateway" element={<WAGatewayPage />} />
             <Route path="/users" element={<UserManagementPage />} />
             <Route path="/log-aktivitas" element={<ActivityLogPage />} />
             <Route path="/pengaturan" element={<SettingsPage />} />

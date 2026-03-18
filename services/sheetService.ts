@@ -1,6 +1,6 @@
 
 import { Client, Databases, ID, Query } from 'appwrite';
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog } from '../types';
+import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate } from '../types';
 
 const client = new Client();
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT;
@@ -780,6 +780,50 @@ export const sheetService = {
       return (sheetService.getLocalData() as any).trashSchedules || [];
     }
     return (sheetService.getLocalData() as any).trashSchedules || [];
+  },
+
+  // WA Gateway Config
+  getWAConfig: async (): Promise<WAGatewayConfig> => {
+    const stored = localStorage.getItem('wa_config');
+    if (stored) return JSON.parse(stored);
+    return {
+      id: '1',
+      provider: 'Fonnte',
+      apiKey: '',
+      senderNumber: '',
+      status: 'Disconnected',
+      updatedAt: new Date().toISOString()
+    };
+  },
+
+  saveWAConfig: async (config: WAGatewayConfig): Promise<void> => {
+    localStorage.setItem('wa_config', JSON.stringify(config));
+  },
+
+  // WA Templates
+  getWATemplates: async (): Promise<WAMessageTemplate[]> => {
+    const stored = localStorage.getItem('wa_templates');
+    if (stored) return JSON.parse(stored);
+    return [
+      {
+        id: '1',
+        name: 'Tagihan Iuran Bulanan',
+        category: 'Tagihan',
+        content: 'Halo [NAMA], ini adalah pengingat untuk iuran bulanan Anda di Blok [BLOK] No [NOMOR]. Mohon segera melakukan pembayaran. Terima kasih.',
+        variables: ['NAMA', 'BLOK', 'NOMOR']
+      },
+      {
+        id: '2',
+        name: 'Ajakan Kerja Bakti',
+        category: 'Informasi',
+        content: 'Halo [NAMA], mari bergabung dalam kegiatan kerja bakti hari Minggu ini pukul 07.00 di lingkungan kita. Kebersihan adalah tanggung jawab bersama.',
+        variables: ['NAMA']
+      }
+    ];
+  },
+
+  saveWATemplates: async (templates: WAMessageTemplate[]): Promise<void> => {
+    localStorage.setItem('wa_templates', JSON.stringify(templates));
   },
 };
 
