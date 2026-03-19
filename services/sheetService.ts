@@ -263,7 +263,32 @@ const defaultData = {
       name: 'Warga Default'
     }
   ],
-  mudik: [],
+  mudik: [
+    {
+      id: '1',
+      residentId: '1',
+      departureDate: '2024-04-05',
+      returnDate: '2024-04-15',
+      destination: 'Yogyakarta',
+      transportation: 'Kereta Api',
+      status: 'Dalam Perjalanan',
+      notes: 'Tolong periksa rumah setiap malam.',
+      reportedAt: '2024-04-01T10:00:00Z',
+      reportedBy: 'Abd Rohman'
+    },
+    {
+      id: '2',
+      residentId: '2',
+      departureDate: '2024-04-06',
+      returnDate: '2024-04-14',
+      destination: 'Solo',
+      transportation: 'Mobil Pribadi',
+      status: 'Selesai',
+      notes: 'Titip kunci di pos satpam.',
+      reportedAt: '2024-04-02T14:30:00Z',
+      reportedBy: 'Osa Darmawan'
+    }
+  ],
   security: [],
   guestbook: [],
   packages: [],
@@ -476,6 +501,16 @@ export const sheetService = {
         if (collectionKey === 'organization') {
           if (data.order !== undefined) data.order = Math.round(Number(data.order));
         }
+        if (collectionKey === 'mudik') {
+          delete data.residentName;
+          delete data.alamat;
+          delete data.blok;
+          delete data.noRumah;
+          delete data.gang;
+          delete data.transportation;
+          delete data.reportedAt;
+          delete data.reportedBy;
+        }
 
         let retries = 3;
         while (retries > 0) {
@@ -595,6 +630,16 @@ export const sheetService = {
         if (collectionKey === 'organization') {
           if (data.order !== undefined) data.order = Math.round(Number(data.order));
         }
+        if (collectionKey === 'mudik') {
+          delete data.residentName;
+          delete data.alamat;
+          delete data.blok;
+          delete data.noRumah;
+          delete data.gang;
+          delete data.transportation;
+          delete data.reportedAt;
+          delete data.reportedBy;
+        }
 
         let retries = 3;
         while (retries > 0) {
@@ -711,42 +756,14 @@ export const sheetService = {
 
   getLetters: async (): Promise<Letter[]> => sheetService.fetchCollection<Letter>('letters'),
   addLetter: async (letter: Letter): Promise<void> => {
-    const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
-    const permissions = [
-      Permission.read(Role.team('admins')),
-      Permission.update(Role.team('admins')),
-      Permission.delete(Role.team('admins')),
-      Permission.read(Role.team('secretaries')),
-      Permission.update(Role.team('secretaries')),
-    ];
-
-    if (currentUser && currentUser.id) {
-      permissions.push(Permission.read(Role.user(currentUser.id)));
-      permissions.push(Permission.update(Role.user(currentUser.id)));
-    }
-
-    await sheetService.addToCollection('letters', letter, permissions);
+    await sheetService.addToCollection('letters', letter);
   },
   updateLetter: async (letter: Letter) => sheetService.updateInCollection('letters', letter),
   deleteLetter: async (id: string) => sheetService.deleteFromCollection('letters', id),
   
   getSuggestions: async (): Promise<Suggestion[]> => sheetService.fetchCollection<Suggestion>('suggestions'),
   addSuggestion: async (suggestion: Suggestion): Promise<void> => {
-    const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
-    const permissions = [
-      Permission.read(Role.team('admins')),
-      Permission.update(Role.team('admins')),
-      Permission.delete(Role.team('admins')),
-      Permission.read(Role.team('secretaries')),
-      Permission.update(Role.team('secretaries')),
-    ];
-
-    if (currentUser && currentUser.id) {
-      permissions.push(Permission.read(Role.user(currentUser.id)));
-      permissions.push(Permission.update(Role.user(currentUser.id)));
-    }
-
-    await sheetService.addToCollection('suggestions', suggestion, permissions);
+    await sheetService.addToCollection('suggestions', suggestion);
   },
   updateSuggestion: async (suggestion: Suggestion) => sheetService.updateInCollection('suggestions', suggestion),
   deleteSuggestion: async (id: string) => sheetService.deleteFromCollection('suggestions', id),
@@ -763,23 +780,7 @@ export const sheetService = {
 
   getMudikRecords: async (): Promise<MudikRecord[]> => sheetService.fetchCollection<MudikRecord>('mudik'),
   addMudikRecord: async (record: MudikRecord): Promise<void> => {
-    const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
-    const permissions = [
-      Permission.read(Role.team('admins')),
-      Permission.update(Role.team('admins')),
-      Permission.delete(Role.team('admins')),
-      Permission.read(Role.team('secretaries')),
-      Permission.update(Role.team('secretaries')),
-      Permission.read(Role.team('security')),
-    ];
-
-    // If reported by a logged in user, give them read/update access to their own record
-    if (currentUser && currentUser.id) {
-      permissions.push(Permission.read(Role.user(currentUser.id)));
-      permissions.push(Permission.update(Role.user(currentUser.id)));
-    }
-
-    await sheetService.addToCollection('mudik', record, permissions);
+    await sheetService.addToCollection('mudik', record);
   },
   updateMudikRecord: async (record: MudikRecord) => sheetService.updateInCollection('mudik', record),
   deleteMudikRecord: async (id: string) => sheetService.deleteFromCollection('mudik', id),

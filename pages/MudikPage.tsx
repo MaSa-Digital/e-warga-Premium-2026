@@ -68,7 +68,15 @@ const MudikPage: React.FC = () => {
   const handleOpenModal = (record?: MudikRecord) => {
     if (record) {
       setEditingId(record.id);
-      setFormData({ ...record });
+      const resident = getResidentDetails(record.residentId);
+      setFormData({ 
+        ...record,
+        residentName: getResidentName(record.residentId, record.residentName),
+        alamat: record.alamat || resident?.alamat || '',
+        blok: record.blok || resident?.blok || '',
+        noRumah: record.noRumah || resident?.noRumah || '',
+        gang: record.gang || resident?.gang || ''
+      });
     } else {
       setEditingId(null);
       setFormData({
@@ -115,9 +123,14 @@ const MudikPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!formData.residentId) {
+      alert('Silakan pilih warga dari daftar yang tersedia.');
+      return;
+    }
+
     // Check for duplicate name in Mudik
     const isDuplicateMudik = mudikRecords.some(
-      record => record.residentName?.toLowerCase() === formData.residentName?.toLowerCase() && record.id !== editingId
+      record => getResidentName(record.residentId, record.residentName).toLowerCase() === (formData.residentName || '').toLowerCase() && record.id !== editingId
     );
     
     if (isDuplicateMudik) {
@@ -186,13 +199,20 @@ const MudikPage: React.FC = () => {
     return resident ? resident.kepalaKeluarga : 'Unknown Resident';
   };
 
+  const getResidentDetails = (id?: string) => {
+    if (!id) return null;
+    return residents.find(r => r.id === id) || null;
+  };
+
   const filteredRecords = mudikRecords.filter(record => {
+    const resident = getResidentDetails(record.residentId);
     const nameMatch = getResidentName(record.residentId, record.residentName).toLowerCase().includes(searchTerm.toLowerCase());
     const destMatch = (record.destination || '').toLowerCase().includes(searchTerm.toLowerCase());
     const searchMatch = nameMatch || destMatch;
 
     const dateMatch = filterDate ? (record.startDate === filterDate || record.endDate === filterDate) : true;
-    const gangMatch = filterGang ? record.gang === filterGang : true;
+    const recordGang = record.gang || resident?.gang || '';
+    const gangMatch = filterGang ? recordGang === filterGang : true;
     const statusMatch = filterStatus ? record.status === filterStatus : true;
 
     // Allow warga to see all records if they have read access, 
@@ -224,7 +244,7 @@ const MudikPage: React.FC = () => {
   const canBulkDelete = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role);
 
   // Get unique gangs for filter dropdown
-  const uniqueGangs = Array.from(new Set(mudikRecords.map(r => r.gang).filter(Boolean))).sort();
+  const uniqueGangs = Array.from(new Set(mudikRecords.map(r => r.gang || getResidentDetails(r.residentId)?.gang).filter(Boolean))).sort();
 
   const stats = {
     total: mudikRecords.length,
@@ -394,7 +414,13 @@ const MudikPage: React.FC = () => {
                   <td colSpan={8} className="px-6 py-8 text-center text-slate-500">Belum ada data mudik.</td>
                 </tr>
               ) : (
-                filteredRecords.map((record) => (
+                filteredRecords.map((record) => {
+                  const resident = getResidentDetails(record.residentId);
+                  const alamat = record.alamat || resident?.alamat || '';
+                  const blok = record.blok || resident?.blok || '';
+                  const noRumah = record.noRumah || resident?.noRumah || '';
+                  
+                  return (
                   <tr key={record.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(record.id) ? 'bg-slate-50' : ''}`}>
                     <td className="px-6 py-4">
                       <input 
@@ -406,8 +432,8 @@ const MudikPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId, record.residentName)}</td>
                     <td className="px-6 py-4 text-slate-600">
-                      {record.alamat ? `${record.alamat} ` : ''}
-                      {record.blok || record.noRumah ? `Blok ${record.blok}/${record.noRumah}` : ''}
+                      {alamat ? `${alamat} ` : ''}
+                      {blok || noRumah ? `Blok ${blok}/${noRumah}` : ''}
                     </td>
                     <td className="px-6 py-4 text-slate-600">{record.status === 'Mudik' ? record.destination : '-'}</td>
                     <td className="px-6 py-4 text-slate-600 text-xs">
@@ -444,7 +470,7 @@ const MudikPage: React.FC = () => {
                       )}
                     </td>
                   </tr>
-                ))
+                )})
               )}
             </tbody>
           </table>

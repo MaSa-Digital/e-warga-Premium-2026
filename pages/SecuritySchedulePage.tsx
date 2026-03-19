@@ -10,6 +10,7 @@ const SecuritySchedulePage: React.FC = () => {
   const { profile } = useProfile();
   const [guards, setGuards] = useState<SecurityGuard[]>([]);
   const [mudikRecords, setMudikRecords] = useState<any[]>([]);
+  const [residents, setResidents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -52,12 +53,14 @@ const SecuritySchedulePage: React.FC = () => {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const [data, mudikData] = await Promise.all([
+      const [data, mudikData, residentsData] = await Promise.all([
         sheetService.getSecurityGuards(),
-        sheetService.getMudikRecords()
+        sheetService.getMudikRecords(),
+        sheetService.getResidents()
       ]);
       setGuards(data);
       setMudikRecords(mudikData);
+      setResidents(residentsData);
     } catch (error) {
       console.error('Failed to fetch data', error);
     } finally {
@@ -84,6 +87,13 @@ const SecuritySchedulePage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const getResidentName = (id?: string, name?: string) => {
+    if (name) return name;
+    if (!id) return 'Unknown Resident';
+    const resident = residents.find(r => r.id === id);
+    return resident ? resident.kepalaKeluarga : 'Unknown Resident';
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -99,7 +109,7 @@ const SecuritySchedulePage: React.FC = () => {
 
     // Check for duplicate name in Mudik
     const isDuplicateMudik = mudikRecords.some(
-      record => record.residentName?.toLowerCase() === formData.name?.toLowerCase()
+      record => getResidentName(record.residentId, record.residentName).toLowerCase() === (formData.name || '').toLowerCase()
     );
 
     if (isDuplicateMudik) {
