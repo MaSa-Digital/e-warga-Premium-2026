@@ -6,7 +6,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell, Legend, Label 
 } from 'recharts';
-import { Users, Bell, Home, Heart, Eye, X, ShieldCheck, Clock, AlertCircle } from 'lucide-react';
+import { Users, Bell, Home, Heart, Eye, X, ShieldCheck, Clock, AlertCircle, LogOut } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 
 const Dashboard: React.FC = () => {
@@ -137,8 +137,12 @@ const Dashboard: React.FC = () => {
     let janda = 0;
     let duda = 0;
     let meninggal = 0;
+    let pindah = 0;
 
     residents.forEach(res => {
+      if (res.status === 'Pindah') {
+        pindah++;
+      }
       res.members.forEach(m => {
         const isMeninggal = m.status === 'Meninggal' || res.status === 'Meninggal';
         if (isMeninggal) {
@@ -166,7 +170,7 @@ const Dashboard: React.FC = () => {
       });
     });
 
-    return { total, males, females, maleChildren, femaleChildren, janda, duda, meninggal };
+    return { total, males, females, maleChildren, femaleChildren, janda, duda, meninggal, pindah };
   }, [residents]);
 
   const stats = [
@@ -178,6 +182,7 @@ const Dashboard: React.FC = () => {
     { label: 'Perempuan', value: populationStats.females, sub: 'Dewasa & Anak', color: 'bg-pink-500', icon: Users },
     { label: 'Anak Laki-Laki', value: populationStats.maleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-cyan-500', icon: Users },
     { label: 'Anak Perempuan', value: populationStats.femaleChildren, sub: 'Usia ≤ 17 Thn', color: 'bg-rose-500', icon: Users },
+    { label: 'Pindah', value: populationStats.pindah, sub: 'Data Warga Pindah', color: 'bg-amber-500', icon: LogOut },
     { label: 'Meninggal', value: populationStats.meninggal, sub: 'Data Warga Meninggal', color: 'bg-slate-500', icon: AlertCircle },
   ];
 
@@ -375,30 +380,6 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Chart: Data Per Gang */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-2">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
-          </div>
-          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={gangChartData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                <Tooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
-                />
-                <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ fontSize: '10px', paddingBottom: '20px' }} />
-                <Bar dataKey="Laki-Laki" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="Perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
         {/* Chart: Klasifikasi Usia */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <div className="flex items-center justify-between mb-6">
@@ -427,6 +408,30 @@ const Dashboard: React.FC = () => {
                 />
                 <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
               </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Chart: Data Per Gang */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-3">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-bold text-slate-900">Klasifikasi Warga Per Gang</h3>
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Seluruh Anggota</div>
+          </div>
+          <div className="h-[300px] w-full relative" style={{ minHeight: 0, minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={gangChartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                <Tooltip 
+                  cursor={{ fill: '#f8fafc' }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px' }}
+                />
+                <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ fontSize: '10px', paddingBottom: '20px' }} />
+                <Bar dataKey="Laki-Laki" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
