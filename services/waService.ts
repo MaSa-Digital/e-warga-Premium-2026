@@ -191,6 +191,62 @@ class WAService {
   getIsSending(): boolean {
     return this.isSending;
   }
+
+  /**
+   * Check connection status with provider
+   */
+  async checkConnection(apiKey: string, provider: string = 'Fonnte'): Promise<{ success: boolean; message: string; device?: any }> {
+    if (!apiKey) return { success: false, message: 'API Key is required' };
+
+    try {
+      if (provider === 'Fonnte') {
+        const response = await fetch('https://api.fonnte.com/device', {
+          method: 'POST',
+          headers: {
+            'Authorization': apiKey,
+          }
+        });
+        const data = await response.json();
+        if (data.status === true) {
+          return { 
+            success: true, 
+            message: 'Connected to Fonnte', 
+            device: data.device 
+          };
+        } else {
+          return { 
+            success: false, 
+            message: data.reason || 'Invalid API Key or Device disconnected' 
+          };
+        }
+      } else if (provider === 'Wablas') {
+        // Wablas check connection endpoint
+        const response = await fetch('https://api.wablas.com/api/device/info', {
+          method: 'GET',
+          headers: {
+            'Authorization': apiKey,
+          }
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+          return { 
+            success: true, 
+            message: 'Connected to Wablas', 
+            device: data.data 
+          };
+        } else {
+          return { 
+            success: false, 
+            message: data.message || 'Invalid API Key or Device disconnected' 
+          };
+        }
+      }
+      return { success: false, message: 'Provider not supported for connection check' };
+    } catch (error: any) {
+      console.error('Connection Check Error:', error);
+      return { success: false, message: error.message || 'Network error' };
+    }
+  }
 }
 
 export const waService = new WAService();

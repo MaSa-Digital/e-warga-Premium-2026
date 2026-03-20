@@ -28,6 +28,8 @@ const WAGatewayPage: React.FC = () => {
   const { profile } = useProfile();
   const [activeTab, setActiveTab] = useState<'broadcast' | 'manual' | 'reminders' | 'history' | 'templates' | 'integration'>('broadcast');
   const [config, setConfig] = useState<WAGatewayConfig | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<{ success: boolean; message: string; device?: any } | null>(null);
+  const [isCheckingConnection, setIsCheckingConnection] = useState(false);
   const [templates, setTemplates] = useState<WAMessageTemplate[]>([]);
   const [residents, setResidents] = useState<Resident[]>([]);
   const [waLogs, setWaLogs] = useState<WAMessageLog[]>([]);
@@ -77,6 +79,11 @@ const WAGatewayPage: React.FC = () => {
       setDues(dueRecs);
       if (cfg.dueDate) setDueDate(cfg.dueDate);
       if (tmpls.length > 0) setSelectedTemplateId(tmpls[0].id);
+      
+      // Initial connection check
+      if (cfg.apiKey) {
+        checkConnection(cfg.apiKey, cfg.provider);
+      }
     } catch (error) {
       console.error('Error fetching WA data:', error);
     } finally {
@@ -84,9 +91,24 @@ const WAGatewayPage: React.FC = () => {
     }
   };
 
+  const checkConnection = async (apiKey: string, provider: string) => {
+    setIsCheckingConnection(true);
+    const result = await waService.checkConnection(apiKey, provider);
+    setConnectionStatus(result);
+    setIsCheckingConnection(false);
+    
+    // Update config status in sheet service if changed
+    if (config && config.status !== (result.success ? 'Connected' : 'Disconnected')) {
+      const newConfig = { ...config, status: result.success ? 'Connected' : 'Disconnected' as any };
+      setConfig(newConfig);
+      sheetService.saveWAConfig(newConfig);
+    }
+  };
+
   const handleSaveConfig = async () => {
     if (!config) return;
     await sheetService.saveWAConfig(config);
+    await checkConnection(config.apiKey, config.provider);
     alert('Konfigurasi berhasil disimpan');
   };
 
@@ -369,6 +391,42 @@ const WAGatewayPage: React.FC = () => {
               Pengaturan API
             </h2>
             <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-medium text-slate-700">Status Koneksi</label>
+                {isCheckingConnection ? (
+                  <div className="flex items-center gap-1 text-xs text-slate-400">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Mengecek...
+                  </div>
+                ) : connectionStatus ? (
+                  <div className={`flex items-center gap-1 text-xs font-bold uppercase ${connectionStatus.success ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {connectionStatus.success ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
+                    {connectionStatus.success ? 'Terhubung' : 'Terputus'}
+                  </div>
+                ) : (
+                  <div className="text-xs text-slate-400 italic">Belum dicek</div>
+                )}
+              </div>
+
+              {connectionStatus && !connectionStatus.success && (
+                <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-[10px] text-rose-600 font-medium">
+                  {connectionStatus.message}
+                </div>
+              )}
+
+              {connectionStatus?.device && (
+                <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1">
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-slate-400">Device:</span>
+                    <span className="font-bold text-slate-700">{connectionStatus.device.name || connectionStatus.device.device_status || '-'}</span>
+                  </div>
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-slate-400">Nomor:</span>
+                    <span className="font-bold text-slate-700">{connectionStatus.device.number || connectionStatus.device.sender || '-'}</span>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Provider</label>
                 <select 
