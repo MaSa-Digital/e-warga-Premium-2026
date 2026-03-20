@@ -98,10 +98,42 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (user) {
         console.log('User found:', user.username, 'Role:', user.role);
       } else {
-        console.log('User not found with provided credentials');
+        console.log('User not found with provided credentials, checking NIK fallback...');
       }
 
-      // Support Blok + NoRumah as username & password for residents who don't have an account yet
+      // 2. Support NIK as username & 6 last digits as password for residents
+      if (!user && username && password) {
+        const residents = await sheetService.getResidents();
+        const resident = residents.find(r => r.nik === username.trim());
+        
+        if (resident && resident.nik) {
+          const last6Digits = resident.nik.slice(-6);
+          if (password === last6Digits) {
+            console.log('NIK Login match found for:', resident.kepalaKeluarga);
+            
+            // Check if user account already exists for this resident
+            user = users.find(u => u.residentId === resident.id || u.username === resident.nik);
+            
+            if (!user) {
+              console.log('Auto-creating user account for NIK login...');
+              const newUser: AppUser = {
+                id: `user_${resident.id}`,
+                username: resident.nik,
+                password: last6Digits,
+                role: 'warga',
+                name: resident.kepalaKeluarga,
+                residentId: resident.id,
+                noKK: resident.noKK,
+                allowedMenus: []
+              };
+              await sheetService.addUser(newUser);
+              user = newUser;
+            }
+          }
+        }
+      }
+
+      // 3. Support Blok + NoRumah as username & password (Legacy fallback)
       if (!user && username === password) {
         console.log('Checking for resident auto-login...');
         const residents = await sheetService.getResidents();

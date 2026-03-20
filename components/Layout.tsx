@@ -261,7 +261,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
                           className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
-                          placeholder="Masukkan username"
+                          placeholder="Masukkan username atau NIK"
                         />
                       </div>
                     </div>
@@ -279,7 +279,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
-                          placeholder="••••••••"
+                          placeholder="•••••••• (6 digit terakhir NIK)"
                         />
                       </div>
                     </div>
