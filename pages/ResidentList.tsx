@@ -23,6 +23,7 @@ const ResidentList: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filterGang, setFilterGang] = useState('');
   const [filterBlok, setFilterBlok] = useState('');
+  const [filterPeran, setFilterPeran] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [displayLimit, setDisplayLimit] = useState<number | 'all'>(50);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -164,12 +165,13 @@ const ResidentList: React.FC = () => {
 
     const matchesGang = filterGang ? ind.gang === filterGang : true;
     const matchesBlok = filterBlok ? ind.blok === filterBlok : true;
+    const matchesPeran = filterPeran ? ind.peran === filterPeran : true;
     
     // Filter by noKK if user is warga
     const isWarga = profile.role === 'warga';
     const matchesResident = !isWarga || ind.noKK === profile.appUser?.noKK;
     
-    return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesSpecialFilter && matchesResident;
+    return matchesSearch && matchesStatus && matchesGang && matchesBlok && matchesPeran && matchesSpecialFilter && matchesResident;
   });
 
   const displayedIndividuals = displayLimit === 'all' 
@@ -651,6 +653,20 @@ const ResidentList: React.FC = () => {
                 )}
               </div>
             )}
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Peran:</span>
+              <select 
+                value={filterPeran}
+                onChange={(e) => setFilterPeran(e.target.value)}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+              >
+                <option value="">Semua</option>
+                <option value="Kepala Keluarga">Kepala Keluarga</option>
+                <option value="Istri">Istri</option>
+                <option value="Anak">Anak</option>
+                <option value="Anggota">Anggota</option>
+              </select>
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold text-slate-400 uppercase">Gang:</span>
               <select 
