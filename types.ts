@@ -172,10 +172,15 @@ export interface MudikRecord {
   gang?: string;
   startDate: string;
   endDate: string;
+  departureDate?: string; // For backward compatibility
+  returnDate?: string;    // For backward compatibility
   destination: string;
   emergencyContact: string;
-  status: 'Mudik' | 'Tidak Mudik' | 'Berangkat' | 'Kembali';
+  status: string; // Changed from union to string for more flexibility
   notes: string;
+  transportation?: string;
+  reportedAt?: string;
+  reportedBy?: string;
 }
 
 export interface SecurityGuard {

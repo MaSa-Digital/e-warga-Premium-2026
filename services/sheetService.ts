@@ -418,6 +418,11 @@ export const sheetService = {
             if (typeof item.amount === 'string') item.amount = Number(item.amount);
             if (typeof item.purchasePrice === 'string') item.purchasePrice = Number(item.purchasePrice);
           }
+          if (collectionKey === 'mudik') {
+            item.startDate = item.startDate || item.departureDate || '';
+            item.endDate = item.endDate || item.returnDate || '';
+            item.residentId = item.residentId || item.resident_id || '';
+          }
           return item as unknown as T;
         });
       } catch (error: any) {
@@ -434,7 +439,15 @@ export const sheetService = {
       }
     }
     const localData = sheetService.getLocalData() as any;
-    return localData[collectionKey] || (defaultData as any)[collectionKey] || [];
+    const items = (localData[collectionKey] || (defaultData as any)[collectionKey] || []) as any[];
+    return items.map(item => {
+      if (collectionKey === 'mudik') {
+        item.startDate = item.startDate || item.departureDate || '';
+        item.endDate = item.endDate || item.returnDate || '';
+        item.residentId = item.residentId || item.resident_id || '';
+      }
+      return item;
+    }) as unknown as T[];
   },
 
   // Generic adder

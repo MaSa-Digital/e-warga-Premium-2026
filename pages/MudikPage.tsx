@@ -192,31 +192,34 @@ const MudikPage: React.FC = () => {
     });
   };
 
-  const getResidentName = (id?: string, name?: string) => {
+  const getResidentName = (id?: string, name?: string, record?: any) => {
     if (name) return name;
-    if (!id) return 'Unknown Resident';
-    const resident = residents.find(r => r.id === id);
+    if (record?.reportedBy) return record.reportedBy;
+    const resId = id || record?.resident_id;
+    if (!resId) return 'Unknown Resident';
+    const resident = residents.find(r => r.id === resId || r.$id === resId);
     return resident ? resident.kepalaKeluarga : 'Unknown Resident';
   };
 
-  const getResidentDetails = (id?: string) => {
-    if (!id) return null;
-    return residents.find(r => r.id === id) || null;
+  const getResidentDetails = (id?: string, record?: any) => {
+    const resId = id || record?.resident_id;
+    if (!resId) return null;
+    return residents.find(r => r.id === resId || r.$id === resId) || null;
   };
 
   const filteredRecords = mudikRecords.filter(record => {
-    const resident = getResidentDetails(record.residentId);
-    const nameMatch = getResidentName(record.residentId, record.residentName).toLowerCase().includes(searchTerm.toLowerCase());
+    const resident = getResidentDetails(record.residentId, record);
+    const nameMatch = getResidentName(record.residentId, record.residentName, record).toLowerCase().includes(searchTerm.toLowerCase());
     const destMatch = (record.destination || '').toLowerCase().includes(searchTerm.toLowerCase());
     const searchMatch = nameMatch || destMatch;
 
-    const dateMatch = filterDate ? (record.startDate === filterDate || record.endDate === filterDate) : true;
+    const startDate = record.startDate || record.departureDate || '';
+    const endDate = record.endDate || record.returnDate || '';
+    const dateMatch = filterDate ? (startDate === filterDate || endDate === filterDate) : true;
     const recordGang = record.gang || resident?.gang || '';
     const gangMatch = filterGang ? recordGang === filterGang : true;
     const statusMatch = filterStatus ? record.status === filterStatus : true;
 
-    // Allow warga to see all records if they have read access, 
-    // but they can only edit their own (handled by canEditRecord)
     return searchMatch && dateMatch && gangMatch && statusMatch;
   });
 
@@ -248,9 +251,9 @@ const MudikPage: React.FC = () => {
 
   const stats = {
     total: mudikRecords.length,
-    active: mudikRecords.filter(r => r.status === 'Mudik' || r.status === 'Berangkat').length,
-    notMudik: mudikRecords.filter(r => r.status === 'Tidak Mudik' || r.status === 'Kembali').length,
-    today: mudikRecords.filter(r => r.startDate === new Date().toISOString().split('T')[0]).length
+    active: mudikRecords.filter(r => ['Mudik', 'Berangkat', 'Dalam Perjalanan'].includes(r.status)).length,
+    notMudik: mudikRecords.filter(r => ['Tidak Mudik', 'Kembali', 'Selesai'].includes(r.status)).length,
+    today: mudikRecords.filter(r => (r.startDate || r.departureDate) === new Date().toISOString().split('T')[0]).length
   };
 
   return (
@@ -415,10 +418,13 @@ const MudikPage: React.FC = () => {
                 </tr>
               ) : (
                 filteredRecords.map((record) => {
-                  const resident = getResidentDetails(record.residentId);
+                  const resident = getResidentDetails(record.residentId, record);
                   const alamat = record.alamat || resident?.alamat || '';
                   const blok = record.blok || resident?.blok || '';
                   const noRumah = record.noRumah || resident?.noRumah || '';
+                  const startDate = record.startDate || record.departureDate || '';
+                  const endDate = record.endDate || record.returnDate || '';
+                  const isMudik = ['Mudik', 'Berangkat', 'Dalam Perjalanan'].includes(record.status);
                   
                   return (
                   <tr key={record.id} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(record.id) ? 'bg-slate-50' : ''}`}>
@@ -430,19 +436,19 @@ const MudikPage: React.FC = () => {
                         onChange={() => toggleSelectOne(record.id)}
                       />
                     </td>
-                    <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId, record.residentName)}</td>
+                    <td className="px-6 py-4 font-medium text-slate-900">{getResidentName(record.residentId, record.residentName, record)}</td>
                     <td className="px-6 py-4 text-slate-600">
                       {alamat ? `${alamat} ` : ''}
                       {blok || noRumah ? `Blok ${blok}/${noRumah}` : ''}
                     </td>
-                    <td className="px-6 py-4 text-slate-600">{record.status === 'Mudik' ? record.destination : '-'}</td>
+                    <td className="px-6 py-4 text-slate-600">{isMudik || record.status === 'Selesai' ? record.destination : '-'}</td>
                     <td className="px-6 py-4 text-slate-600 text-xs">
-                      {record.status === 'Mudik' ? `${record.startDate} s/d ${record.endDate || '?'}` : '-'}
+                      {isMudik || record.status === 'Selesai' ? `${startDate} s/d ${endDate || '?'}` : '-'}
                     </td>
-                    <td className="px-6 py-4 text-slate-600">{record.emergencyContact}</td>
+                    <td className="px-6 py-4 text-slate-600">{record.emergencyContact || '-'}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
-                        record.status === 'Mudik' || record.status === 'Berangkat' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
+                        isMudik ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
                       }`}>
                         {record.status === 'Berangkat' ? 'Mudik' : (record.status === 'Kembali' ? 'Tidak Mudik' : record.status)}
                       </span>
