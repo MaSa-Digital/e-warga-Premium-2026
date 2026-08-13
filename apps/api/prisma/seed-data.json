@@ -1,0 +1,363 @@
+{
+  "residents": [
+    {
+      "id": "1",
+      "noKK": "3216061212000001",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 1",
+      "blok": "B1",
+      "noRumah": "01",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Mawar",
+      "kepalaKeluarga": "Abd Rohman",
+      "members": [
+        { "nik": "3216060101800001", "nama": "Abd Rohman", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1980-01-01", "pendidikan": "S1", "pekerjaan": "Wiraswasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000001" },
+        { "nik": "3216060101850001", "nama": "Siti Rahmah", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1985-05-12", "pendidikan": "SMA", "pekerjaan": "Ibu Rumah Tangga", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000101" },
+        { "nik": "3216060101100001", "nama": "Ahmad Fatih", "peran": "Anak", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "2010-09-20", "pendidikan": "SMP", "pekerjaan": "Pelajar", "statusPerkawinan": "Belum Kawin", "noWhatsapp": "081200000201" }
+      ],
+      "noWhatsapp": "081200000001",
+      "status": "Aktif"
+    },
+    {
+      "id": "2",
+      "noKK": "3216061212000002",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 2",
+      "blok": "B1",
+      "noRumah": "02",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Melati",
+      "kepalaKeluarga": "Osa Darmawan",
+      "members": [
+        { "nik": "3216060202850002", "nama": "Osa Darmawan", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1985-02-02", "pendidikan": "S1", "pekerjaan": "Karyawan Swasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000002" },
+        { "nik": "3216060202900002", "nama": "Neni Marlina", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1990-06-15", "pendidikan": "S1", "pekerjaan": "Guru", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000102" }
+      ],
+      "noWhatsapp": "081200000002",
+      "status": "Aktif"
+    },
+    {
+      "id": "3",
+      "noKK": "3216061212000003",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 3",
+      "blok": "B1",
+      "noRumah": "03",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Anggrek",
+      "kepalaKeluarga": "Subandriyo",
+      "members": [
+        { "nik": "3216060303750003", "nama": "Subandriyo", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1975-03-03", "pendidikan": "SMA", "pekerjaan": "Wiraswasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000003" },
+        { "nik": "3216060303780003", "nama": "Tri Wahyuni", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Solo", "tanggalLahir": "1978-04-18", "pendidikan": "SMA", "pekerjaan": "Ibu Rumah Tangga", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000103" }
+      ],
+      "noWhatsapp": "081200000003",
+      "status": "Aktif"
+    },
+    {
+      "id": "4",
+      "noKK": "3216061212000004",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 4",
+      "blok": "B1",
+      "noRumah": "04",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Kenanga",
+      "kepalaKeluarga": "Lisna",
+      "members": [
+        { "nik": "3216060404900004", "nama": "Lisna", "peran": "Kepala Keluarga", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1990-04-04", "pendidikan": "SMA", "pekerjaan": "Ibu Rumah Tangga", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000004" }
+      ],
+      "noWhatsapp": "081200000004",
+      "status": "Aktif"
+    },
+    {
+      "id": "5",
+      "noKK": "3216061212000005",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 5",
+      "blok": "B1",
+      "noRumah": "05",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Mawar",
+      "kepalaKeluarga": "Wachid Ansori",
+      "members": [
+        { "nik": "3216060505820005", "nama": "Wachid Ansori", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1982-05-05", "pendidikan": "S1", "pekerjaan": "Karyawan Swasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000005" },
+        { "nik": "3216060505860005", "nama": "Dewi Lestari", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Purwakarta", "tanggalLahir": "1986-10-10", "pendidikan": "SMA", "pekerjaan": "Wiraswasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081200000105" }
+      ],
+      "noWhatsapp": "081200000005",
+      "status": "Aktif"
+    },
+    {
+      "id": "6",
+      "noKK": "3216061212000006",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 6",
+      "blok": "B2",
+      "noRumah": "01",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Mawar",
+      "kepalaKeluarga": "Budi Santoso",
+      "members": [
+        { "nik": "3216060606800006", "nama": "Budi Santoso", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1980-08-08", "pendidikan": "S1", "pekerjaan": "Karyawan Swasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081211110006" },
+        { "nik": "3216060606850007", "nama": "Siti Aminah", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Jakarta", "tanggalLahir": "1985-03-24", "pendidikan": "D3", "pekerjaan": "Ibu Rumah Tangga", "statusPerkawinan": "Kawin", "noWhatsapp": "081211110007" },
+        { "nik": "3216060606100008", "nama": "Rian Santoso", "peran": "Anak", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "2010-11-12", "pendidikan": "SD", "pekerjaan": "Pelajar", "statusPerkawinan": "Belum Kawin", "noWhatsapp": "" }
+      ],
+      "noWhatsapp": "081211110006",
+      "status": "Aktif"
+    },
+    {
+      "id": "7",
+      "noKK": "3216061212000007",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 7",
+      "blok": "B2",
+      "noRumah": "02",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Melati",
+      "kepalaKeluarga": "Hendra Wijaya",
+      "members": [
+        { "nik": "3216060707780009", "nama": "Hendra Wijaya", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Kristen", "tempatLahir": "Medan", "tanggalLahir": "1978-07-07", "pendidikan": "S1", "pekerjaan": "Wiraswasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081211110008" },
+        { "nik": "3216060707820010", "nama": "Siska Amanda", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Kristen", "tempatLahir": "Bandung", "tanggalLahir": "1982-09-09", "pendidikan": "D3", "pekerjaan": "Karyawan Swasta", "statusPerkawinan": "Kawin", "noWhatsapp": "081211110009" },
+        { "nik": "3216060707120011", "nama": "Kevin Wijaya", "peran": "Anak", "jenisKelamin": "Laki-Laki", "agama": "Kristen", "tempatLahir": "Bekasi", "tanggalLahir": "2012-05-15", "pendidikan": "SD", "pekerjaan": "Pelajar", "statusPerkawinan": "Belum Kawin", "noWhatsapp": "" }
+      ],
+      "noWhatsapp": "081211110008",
+      "status": "Aktif"
+    },
+    {
+      "id": "8",
+      "noKK": "3216061212000008",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Kontrak",
+      "alamat": "Jl. Melati No. 8",
+      "blok": "B2",
+      "noRumah": "03",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Anggrek",
+      "kepalaKeluarga": "Ahmad Fauzi",
+      "members": [
+        { "nik": "3216060808840012", "nama": "Ahmad Fauzi", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Bogor", "tanggalLahir": "1984-12-12", "pendidikan": "S1", "pekerjaan": "PNS", "statusPerkawinan": "Kawin", "noWhatsapp": "081211110010" },
+        { "nik": "3216060808870013", "nama": "Rina Marlina", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Bogor", "tanggalLahir": "1987-11-11", "pendidikan": "SMA", "pekerjaan": "Ibu Rumah Tangga", "statusPerkawinan": "Kawin", "noWhatsapp": "" }
+      ],
+      "noWhatsapp": "081211110010",
+      "status": "Aktif"
+    },
+    {
+      "id": "9",
+      "noKK": "3216061212000009",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 9",
+      "blok": "B3",
+      "noRumah": "01",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Kenanga",
+      "kepalaKeluarga": "Joko Susilo",
+      "members": [
+        { "nik": "3216060909720014", "nama": "Joko Susilo", "peran": "Kepala Keluarga", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Grobogan", "tanggalLahir": "1972-09-09", "pendidikan": "SMP", "pekerjaan": "Buruh", "statusPerkawinan": "Kawin", "noWhatsapp": "081211110012" },
+        { "nik": "3216060909750015", "nama": "Sumiati", "peran": "Istri", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Grobogan", "tanggalLahir": "1975-02-14", "pendidikan": "SMP", "pekerjaan": "Buruh", "statusPerkawinan": "Kawin", "noWhatsapp": "" },
+        { "nik": "3216060909980016", "nama": "Eko Susilo", "peran": "Anak", "jenisKelamin": "Laki-Laki", "agama": "Islam", "tempatLahir": "Grobogan", "tanggalLahir": "1998-10-10", "pendidikan": "SMA", "pekerjaan": "Karyawan Swasta", "statusPerkawinan": "Belum Kawin", "noWhatsapp": "081211110013" }
+      ],
+      "noWhatsapp": "081211110012",
+      "status": "Aktif"
+    },
+    {
+      "id": "10",
+      "noKK": "3216061212000010",
+      "statusKK": "Sukaraya",
+      "statusRumah": "Milik Sendiri",
+      "alamat": "Jl. Melati No. 10",
+      "blok": "B3",
+      "noRumah": "02",
+      "rt": "011",
+      "rw": "008",
+      "kelurahan": "Sukaraya",
+      "kecamatan": "Karang Bahagia",
+      "kota": "Bekasi",
+      "provinsi": "Jawa Barat",
+      "gang": "Kamboja",
+      "kepalaKeluarga": "Kartika Sari",
+      "members": [
+        { "nik": "3216061010900018", "nama": "Kartika Sari", "peran": "Kepala Keluarga", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "1990-10-10", "pendidikan": "SMA", "pekerjaan": "Wiraswasta", "statusPerkawinan": "Cerai Mati", "noWhatsapp": "081211110015" },
+        { "nik": "3216061010150019", "nama": "Putri Sari", "peran": "Anak", "jenisKelamin": "Perempuan", "agama": "Islam", "tempatLahir": "Bekasi", "tanggalLahir": "2015-04-04", "pendidikan": "SD", "pekerjaan": "Pelajar", "statusPerkawinan": "Belum Kawin", "noWhatsapp": "" }
+      ],
+      "noWhatsapp": "081211110015",
+      "status": "Aktif"
+    }
+  ],
+  "dues": [
+    { "id": "due_6_1", "residentId": "6", "type": "Bulanan", "month": 1, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-01-05" },
+    { "id": "due_6_2", "residentId": "6", "type": "Gang", "month": 1, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-01-05" },
+    { "id": "due_6_3", "residentId": "6", "type": "Sampah", "month": 1, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-01-05" },
+    { "id": "due_6_4", "residentId": "6", "type": "Bulanan", "month": 2, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-02-04" },
+    { "id": "due_6_5", "residentId": "6", "type": "Gang", "month": 2, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-02-04" },
+    { "id": "due_6_6", "residentId": "6", "type": "Sampah", "month": 2, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-02-04" },
+    { "id": "due_6_7", "residentId": "6", "type": "Bulanan", "month": 3, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-03-05" },
+    { "id": "due_6_8", "residentId": "6", "type": "Gang", "month": 3, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-03-05" },
+    { "id": "due_6_9", "residentId": "6", "type": "Sampah", "month": 3, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-03-05" },
+    { "id": "due_6_10", "residentId": "6", "type": "Bulanan", "month": 4, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-04-03" },
+    { "id": "due_6_11", "residentId": "6", "type": "Gang", "month": 4, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-04-03" },
+    { "id": "due_6_12", "residentId": "6", "type": "Sampah", "month": 4, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-04-03" },
+    { "id": "due_6_13", "residentId": "6", "type": "Bulanan", "month": 5, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-05-02" },
+    { "id": "due_6_14", "residentId": "6", "type": "Gang", "month": 5, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-05-02" },
+    { "id": "due_6_15", "residentId": "6", "type": "Sampah", "month": 5, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-05-02" },
+    { "id": "due_7_1", "residentId": "7", "type": "Bulanan", "month": 1, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-01-08" },
+    { "id": "due_7_2", "residentId": "7", "type": "Gang", "month": 1, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-01-08" },
+    { "id": "due_7_3", "residentId": "7", "type": "Sampah", "month": 1, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-01-08" },
+    { "id": "due_7_4", "residentId": "7", "type": "Bulanan", "month": 2, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-02-06" },
+    { "id": "due_7_5", "residentId": "7", "type": "Gang", "month": 2, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-02-06" },
+    { "id": "due_7_6", "residentId": "7", "type": "Sampah", "month": 2, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-02-06" },
+    { "id": "due_7_7", "residentId": "7", "type": "Bulanan", "month": 3, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-03-08" },
+    { "id": "due_7_8", "residentId": "7", "type": "Gang", "month": 3, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-03-08" },
+    { "id": "due_7_9", "residentId": "7", "type": "Sampah", "month": 3, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-03-08" },
+    { "id": "due_7_10", "residentId": "7", "type": "Bulanan", "month": 4, "year": 2026, "amount": 50000, "status": "Belum", "date": "" },
+    { "id": "due_7_11", "residentId": "7", "type": "Gang", "month": 4, "year": 2026, "amount": 20000, "status": "Belum", "date": "" },
+    { "id": "due_7_12", "residentId": "7", "type": "Sampah", "month": 4, "year": 2026, "amount": 15000, "status": "Belum", "date": "" },
+    { "id": "due_8_1", "residentId": "8", "type": "Bulanan", "month": 1, "year": 2026, "amount": 50000, "status": "Lunas", "date": "2026-01-12" },
+    { "id": "due_8_2", "residentId": "8", "type": "Gang", "month": 1, "year": 2026, "amount": 20000, "status": "Lunas", "date": "2026-01-12" },
+    { "id": "due_8_3", "residentId": "8", "type": "Sampah", "month": 1, "year": 2026, "amount": 15000, "status": "Lunas", "date": "2026-01-12" },
+    { "id": "due_8_4", "residentId": "8", "type": "Bulanan", "month": 2, "year": 2026, "amount": 50000, "status": "Belum", "date": "" },
+    { "id": "due_8_5", "residentId": "8", "type": "Gang", "month": 2, "year": 2026, "amount": 20000, "status": "Belum", "date": "" },
+    { "id": "due_8_6", "residentId": "8", "type": "Sampah", "month": 2, "year": 2026, "amount": 15000, "status": "Belum", "date": "" }
+  ],
+  "announcements": [
+    { "id": "1", "title": "Kerja Bakti Menjelang HUT RI", "content": "Diharapkan seluruh warga RT 011 berpartisipasi dalam kerja bakti membersihkan lingkungan dan memasang bendera hias pada hari Minggu esok jam 07.00 pagi. Harap membawa peralatan masing-masing.", "date": "2026-05-30", "category": "Kegiatan", "showOnDashboard": true },
+    { "id": "2", "title": "Pembagian Jadwal Patroli Ronda Malam", "content": "Jadwal ronda malam terbaru untuk periode Juni 2026 telah dirilis. Mohon para bapak memeriksa jadwal masing-masing di mading pos ronda atau halaman keamanan aplikasi ini.", "date": "2026-06-01", "category": "Info", "showOnDashboard": true },
+    { "id": "3", "title": "Himbauan Kewaspadaan Curanmor", "content": "PENTING! Baru-baru ini marak terjadi percobaan pencurian sepeda motor di kelurahan Sukaraya. Mohon warga selalu mengunci ganda kendaraannya dan tidak memarkir motor di luar pagar setelah pukul 21.00 WIB.", "date": "2026-06-02", "category": "Urgent", "showOnDashboard": true }
+  ],
+  "activities": [
+    { "id": "1", "name": "Arisan & Rapat Bulanan RT", "date": "2026-06-07", "time": "19:30", "location": "Rumah Pak RT (Blok B1 No. 01)", "description": "Rapat koordinasi rutin bulanan warga RT 011 untuk membahas laporan keuangan iuran, pengadaan CCTV tambahan, dan persiapan lomba 17 Agustus." },
+    { "id": "2", "name": "Posyandu Balita & Lansia Melati", "date": "2026-06-15", "time": "08:30", "location": "Balai RT 011 (Samping Pos Keamanan)", "description": "Pemeriksaan rutin tumbuh kembang balita, imunisasi dasar, serta pemeriksaan tekanan darah dan gula darah gratis untuk lansia." }
+  ],
+  "trashSchedules": [
+    { "id": "ts1", "day": "Senin", "type": "Sampah Organik", "time": "08:00" },
+    { "id": "ts2", "day": "Rabu", "type": "Sampah Anorganik / Daur Ulang", "time": "08:00" },
+    { "id": "ts3", "day": "Jumat", "type": "Sampah Organik", "time": "08:00" },
+    { "id": "ts4", "day": "Sabtu", "type": "Residu / Sampah Besar", "time": "09:00" }
+  ],
+  "kasRT": [
+    { "id": "rt1", "date": "2026-01-01", "description": "Saldo Awal Kas RT 011", "amount": 10000000, "type": "Masuk", "category": "Kas", "paymentMethod": "Transfer" },
+    { "id": "rt2", "date": "2026-02-10", "description": "Iuran Bulanan Warga Periode Januari 2026", "amount": 1250000, "type": "Masuk", "category": "Iuran Warga", "paymentMethod": "Tunai" },
+    { "id": "rt3", "date": "2026-03-12", "description": "Donasi Pembangunan Gapura Utama", "amount": 5000000, "type": "Masuk", "category": "Donasi", "paymentMethod": "Transfer" },
+    { "id": "rt4", "date": "2026-04-15", "description": "Iuran Bulanan Warga Periode Feb-Mar 2026", "amount": 2500000, "type": "Masuk", "category": "Iuran Warga", "paymentMethod": "Transfer" },
+    { "id": "rt_out1", "date": "2026-02-15", "description": "Pembelian Kamera CCTV Outdoor Pos Keamanan", "amount": 2400000, "type": "Keluar", "category": "Peralatan", "paymentMethod": "Transfer", "unitPrice": 800000, "quantity": 3, "notes": "Merk TP-Link VIGI 3MP" },
+    { "id": "rt_out2", "date": "2026-03-05", "description": "Konsumsi Rapat Bulanan Pengurus RT", "amount": 350000, "type": "Keluar", "category": "Konsumsi", "paymentMethod": "Tunai" },
+    { "id": "rt_out3", "date": "2026-04-20", "description": "Pembayaran Tukang Perbaikan Saluran Air Blok B2", "amount": 1500000, "type": "Keluar", "category": "Infrastruktur", "paymentMethod": "Transfer" }
+  ],
+  "kasGang": [
+    { "id": "g_t1", "date": "2026-01-10", "description": "Iuran Kas Kebersihan Gang Mawar", "amount": 300000, "type": "Masuk", "category": "Iuran Gang", "paymentMethod": "Tunai", "gangName": "Mawar" },
+    { "id": "g_t2", "date": "2026-02-15", "description": "Pembelian Alat Kebersihan (Sapu Lidah & Pengki) Gang Melati", "amount": 120000, "type": "Keluar", "category": "Kebersihan", "paymentMethod": "Tunai", "gangName": "Melati" },
+    { "id": "g_t3", "date": "2026-03-20", "description": "Iuran Kas Gang Anggrek", "amount": 450000, "type": "Masuk", "category": "Iuran Gang", "paymentMethod": "Tunai", "gangName": "Anggrek" }
+  ],
+  "bankSampah": [
+    { "id": "bs1", "residentId": "6", "date": "2026-04-10", "wasteType": "Kardus & Kertas Bekas", "weight": 12, "pricePerKg": 2000, "totalValue": 24000, "transactionType": "Pemasukan", "paymentMethod": "Tunai", "gang": "Mawar", "description": "Setoran kardus mie instan" },
+    { "id": "bs2", "residentId": "7", "date": "2026-04-12", "wasteType": "Botol Plastik Bersih (PET)", "weight": 8.5, "pricePerKg": 3500, "totalValue": 29750, "transactionType": "Pemasukan", "paymentMethod": "Tunai", "gang": "Melati", "description": "Setoran botol air mineral bekas" },
+    { "id": "bs3", "residentId": "6", "date": "2026-05-02", "wasteType": "Besi & Logam Bekas", "weight": 4, "pricePerKg": 6000, "totalValue": 24000, "transactionType": "Pemasukan", "paymentMethod": "Tunai", "gang": "Mawar", "description": "Setoran potongan pagar besi" }
+  ],
+  "garbageSchedules": [
+    { "id": "gs1", "date": "2026-06-03", "time": "08:00", "gang": ["Mawar", "Melati"], "notes": "Pengambilan sampah rumah tangga rutin pagi." },
+    { "id": "gs2", "date": "2026-06-04", "time": "08:00", "gang": ["Anggrek", "Kenanga", "Kamboja"], "notes": "Pengambilan sampah kering dan daur ulang." }
+  ],
+  "letters": [
+    { "id": "let1", "residentId": "6", "residentName": "Budi Santoso", "type": "Surat Pengantar Pembuatan KTP", "date": "2026-05-25", "status": "Disetujui", "notes": "Surat pengantar untuk anak kandung Rian Santoso yang sudah berusia 17 tahun.", "referenceNumber": "145/RT011/V/2026" },
+    { "id": "let2", "residentId": "7", "residentName": "Hendra Wijaya", "type": "Surat Keterangan Domisili Usaha", "date": "2026-06-02", "status": "Pending", "notes": "Untuk keperluan syarat pembuatan SIUP toko kelontong baru.", "referenceNumber": "" }
+  ],
+  "suggestions": [
+    { "id": "sug1", "residentId": "6", "name": "Budi Santoso", "date": "2026-05-28", "subject": "Penerangan Jalan Gang Mawar Redup", "content": "Lampu merkuri jalan dekat rumah no. 6 di Gang Mawar mulai redup dan berkedip-kedip saat malam hari. Mohon dibantu perbaikannya agar jalanan tidak gelap dan aman.", "status": "Responded" },
+    { "id": "sug2", "residentId": "8", "name": "Ahmad Fauzi", "date": "2026-06-02", "subject": "Polisi Tidur di Gang Anggrek", "content": "Mohon dipertimbangkan pembuatan polisi tidur kecil di Gang Anggrek karena beberapa pengendara motor sering melaju kencang di gang ini yang banyak anak-anak kecil bermain.", "status": "Pending" }
+  ],
+  "organization": [
+    { "id": "1", "position": "Ketua RT", "name": "Abd Rohman", "period": "2023-2026", "order": 1 },
+    { "id": "2", "position": "Sekretaris", "name": "Osa Darmawan", "period": "2023-2026", "order": 2 },
+    { "id": "3", "position": "Bendahara", "name": "Subandriyo", "period": "2023-2026", "order": 3 },
+    { "id": "4", "position": "Linmas / Keamanan", "name": "Lisna", "period": "2023-2026", "order": 4 },
+    { "id": "5", "position": "Humas / Staff", "name": "Wachid Ansori", "period": "2023-2026", "order": 5 }
+  ],
+  "users": [
+    { "id": "admin", "username": "osadarmawan", "email": "osadarmawan@gmail.com", "password": "logik@123", "role": "admin", "allowedMenus": [], "name": "Osa Darmawan" },
+    { "id": "sekertaris", "username": "sekretaris_rt", "email": "rudihermawan@gmail.com", "password": "sekretaris123", "role": "sekertaris", "allowedMenus": [], "name": "Rudi Hermawan" },
+    { "id": "bendahara", "username": "subandriyo", "email": "subandriyo@gmail.com", "password": "bendahara123", "role": "bendahara", "allowedMenus": [], "name": "Subandriyo" },
+    { "id": "staff", "username": "wachid", "email": "wachid@gmail.com", "password": "humas123", "role": "staff", "allowedMenus": [], "name": "Wachid Ansori" },
+    { "id": "satpam", "username": "mulyono", "email": "mulyono@gmail.com", "password": "satpam123", "role": "satpam", "allowedMenus": [], "name": "Mulyono" },
+    { "id": "warga", "username": "warga", "password": "warga123", "role": "warga", "allowedMenus": [], "name": "Warga Default" }
+  ],
+  "mudik": [
+    { "id": "mud1", "residentId": "6", "residentName": "Budi Santoso", "alamat": "Jl. Melati No. 6", "blok": "B2", "noRumah": "01", "gang": "Mawar", "startDate": "2026-04-05", "endDate": "2026-04-15", "destination": "Surakarta", "emergencyContact": "081222223333", "status": "Selesai", "notes": "Rumah kosong total, kunci dititipkan ke Pak RT. Lampu teras dipasang otomatis.", "transportation": "Kereta Api", "reportedAt": "2026-04-01T09:00:00Z", "reportedBy": "Budi Santoso" },
+    { "id": "mud2", "residentId": "9", "residentName": "Joko Susilo", "alamat": "Jl. Melati No. 9", "blok": "B3", "noRumah": "01", "gang": "Kenanga", "startDate": "2026-04-06", "endDate": "2026-04-14", "destination": "Yogyakarta", "emergencyContact": "081299998888", "status": "Selesai", "notes": "Lampu luar dibiarkan menyala, kulkas sudah dimatikan.", "transportation": "Mobil Pribadi", "reportedAt": "2026-04-02T10:30:00Z", "reportedBy": "Joko Susilo" }
+  ],
+  "security": [
+    { "id": "sec1", "name": "Mulyono", "shift": "Malam", "date": "2026-06-01", "location": "Pos Utama B1", "notes": "Patroli setiap 2 jam sekali. Pagar utama ditutup pada pukul 23:00 WIB.", "whatsapp": "085600001111" },
+    { "id": "sec2", "name": "Mulyono", "shift": "Pagi", "date": "2026-06-02", "location": "Pos Utama B1", "notes": "Lalu lintas warga berangkat kerja kondusif. Paket J&T di pos aman.", "whatsapp": "085600001111" }
+  ],
+  "guestbook": [
+    { "id": "gb1", "name": "Supriyadi", "visitDate": "2026-06-01", "visitTime": "14:30", "purpose": "Silaturahmi Keluarga", "hostResidentId": "6", "hostName": "Budi Santoso", "vehicleNumber": "B 1234 KFG", "status": "Checkout", "type": "Keluarga", "checkoutDate": "2026-06-01", "checkoutTime": "18:00" },
+    { "id": "gb2", "name": "Rendi - Kurir J&T", "visitDate": "2026-06-02", "visitTime": "09:15", "purpose": "Kirim Paket e-Commerce", "hostResidentId": "7", "hostName": "Hendra Wijaya", "vehicleNumber": "F 4832 YU", "status": "Checkout", "type": "Kurir", "checkoutDate": "2026-06-02", "checkoutTime": "09:20" },
+    { "id": "gb3", "name": "Prasetyo (Sales Internet)", "visitDate": "2026-06-02", "visitTime": "10:00", "purpose": "Instalasi Jaringan Internet Baru", "hostResidentId": "8", "hostName": "Ahmad Fauzi", "vehicleNumber": "B 8832 KLA", "status": "Sedang di dalam", "type": "Pekerja" }
+  ],
+  "packages": [
+    { "id": "pkg1", "recipientResidentId": "6", "courier": "Shopee Express", "arrivalDate": "2026-05-30", "arrivalTime": "11:00", "status": "Diambil Warga", "pickupDate": "2026-05-30", "receivedBy": "Siti Aminah" },
+    { "id": "pkg2", "recipientResidentId": "7", "courier": "Tokopedia - SiCepat", "arrivalDate": "2026-06-02", "arrivalTime": "08:45", "status": "Diterima Satpam", "receivedBy": "Mulyono" }
+  ],
+  "socialFund": [
+    { "id": "sf1", "residentId": "6", "residentName": "Budi Santoso", "blok": "B2", "noRumah": "01", "noKK": "3216061212000006", "date": "2026-02-20", "amount": 500000, "category": "Sakit", "description": "Sumbangan sosial warga rawat inap DBD di RS Sentra Medika Cikarang.", "notes": "Telah diserahkan tunai kepada Ibu Siti Aminah." }
+  ],
+  "assets": [
+    { "id": "asset1", "name": "Tenda Warga 4x6 Meter", "category": "Peralatan", "condition": "Baik", "location": "Gudang RT (Blok B3)", "purchaseDate": "2024-05-10", "purchasePrice": 3500000, "quantity": 2, "responsiblePerson": "Subandriyo", "ownerType": "RT", "notes": "Gunakan kain pelapis anti bocor." },
+    { "id": "asset2", "name": "Kursi Plastik Hijau", "category": "Peralatan", "condition": "Baik", "location": "Gudang RT (Blok B3)", "purchaseDate": "2024-05-10", "purchasePrice": 45000, "quantity": 100, "responsiblePerson": "Subandriyo", "ownerType": "RT", "notes": "Kursi Napolly susun." },
+    { "id": "asset3", "name": "Wireless Portable Sound System", "category": "Elektronik", "condition": "Baik", "location": "Rumah Pak RT (Blok B1 No. 01)", "purchaseDate": "2025-08-15", "purchasePrice": 1800000, "quantity": 1, "responsiblePerson": "Abd Rohman", "ownerType": "RT", "notes": "Dilengkapi 2 mic genggam nirkabel." }
+  ],
+  "assetLoans": [
+    { "id": "loan1", "assetId": "asset1", "assetName": "Tenda Warga 4x6 Meter", "residentId": "6", "residentName": "Budi Santoso", "loanDate": "2026-05-10", "expectedReturnDate": "2026-05-13", "actualReturnDate": "2026-05-13", "status": "Dikembalikan", "purpose": "Hajatan Khitanan Anak", "quantity": 1, "ownerType": "RT", "notes": "Kembali lengkap dan bersih." },
+    { "id": "loan2", "assetId": "asset3", "assetName": "Wireless Portable Sound System", "residentId": "7", "residentName": "Hendra Wijaya", "loanDate": "2026-05-28", "expectedReturnDate": "2026-05-30", "actualReturnDate": "2026-05-30", "status": "Dikembalikan", "purpose": "Acara Syukuran Ulang Tahun Pernikahan", "quantity": 1, "ownerType": "RT", "notes": "Mic dalam kondisi menyala baik." },
+    { "id": "loan3", "assetId": "asset2", "assetName": "Kursi Plastik Hijau", "residentId": "8", "residentName": "Ahmad Fauzi", "loanDate": "2026-06-01", "expectedReturnDate": "2026-06-05", "status": "Dipinjam", "purpose": "Arisan Pengajian Keluarga Besar", "quantity": 30, "ownerType": "RT" }
+  ]
+}

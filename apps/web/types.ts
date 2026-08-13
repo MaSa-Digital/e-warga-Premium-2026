@@ -153,13 +153,16 @@ export interface OrganizationMember {
 export interface AppUser {
   id: string;
   username: string;
-  email?: string; // Optional email for Appwrite login
-  password?: string; // Optional because we might not return it in list
+  email?: string;
+  password?: string; // omitted in list responses
   role: 'admin' | 'petugas' | 'staff' | 'bendahara' | 'sekertaris' | 'satpam' | 'warga';
   allowedMenus: string[]; // List of menu paths or names
   name: string;
   residentId?: string;
   noKK?: string;
+  tenantId?: string;
+  tenantSlug?: string;
+  tenantName?: string;
 }
 
 export interface MudikRecord {

@@ -1,20 +1,86 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# E-Warga Premium
 
-# Run and deploy your AI Studio app
+Sistem manajemen warga RT dalam monorepo: frontend React (Vite) + API Express + PostgreSQL.
 
-This contains everything you need to run your app locally.
+## Struktur
 
-View your app in AI Studio: https://ai.studio/apps/6d8d3c51-38e6-4859-bcd8-dd4653d34bcc
+```
+apps/
+  web/    Frontend React + Vite (port 3000)
+  api/    REST API Express + Prisma (port 4000)
+```
 
-## Run Locally
+## Prasyarat
 
-**Prerequisites:**  Node.js
+- Node.js 20+
+- PostgreSQL 16+ (database `sama-warga`)
 
+## Setup
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. Install dependensi di root:
+
+```bash
+npm install
+```
+
+2. Salin environment:
+
+```bash
+copy apps\api\.env.example apps\api\.env
+copy apps\web\.env.example apps\web\.env
+```
+
+Isi `DATABASE_URL` di `apps/api/.env`, contoh:
+
+```
+DATABASE_URL="postgresql://postgres:password@localhost:5432/sama-warga?schema=public"
+```
+
+3. Buat database, generate Prisma client, push schema, dan seed data dummy:
+
+```bash
+npm run db:setup
+```
+
+4. Jalankan API dan frontend bersamaan:
+
+```bash
+npm run dev
+```
+
+- Frontend: http://localhost:3000
+- API health: http://localhost:4000/api/health
+
+## Multi-tenant
+
+Setiap RT adalah tenant terpisah, diidentifikasi lewat **kode RT (slug)**.
+
+| Halaman | URL |
+|---|---|
+| Homepage | http://localhost:3000/ |
+| Registrasi RT | http://localhost:3000/daftar |
+| Pembayaran | http://localhost:3000/pembayaran/:orderId |
+| Login tenant | http://localhost:3000/login |
+| Dashboard | http://localhost:3000/app |
+
+Payment gateway dipilih dari tabel `system_config` key `payment_gateway` (`provider`: `tripay` / `midtrans` / `xendit` / `ipaymu` / `doku`). Jika kredensial kosong, mode sandbox memakai tombol **Simulasi bayar**.
+
+Demo tenant slug: `puri-nirwana`
+
+## Akun seed
+
+| Username | Password | Role |
+|---|---|---|
+| osadarmawan | logik@123 | admin |
+| sekretaris_rt | sekretaris123 | sekertaris |
+| subandriyo | bendahara123 | bendahara |
+| wachid | humas123 | staff |
+| mulyono | satpam123 | satpam |
+| warga | warga123 | warga |
+
+## Script berguna
+
+- `npm run dev:web` — frontend saja
+- `npm run dev:api` — API saja
+- `npm run db:seed` — seed ulang data kosong
+- `npm run build` — build semua workspace

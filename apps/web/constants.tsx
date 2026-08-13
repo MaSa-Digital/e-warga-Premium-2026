@@ -130,104 +130,104 @@ const SATPAM_ACCESS = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', '
 const ADMIN_ONLY = ['admin'];
 
 export const NAV_ITEMS = [
-  { name: 'Dashboard', path: '/', icon: ICONS.Dashboard, roles: ALL_ROLES },
+  { name: 'Dashboard', path: '/app', icon: ICONS.Dashboard, roles: ALL_ROLES },
   { 
     name: 'Data Warga', 
-    path: '/warga', 
+    path: '/app/warga', 
     icon: ICONS.Users, 
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Semua warga', path: '/warga', roles: WARGA_ACCESS },
-      { name: 'Import/Export Data', path: '/import-export', roles: ALL_STAFF },
-      { name: 'Verifikasi Baru', path: '/warga?filter=verifikasi', roles: ALL_STAFF },
-      { name: 'Pindah', path: '/warga?filter=pindah', roles: ALL_STAFF },
-      { name: 'Meninggal', path: '/warga?filter=meninggal', roles: ALL_STAFF },
-      { name: 'Janda & Duda', path: '/warga?filter=janda-duda', roles: ALL_STAFF }
+      { name: 'Semua warga', path: '/app/warga', roles: WARGA_ACCESS },
+      { name: 'Import/Export Data', path: '/app/import-export', roles: ALL_STAFF },
+      { name: 'Verifikasi Baru', path: '/app/warga?filter=verifikasi', roles: ALL_STAFF },
+      { name: 'Pindah', path: '/app/warga?filter=pindah', roles: ALL_STAFF },
+      { name: 'Meninggal', path: '/app/warga?filter=meninggal', roles: ALL_STAFF },
+      { name: 'Janda & Duda', path: '/app/warga?filter=janda-duda', roles: ALL_STAFF }
     ]
   },
-  { name: 'Kartu Pindah', path: '/warga?filter=pindah', icon: ICONS.Move, roles: ALL_STAFF },
+  { name: 'Kartu Pindah', path: '/app/warga?filter=pindah', icon: ICONS.Move, roles: ALL_STAFF },
   { 
     name: 'Warga Mudik', 
-    path: '/mudik', 
+    path: '/app/mudik', 
     icon: ICONS.Mudik, 
     roles: ALL_ROLES,
     subItems: [
-      { name: 'Data Mudik', path: '/mudik', roles: WARGA_ACCESS },
+      { name: 'Data Mudik', path: '/app/mudik', roles: WARGA_ACCESS },
       { name: 'Document SOP', path: 'EXTERNAL_SOP', roles: ALL_STAFF },
-      { name: 'Satpam Jaga', path: '/mudik/jaga', roles: SATPAM_ACCESS },
-      { name: 'Buku Tamu', path: '/mudik/tamu', roles: WARGA_ACCESS },
-      { name: 'Paket', path: '/mudik/paket', roles: WARGA_ACCESS }
+      { name: 'Satpam Jaga', path: '/app/mudik/jaga', roles: SATPAM_ACCESS },
+      { name: 'Buku Tamu', path: '/app/mudik/tamu', roles: WARGA_ACCESS },
+      { name: 'Paket', path: '/app/mudik/paket', roles: WARGA_ACCESS }
     ]
   },
   {
     name: 'Denah Warga',
-    path: '/denah',
+    path: '/app/denah',
     icon: ICONS.Map,
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Denah RT', path: '/denah', roles: WARGA_ACCESS },
-      { name: 'Denah Mudik', path: '/mudik/denah', roles: WARGA_ACCESS },
+      { name: 'Denah RT', path: '/app/denah', roles: WARGA_ACCESS },
+      { name: 'Denah Mudik', path: '/app/mudik/denah', roles: WARGA_ACCESS },
     ]
   },
   { 
     name: 'Keuangan', 
-    path: '/iuran', 
+    path: '/app/iuran', 
     icon: ICONS.Wallet, 
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Iuran Warga', path: '/iuran', roles: WARGA_ACCESS },
-      { name: 'Kas RT', path: '/kas-rt', roles: ALL_STAFF },
-      { name: 'Kas Gang', path: '/kas-gang', roles: ALL_STAFF },
-      { name: 'Dana Sosial', path: '/dana-sosial', roles: ALL_STAFF },
+      { name: 'Iuran Warga', path: '/app/iuran', roles: WARGA_ACCESS },
+      { name: 'Kas RT', path: '/app/kas-rt', roles: ALL_STAFF },
+      { name: 'Kas Gang', path: '/app/kas-gang', roles: ALL_STAFF },
+      { name: 'Dana Sosial', path: '/app/dana-sosial', roles: ALL_STAFF },
     ]
   },
   { 
     name: 'Lingkungan & Aset', 
-    path: '/bank-sampah', 
+    path: '/app/bank-sampah', 
     icon: ICONS.Box, 
     roles: ALL_STAFF,
     subItems: [
-      { name: 'Bank Sampah', path: '/bank-sampah', roles: ALL_STAFF },
-      { name: 'Jadwal Sampah', path: '/sampah', roles: ALL_STAFF },
-      { name: 'Aset RT & Gang', path: '/aset', roles: ALL_STAFF },
+      { name: 'Bank Sampah', path: '/app/bank-sampah', roles: ALL_STAFF },
+      { name: 'Jadwal Sampah', path: '/app/sampah', roles: ALL_STAFF },
+      { name: 'Aset RT & Gang', path: '/app/aset', roles: ALL_STAFF },
     ]
   },
   { 
     name: 'Pusat Informasi', 
-    path: '/pengumuman', 
+    path: '/app/pengumuman', 
     icon: ICONS.Bell, 
     roles: ALL_STAFF,
     subItems: [
-      { name: 'Pengumuman', path: '/pengumuman', roles: ALL_STAFF },
-      { name: 'Kegiatan', path: '/kegiatan', roles: ALL_STAFF },
-      { name: 'Kotak Saran', path: '/saran', roles: ALL_STAFF },
+      { name: 'Pengumuman', path: '/app/pengumuman', roles: ALL_STAFF },
+      { name: 'Kegiatan', path: '/app/kegiatan', roles: ALL_STAFF },
+      { name: 'Kotak Saran', path: '/app/saran', roles: ALL_STAFF },
     ]
   },
   { 
     name: 'Laporan', 
-    path: '/grafik-laporan', 
+    path: '/app/grafik-laporan', 
     icon: ICONS.ChartBar, 
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Grafik Statistik', path: '/grafik-laporan', roles: WARGA_ACCESS },
-      { name: 'Cetak Dokumen/Laporan', path: '/laporan', roles: ADMIN_ONLY },
-      { name: 'Log Aktivitas', path: '/log-aktivitas', roles: ADMIN_ONLY },
+      { name: 'Grafik Statistik', path: '/app/grafik-laporan', roles: WARGA_ACCESS },
+      { name: 'Cetak Dokumen/Laporan', path: '/app/laporan', roles: ADMIN_ONLY },
+      { name: 'Log Aktivitas', path: '/app/log-aktivitas', roles: ADMIN_ONLY },
     ]
   },
   { 
     name: 'Kelola Surat', 
-    path: '/surat', 
+    path: '/app/surat', 
     icon: ICONS.DocumentText, 
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Data Pemohon', path: '/surat', roles: WARGA_ACCESS },
-      { name: 'Konfigurasi Surat', path: '/surat?section=config', roles: ADMIN_ONLY },
-      { name: 'Pratinjau Surat (A4)', path: '/surat?section=preview', roles: ADMIN_ONLY },
-      { name: 'Riwayat Surat', path: '/surat?section=history', roles: ADMIN_ONLY },
+      { name: 'Data Pemohon', path: '/app/surat', roles: WARGA_ACCESS },
+      { name: 'Konfigurasi Surat', path: '/app/surat?section=config', roles: ADMIN_ONLY },
+      { name: 'Pratinjau Surat (A4)', path: '/app/surat?section=preview', roles: ADMIN_ONLY },
+      { name: 'Riwayat Surat', path: '/app/surat?section=history', roles: ADMIN_ONLY },
     ]
   },
-  { name: 'Struktur Organisasi', path: '/organisasi', icon: ICONS.Hierarchy, roles: WARGA_ACCESS },
-  { name: 'WA Gateway', path: '/wa-gateway', icon: ICONS.MessageSquare, roles: ALL_STAFF },
-  { name: 'Manajemen User', path: '/users', icon: ICONS.UserGroup, roles: ALL_STAFF },
-  { name: 'Pengaturan', path: '/pengaturan', icon: ICONS.Cog, roles: ALL_STAFF },
+  { name: 'Struktur Organisasi', path: '/app/organisasi', icon: ICONS.Hierarchy, roles: WARGA_ACCESS },
+  { name: 'WA Gateway', path: '/app/wa-gateway', icon: ICONS.MessageSquare, roles: ALL_STAFF },
+  { name: 'Manajemen User', path: '/app/users', icon: ICONS.UserGroup, roles: ALL_STAFF },
+  { name: 'Pengaturan', path: '/app/pengaturan', icon: ICONS.Cog, roles: ALL_STAFF },
 ];

@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Env & secrets
+.env
+.env.local
+apps/api/.env
+apps/web/.env
+.doc/credential.md
+
+# Prisma
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

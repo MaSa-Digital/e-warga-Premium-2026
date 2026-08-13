@@ -1,0 +1,578 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  perumahan   String    @default("")
+  rt          String    @default("")
+  rw          String    @default("")
+  kelurahan   String    @default("")
+  kecamatan   String    @default("")
+  kota        String    @default("")
+  provinsi    String    @default("")
+  ownerName   String
+  ownerEmail  String
+  ownerPhone  String
+  status      String    @default("pending_payment")
+  planId      String
+  paidUntil   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  orders      PaymentOrder[]
+
+  @@map("tenants")
+}
+
+model Plan {
+  id            String  @id @default(cuid())
+  code          String  @unique
+  name          String
+  description   String  @default("")
+  price         Int
+  period        String  @default("yearly")
+  maxHouseholds Int     @default(200)
+  features      Json    @default("[]")
+  isActive      Boolean @default(true)
+  highlight     Boolean @default(false)
+  sortOrder     Int     @default(0)
+
+  @@map("plans")
+}
+
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_config")
+}
+
+model PaymentOrder {
+  id               String    @id @default(cuid())
+  tenantId         String
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planId           String
+  provider         String
+  amount           Int
+  status           String    @default("pending")
+  customerName     String
+  customerEmail    String
+  customerPhone    String
+  paymentUrl       String?
+  qrUrl            String?
+  vaNumber         String?
+  paymentMethod    String?
+  providerRef      String?
+  providerPayload  Json?
+  paidAt           DateTime?
+  expiredAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("payment_orders")
+}
+
+model Resident {
+  id            String @id @default(cuid())
+  noKK          String @default("")
+  statusKK      String @default("")
+  statusRumah   String @default("")
+  alamat        String @default("")
+  blok          String @default("")
+  noRumah       String @default("")
+  rt            String @default("")
+  rw            String @default("")
+  kelurahan     String @default("")
+  kecamatan     String @default("")
+  kota          String @default("")
+  provinsi      String @default("")
+  gang          String?
+  kepalaKeluarga String @default("")
+  nik           String?
+  nama          String?
+  tempatLahir   String?
+  tanggalLahir  String?
+  pekerjaan     String?
+  jenisKelamin  String?
+  members       Json   @default("[]")
+  noWhatsapp    String @default("")
+  status        String @default("Aktif")
+  tenantId      String   @default("demo")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("residents")
+}
+
+model Due {
+  id         String @id @default(cuid())
+  residentId String
+  type       String
+  month      Int
+  year       Int
+  amount     Int    @default(0)
+  status     String @default("Belum")
+  date       String @default("")
+  tenantId      String   @default("demo")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("dues")
+}
+
+model Announcement {
+  id              String  @id @default(cuid())
+  title           String
+  content         String  @default("")
+  date            String  @default("")
+  category        String  @default("Info")
+  showOnDashboard Boolean @default(true)
+  tenantId      String   @default("demo")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("announcements")
+}
+
+model Activity {
+  id          String @id @default(cuid())
+  name        String
+  date        String @default("")
+  time        String @default("")
+  location    String @default("")
+  description String @default("")
+  tenantId      String   @default("demo")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("activities")
+}
+
+model KasRT {
+  id            String @id @default(cuid())
+  date          String @default("")
+  description   String @default("")
+  amount        Int    @default(0)
+  type          String
+  category      String @default("")
+  unitPrice     Int?
+  quantity      Int?
+  paymentMethod String @default("Tunai")
+  notes         String?
+  tenantId      String   @default("demo")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("kas_rt")
+}
+
+model KasGang {
+  id            String @id @default(cuid())
+  date          String @default("")
+  description   String @default("")
+  amount        Int    @default(0)
+  type          String
+  category      String @default("")
+  unitPrice     Int?
+  quantity      Int?
+  paymentMethod String @default("Tunai")
+  notes         String?
+  gangName      String @default("")
+  tenantId      String   @default("demo")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("kas_gang")
+}
+
+model BankSampah {
+  id              String @id @default(cuid())
+  residentId      String
+  date            String @default("")
+  transactionType String @default("Pemasukan")
+  paymentMethod   String @default("Tunai")
+  wasteType       String @default("")
+  description     String @default("")
+  weight          Float  @default(0)
+  pricePerKg      Int    @default(0)
+  totalValue      Int    @default(0)
+  gang            String?
+  tenantId      String   @default("demo")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("bank_sampah")
+}
+
+model GarbageSchedule {
+  id        String @id @default(cuid())
+  date      String @default("")
+  time      String @default("")
+  gang      Json   @default("[]")
+  notes     String @default("")
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("garbage_schedules")
+}
+
+model Letter {
+  id              String @id @default(cuid())
+  residentId      String
+  residentName    String @default("")
+  type            String @default("")
+  date            String @default("")
+  status          String @default("Pending")
+  notes           String @default("")
+  referenceNumber String @default("")
+  tenantId      String   @default("demo")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("letters")
+}
+
+model Suggestion {
+  id         String  @id @default(cuid())
+  residentId String?
+  name       String  @default("")
+  date       String  @default("")
+  subject    String  @default("")
+  content    String  @default("")
+  status     String  @default("Pending")
+  tenantId      String   @default("demo")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("suggestions")
+}
+
+model OrganizationMember {
+  id        String  @id @default(cuid())
+  position  String
+  name      String
+  period    String  @default("")
+  photo     String?
+  order     Int     @default(0)
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("organization")
+}
+
+model User {
+  id           String  @id @default(cuid())
+  username     String
+  email        String?
+  passwordHash String
+  role         String  @default("warga")
+  allowedMenus Json    @default("[]")
+  name         String  @default("")
+  residentId   String?
+  noKK         String?
+  tenantId      String   @default("demo")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, username])
+  @@index([tenantId])
+
+  @@map("users")
+}
+
+model Mudik {
+  id               String  @id @default(cuid())
+  residentId       String?
+  residentName     String?
+  alamat           String?
+  blok             String?
+  noRumah          String?
+  gang             String?
+  startDate        String  @default("")
+  endDate          String  @default("")
+  departureDate    String?
+  returnDate       String?
+  destination      String  @default("")
+  emergencyContact String  @default("")
+  status           String  @default("")
+  notes            String  @default("")
+  transportation   String?
+  reportedAt       String?
+  reportedBy       String?
+  tenantId      String   @default("demo")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("mudik")
+}
+
+model SecurityGuard {
+  id        String  @id @default(cuid())
+  name      String
+  shift     String  @default("Malam")
+  date      String  @default("")
+  location  String  @default("")
+  notes     String  @default("")
+  photo     String?
+  whatsapp  String?
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("security")
+}
+
+model GuestBook {
+  id             String  @id @default(cuid())
+  name           String
+  visitDate      String  @default("")
+  visitTime      String  @default("")
+  purpose        String  @default("")
+  hostResidentId String?
+  hostName       String?
+  vehicleNumber  String?
+  photo          String?
+  status         String  @default("Sedang di dalam")
+  type           String  @default("Tamu")
+  checkoutDate   String?
+  checkoutTime   String?
+  tenantId      String   @default("demo")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("guestbook")
+}
+
+model PackageItem {
+  id                   String  @id @default(cuid())
+  recipientResidentId  String
+  courier              String  @default("")
+  arrivalDate          String  @default("")
+  arrivalTime          String  @default("")
+  status               String  @default("Diterima Satpam")
+  pickupDate           String?
+  photo                String?
+  receivedBy           String?
+  tenantId      String   @default("demo")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("packages")
+}
+
+model SocialFund {
+  id               String  @id @default(cuid())
+  residentId       String
+  residentName     String  @default("")
+  blok             String?
+  noRumah          String?
+  noKK             String?
+  date             String  @default("")
+  amount           Int     @default(0)
+  category         String  @default("Lainnya")
+  description      String  @default("")
+  notes            String?
+  kasTransactionId String?
+  tenantId      String   @default("demo")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("social_fund")
+}
+
+model Asset {
+  id                 String  @id @default(cuid())
+  name               String
+  category           String  @default("Lainnya")
+  condition          String  @default("Baik")
+  location           String  @default("")
+  purchaseDate       String  @default("")
+  purchasePrice      Int     @default(0)
+  quantity           Int     @default(1)
+  responsiblePerson  String  @default("")
+  ownerType          String  @default("RT")
+  gangName           String?
+  notes              String?
+  imageUrl           String?
+  tenantId      String   @default("demo")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("assets")
+}
+
+model AssetLoan {
+  id                 String  @id @default(cuid())
+  assetId            String
+  assetName          String  @default("")
+  residentId         String
+  residentName       String  @default("")
+  loanDate           String  @default("")
+  expectedReturnDate String  @default("")
+  actualReturnDate   String?
+  status             String  @default("Dipinjam")
+  purpose            String  @default("")
+  quantity           Int     @default(1)
+  ownerType          String  @default("RT")
+  notes              String?
+  tenantId      String   @default("demo")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("asset_loans")
+}
+
+model ActivityLog {
+  id          String @id @default(cuid())
+  action      String
+  module      String @default("")
+  description String @default("")
+  user        String @default("")
+  timestamp   String @default("")
+  tenantId      String   @default("demo")
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId])
+
+  @@map("activity_logs")
+}
+
+model WaLog {
+  id              String  @id @default(cuid())
+  recipientNumber String
+  recipientName   String  @default("")
+  message         String  @default("")
+  status          String  @default("Pending")
+  timestamp       String  @default("")
+  type            String  @default("Manual")
+  error           String?
+  tenantId      String   @default("demo")
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId])
+
+  @@map("wa_logs")
+}
+
+model WaConfig {
+  id            String @id @default("default")
+  provider      String @default("Fonnte")
+  apiKey        String @default("")
+  senderNumber  String @default("")
+  status        String @default("Disconnected")
+  updatedAt     String @default("")
+  dueDate       String?
+  tenantId      String   @default("demo")
+  createdAt     DateTime @default(now())
+
+  @@unique([tenantId])
+  @@index([tenantId])
+
+  @@map("wa_config")
+}
+
+model WaTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  category  String   @default("Lainnya")
+  content   String   @default("")
+  variables Json     @default("[]")
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("wa_templates")
+}
+
+model SocialFundSettings {
+  id        String @id @default("default")
+  period    String @default("Sebulan")
+  maxTimes  Int    @default(2)
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId])
+  @@index([tenantId])
+
+  @@map("social_fund_settings")
+}
+
+model SystemFlag {
+  id        String  @id @default(cuid())
+  key       String
+  value     Boolean @default(false)
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+
+  @@map("system_flags")
+}
+
+model TrashSchedule {
+  id        String @id @default(cuid())
+  day       String
+  type      String @default("")
+  time      String @default("")
+  tenantId      String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("trash_schedules")
+}

@@ -279,7 +279,7 @@ const DuesManagement: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {['admin', 'bendahara', 'sekertaris'].includes(profile.role) && (
             <Link 
-              to="/wa-gateway"
+              to="/app/wa-gateway"
               className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
             >
               <MessageSquare className="w-4 h-4" />

@@ -79,14 +79,9 @@ const UserManagementPage: React.FC = () => {
     e.preventDefault();
     try {
       if (editingId) {
-        // If password is empty, don't update it (need to handle this in service or here)
-        // For local storage, we need to fetch the old user to keep the password if not provided
-        // But sheetService.updateUser replaces the object.
-        // Let's fetch the old user first.
-        const oldUser = users.find(u => u.id === editingId);
         const userToUpdate = { ...formData };
-        if (!userToUpdate.password && oldUser) {
-          userToUpdate.password = oldUser.password;
+        if (!userToUpdate.password) {
+          delete userToUpdate.password;
         }
         await sheetService.updateUser(userToUpdate);
       } else {

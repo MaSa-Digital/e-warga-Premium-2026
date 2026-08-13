@@ -35,24 +35,7 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ isOpen, onClo
 
     setIsLoading(true);
     try {
-      const users = await sheetService.getUsers();
-      const currentUser = users.find(u => u.id === profile.appUser?.id);
-
-      if (!currentUser) {
-        setError('User tidak ditemukan');
-        setIsLoading(false);
-        return;
-      }
-
-      if (currentUser.password !== oldPassword) {
-        setError('Password lama salah');
-        setIsLoading(false);
-        return;
-      }
-
-      const updatedUser = { ...currentUser, password: newPassword };
-      await sheetService.updateUser(updatedUser);
-      
+      await sheetService.changePassword(oldPassword, newPassword);
       sheetService.addActivityLog('UPDATE', 'User', `User ${profile.name} mengubah password`, profile.name);
       
       setSuccess('Password berhasil diubah');
@@ -64,9 +47,9 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ isOpen, onClo
         onClose();
         setSuccess('');
       }, 2000);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError('Terjadi kesalahan saat mengubah password');
+      setError(err?.message || 'Terjadi kesalahan saat mengubah password');
     } finally {
       setIsLoading(false);
     }
