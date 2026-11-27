@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword } from '../lib/auth.js';
 import { createCharge, addPeriod } from '../lib/payments.js';
+import { registrationLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
@@ -13,7 +14,7 @@ function slugify(value: string) {
     .slice(0, 40);
 }
 
-router.post('/register', async (req, res) => {
+router.post('/register', registrationLimiter, async (req, res) => {
   try {
     const body = req.body || {};
     const required = ['perumahan', 'ownerName', 'ownerEmail', 'ownerPhone', 'username', 'password', 'planId'];

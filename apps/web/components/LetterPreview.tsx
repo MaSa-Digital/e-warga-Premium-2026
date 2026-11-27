@@ -1,5 +1,6 @@
 import React from 'react';
-import { Letter, Resident, FamilyMember } from '../types';
+import { Letter, Resident, FamilyMember, SuratTemplate } from '../types';
+import { buildLetterTokens, interpolateTemplate } from '../utils/letterTemplate';
 
 interface LetterPreviewProps {
   letter: Partial<Letter>;
@@ -26,9 +27,11 @@ interface LetterPreviewProps {
   };
   logoUrl?: string;
   signatureUrl?: string;
+  template?: SuratTemplate;
+  fieldData?: Record<string, string>;
 }
 
-const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, manualData, sysConfig, logoUrl, signatureUrl }) => {
+const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member, manualData, sysConfig, logoUrl, signatureUrl, template, fieldData }) => {
   const today = new Date();
   
   const getDirectDriveLink = (url: string) => {
@@ -60,12 +63,28 @@ const LetterPreview: React.FC<LetterPreviewProps> = ({ letter, resident, member,
     const nik = manualData?.nik || member?.nik || resident?.nik || '................................';
     const gender = manualData?.jenisKelamin || member?.jenisKelamin || resident?.jenisKelamin || '................................';
     const address = manualData?.alamat || (resident ? `Blok ${resident.blok} No. ${resident.noRumah}, RT.011/RW.008, Desa Sukaraya` : '................................');
-    const birthInfo = (manualData?.tempatLahir && manualData?.tanggalLahir) ? `${manualData.tempatLahir}, ${manualData.tanggalLahir}` : 
+    const birthInfo = (manualData?.tempatLahir && manualData?.tanggalLahir) ? `${manualData.tempatLahir}, ${manualData.tanggalLahir}` :
                       (member?.tempatLahir || resident?.tempatLahir) ? `${member?.tempatLahir || resident?.tempatLahir}, ${member?.tanggalLahir || resident?.tanggalLahir}` : '................................';
     const job = manualData?.pekerjaan || member?.pekerjaan || resident?.pekerjaan || '................................';
 
     const kelurahan = sysConfig?.kelurahan || 'Sukaraya';
     const kecamatan = sysConfig?.kecamatan || 'Karang Bahagia';
+
+    if (template?.bodyTemplate) {
+      const tokens = buildLetterTokens({
+        manualData,
+        resident,
+        member,
+        sysConfig,
+        notes: letter.notes,
+        referenceNumber,
+        dateStr,
+        fieldData,
+      });
+      const sanitized = interpolateTemplate(template.bodyTemplate, tokens);
+
+      return <div className="text-sm" dangerouslySetInnerHTML={{ __html: sanitized }} />;
+    }
 
     if (type.includes('kematian')) {
       return (

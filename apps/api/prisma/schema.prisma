@@ -18,6 +18,8 @@ model Tenant {
   kecamatan   String    @default("")
   kota        String    @default("")
   provinsi    String    @default("")
+  latitude    Float?
+  longitude   Float?
   ownerName   String
   ownerEmail  String
   ownerPhone  String
@@ -31,6 +33,21 @@ model Tenant {
   @@map("tenants")
 }
 
+model InviteLink {
+  id        String    @id @default(cuid())
+  tenantId  String
+  token     String    @unique
+  createdBy String    @default("")
+  isActive  Boolean   @default(true)
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("invite_links")
+}
+
 model Plan {
   id            String  @id @default(cuid())
   code          String  @unique
@@ -40,11 +57,63 @@ model Plan {
   period        String  @default("yearly")
   maxHouseholds Int     @default(200)
   features      Json    @default("[]")
+  // Menu/feature keys unlocked by this plan (see apps/web/utils/rbacPermissions.ts PERMISSION_REGISTRY
+  // for the canonical key list). Drives plan-based RBAC: a tenant's users can only access menus whose
+  // key is present here, configurable by superadmin instead of the old hardcoded plan-rank rule.
+  menuKeys      Json    @default("[]")
   isActive      Boolean @default(true)
   highlight     Boolean @default(false)
   sortOrder     Int     @default(0)
 
   @@map("plans")
+}
+
+// Canonical catalog of RBAC feature/menu keys — one row per key used by Plan.menuKeys and by
+// RbacGuard/Layout on the tenant side. Superadmin can edit name/description/category here; the
+// `key` itself must stay in sync with the RbacGuard menuKey props and NAV_ITEMS keys in the code
+// (apps/web/App.tsx, apps/web/constants.tsx) — renaming a key requires a code change, but its
+// display name/description/category is fully editable at runtime.
+model MenuPermission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String   @default("")
+  category    String   @default("")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("menu_permissions")
+}
+
+model PlatformAdmin {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String
+  name         String    @default("")
+  email        String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("platform_admins")
+}
+
+model PlatformAuditLog {
+  id            String   @id @default(cuid())
+  adminId       String
+  adminUsername String   @default("")
+  action        String
+  targetType    String   @default("")
+  targetId      String   @default("")
+  description   String   @default("")
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([adminId])
+  @@index([targetType, targetId])
+  @@map("platform_audit_logs")
 }
 
 model SystemConfig {
@@ -97,6 +166,8 @@ model Resident {
   kecamatan     String @default("")
   kota          String @default("")
   provinsi      String @default("")
+  latitude      Float?
+  longitude     Float?
   gang          String?
   kepalaKeluarga String @default("")
   nik           String?
@@ -107,6 +178,7 @@ model Resident {
   jenisKelamin  String?
   members       Json   @default("[]")
   noWhatsapp    String @default("")
+  email         String @default("")
   status        String @default("Aktif")
   tenantId      String   @default("demo")
   createdAt     DateTime @default(now())
@@ -126,13 +198,85 @@ model Due {
   amount     Int    @default(0)
   status     String @default("Belum")
   date       String @default("")
+  // Set only for bills the scheduler generated automatically (see duesGenerator.ts) — null for
+  // manually-entered bills. sourceType is 'template' (DueTemplate) or 'rumah' (RumahDuesItem);
+  // periodKey identifies the billing cycle ("2026-08" monthly, "2026" yearly, "2026-W33" weekly)
+  // so the generator can tell "already billed this cycle" from "time to bill again".
+  sourceType String?
+  sourceId   String?
+  periodKey  String?
+  keterangan String?
   tenantId      String   @default("demo")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([tenantId])
+  @@index([sourceType, sourceId, periodKey])
 
   @@map("dues")
+}
+
+model DueTemplate {
+  id               String  @id @default(cuid())
+  nama             String
+  periode          String  @default("Bulanan")
+  jenisTagihan     String  @default("Per KK")
+  nominal          Int     @default(0)
+  keterangan       String  @default("")
+  isActive         Boolean @default(true)
+  // Penagihan otomatis: hariPekanan dipakai saat periode = Pekanan ('Senin'..'Minggu');
+  // tanggalPenagihan (1-31) dipakai saat periode = Bulanan atau Tahunan;
+  // bulanPenagihan (1-12) hanya dipakai saat periode = Tahunan.
+  hariPekanan      String?
+  tanggalPenagihan Int?
+  bulanPenagihan   Int?
+  tenantId      String   @default("demo")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("due_templates")
+}
+
+// A named, recurring group of per-house dues whose total varies house-to-house (e.g. security
+// + parking where one house pays for a car+motorcycle and another just a motorcycle) — unlike
+// DueTemplate's single flat nominal, each house gets its own line via RumahDuesItem below.
+model RumahDuesBatch {
+  id               String  @id @default(cuid())
+  nama             String
+  periode          String  @default("Bulanan")
+  hariPekanan      String?
+  tanggalPenagihan Int?
+  bulanPenagihan   Int?
+  isActive         Boolean @default(true)
+  tenantId      String   @default("demo")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("rumah_dues_batches")
+}
+
+model RumahDuesItem {
+  id         String  @id @default(cuid())
+  batchId    String
+  residentId String?
+  alamat     String  @default("")
+  blok       String  @default("")
+  noRumah    String  @default("")
+  pic        String  @default("")
+  deskripsi  String  @default("")
+  nominal    Int     @default(0)
+  tenantId      String   @default("demo")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([batchId])
+
+  @@map("rumah_dues_items")
 }
 
 model Announcement {
@@ -253,6 +397,16 @@ model Letter {
   status          String @default("Pending")
   notes           String @default("")
   referenceNumber String @default("")
+  // Dinamis dari SuratTemplate: templateId menunjuk ke template yang dipakai, fieldData menyimpan
+  // nilai field kustom template tsb, renderedBody adalah snapshot HTML hasil akhir saat surat dibuat
+  // (dibekukan agar riwayat tidak berubah walau template diedit/dihapus setelahnya).
+  templateId      String?
+  fieldData       Json     @default("{}")
+  renderedBody    String   @default("")
+  // Diisi saat staff menyetujui/menolak permohonan (lihat alur approval di LetterManagementPage).
+  reviewNote      String   @default("")
+  reviewedBy      String   @default("")
+  reviewedAt      String   @default("")
   tenantId      String   @default("demo")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -260,6 +414,22 @@ model Letter {
   @@index([tenantId])
 
   @@map("letters")
+}
+
+model SuratTemplate {
+  id           String  @id @default(cuid())
+  nama         String
+  fields       Json    @default("[]")
+  bodyTemplate String  @default("")
+  isActive     Boolean @default(true)
+  urutan       Int     @default(0)
+  tenantId     String   @default("demo")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+
+  @@map("surat_templates")
 }
 
 model Suggestion {
@@ -575,4 +745,51 @@ model TrashSchedule {
   @@index([tenantId])
 
   @@map("trash_schedules")
+}
+
+model AiConfig {
+  id        String   @id @default("default")
+  provider  String   @default("Gemini")
+  apiKey    String   @default("")
+  model     String   @default("gemini-2.5-flash")
+  isEnabled Boolean  @default(true)
+  tenantId  String   @default("demo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId])
+  @@index([tenantId])
+
+  @@map("ai_config")
+}
+
+model PanicAlert {
+  id              String    @id @default(cuid())
+  tenantId        String    @default("demo")
+  userId          String
+  userName        String    @default("")
+  userRole        String    @default("warga")
+  residentId      String?
+  phone           String    @default("")
+  address         String    @default("")
+  blok            String    @default("")
+  noRumah         String    @default("")
+  latitude        Float?
+  longitude       Float?
+  accuracy        Float?
+  message         String    @default("DARURAT")
+  status          String    @default("active")
+  acknowledgedBy  String?
+  acknowledgedAt  DateTime?
+  resolvedBy      String?
+  resolvedAt      DateTime?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, userId])
+
+  @@map("panic_alerts")
 }

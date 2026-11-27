@@ -4,16 +4,151 @@ import { useSearchParams } from 'react-router-dom';
 import { sheetService } from '../services/sheetService';
 import { Resident, FamilyMember } from '../types';
 import * as XLSX from 'xlsx';
-import { Download, Upload } from 'lucide-react';
+import { Download, Upload, LayoutGrid, Table2, ScanLine, Link2, Home, Users, Clock, LogOut, HeartCrack, Heart, Lock } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useProfile } from '../context/ProfileContext';
 import { excelService } from '../services/excelService';
 import AdminPasswordModal from '../components/AdminPasswordModal';
+import IdentityOcrPanel from '../components/IdentityOcrPanel';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
+import { OcrDocType, OcrResult } from '../services/ocrService';
+import { platformService } from '../services/platformService';
+import { copyToClipboard } from '../utils/clipboard';
+import { canAccessMenu, PERMISSION_REGISTRY } from '../utils/rbacPermissions';
+
+// Which RBAC key gates each /app/warga?filter=... view. Undefined (default list) falls back to
+// the base 'warga' key already required by the route's RbacGuard.
+const FILTER_KEY_MAP: Record<string, string> = {
+  dashboard: 'warga_dashboard',
+  verifikasi: 'warga_self_registrasi',
+  pindah: 'warga_pindah',
+  meninggal: 'warga_meninggal',
+  'janda-duda': 'warga_janda_duda',
+};
+
+const GENDER_COLORS = ['#6366f1', '#f59e0b'];
+const GANG_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+
+const WargaDashboard: React.FC<{ residents: Resident[] }> = ({ residents }) => {
+  const individuals = residents.flatMap((r) => r.members.map((m) => ({ ...m, familyStatus: r.status, gang: r.gang })));
+  const isActiveFamily = (status?: string) => status === 'Aktif' || !status;
+  const isActiveIndividual = (status?: string) => status === 'Aktif' || !status;
+
+  const activeFamilies = residents.filter((r) => isActiveFamily(r.status));
+  const activeIndividuals = individuals.filter((ind) => isActiveIndividual(ind.status) && isActiveFamily(ind.familyStatus));
+
+  const pendingVerifikasi = individuals.filter((ind) =>
+    ['requested', '0', 'Menunggu Verifikasi'].includes(String(ind.familyStatus || ''))
+  ).length;
+  const pindahCount = residents.filter((r) => r.status === 'Pindah').length;
+  const meninggalCount = individuals.filter((ind) => ind.status === 'Meninggal').length;
+  const jandaDudaCount = activeIndividuals.filter((ind) => {
+    const status = (ind.statusPerkawinan || '').toLowerCase();
+    return status.includes('janda') || status.includes('duda') || status.includes('cerai');
+  }).length;
+
+  const genderData = [
+    { name: 'Laki-Laki', value: activeIndividuals.filter((i) => i.jenisKelamin === 'Laki-Laki').length },
+    { name: 'Perempuan', value: activeIndividuals.filter((i) => i.jenisKelamin === 'Perempuan').length },
+  ];
+
+  const gangCounts = new Map<string, number>();
+  activeFamilies.forEach((r) => {
+    const label = r.gang || 'Tanpa Gang';
+    gangCounts.set(label, (gangCounts.get(label) || 0) + 1);
+  });
+  const gangData = Array.from(gangCounts.entries())
+    .map(([name, jumlah]) => ({ name, jumlah }))
+    .sort((a, b) => b.jumlah - a.jumlah);
+
+  const stats = [
+    { label: 'Total KK Aktif', value: activeFamilies.length, icon: Home, color: 'text-slate-900 bg-slate-100' },
+    { label: 'Total Jiwa Aktif', value: activeIndividuals.length, icon: Users, color: 'text-indigo-600 bg-indigo-50' },
+    { label: 'Menunggu Verifikasi', value: pendingVerifikasi, icon: Clock, color: 'text-amber-600 bg-amber-50' },
+    { label: 'Pindah', value: pindahCount, icon: LogOut, color: 'text-rose-600 bg-rose-50' },
+    { label: 'Meninggal', value: meninggalCount, icon: HeartCrack, color: 'text-slate-500 bg-slate-100' },
+    { label: 'Janda & Duda', value: jandaDudaCount, icon: Heart, color: 'text-pink-600 bg-pink-50' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        {stats.map((s) => (
+          <div key={s.label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${s.color}`}>
+              <s.icon className="w-4.5 h-4.5" />
+            </div>
+            <div className="text-2xl font-extrabold text-slate-900">{s.value}</div>
+            <div className="text-xs text-slate-500 mt-0.5">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <h3 className="font-bold text-slate-900 mb-4">Komposisi Jenis Kelamin</h3>
+          {activeIndividuals.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-10">Belum ada data.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie data={genderData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={80} paddingAngle={3}>
+                  {genderData.map((_, idx) => (
+                    <Cell key={idx} fill={GENDER_COLORS[idx % GENDER_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+          <div className="flex justify-center gap-6 mt-2 text-xs">
+            {genderData.map((g, idx) => (
+              <span key={g.name} className="flex items-center gap-1.5 font-medium text-slate-600">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: GENDER_COLORS[idx] }} />
+                {g.name} ({g.value})
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <h3 className="font-bold text-slate-900 mb-4">Sebaran KK per Gang</h3>
+          {gangData.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-10">Belum ada data gang.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={gangData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="jumlah" radius={[6, 6, 0, 0]}>
+                  {gangData.map((_, idx) => (
+                    <Cell key={idx} fill={GANG_COLORS[idx % GANG_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const ResidentList: React.FC = () => {
   const { profile } = useProfile();
   const [searchParams] = useSearchParams();
   const filterParam = searchParams.get('filter');
+
+  const allowedMenus = profile.appUser?.allowedMenus || [];
+  const tenantPlanMenuKeys = profile.tenantPlanMenuKeys || [];
+  const checkAccess = (menuKey: string) => canAccessMenu(menuKey, profile.role, allowedMenus, tenantPlanMenuKeys);
+
+  const activeFilterKey = filterParam ? FILTER_KEY_MAP[filterParam] : undefined;
+  const filterAccess = activeFilterKey ? checkAccess(activeFilterKey) : { allowed: true as const };
+  const canSelfRegistrasi = checkAccess('warga_self_registrasi').allowed;
+
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,6 +161,10 @@ const ResidentList: React.FC = () => {
   const [filterPeran, setFilterPeran] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [displayLimit, setDisplayLimit] = useState<number | 'all'>(50);
+  const [viewMode, setViewMode] = useState<'table' | 'card'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'card' : 'table'
+  );
+  const [inviteInfo, setInviteInfo] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -152,7 +291,7 @@ const ResidentList: React.FC = () => {
     } else if (filterParam === 'meninggal') {
       matchesStatus = ind.status === 'Meninggal';
     } else if (filterParam === 'verifikasi') {
-      matchesStatus = ind.familyStatus === 'Menunggu Verifikasi';
+      matchesStatus = ['requested', '0', 'Menunggu Verifikasi'].includes(String(ind.familyStatus || ''));
     } else if (filterParam === 'janda-duda') {
       // Show active families only for janda/duda list
       matchesStatus = (ind.familyStatus === 'Aktif' || !ind.familyStatus) && (ind.status === 'Aktif' || !ind.status);
@@ -299,25 +438,11 @@ const ResidentList: React.FC = () => {
     if (window.confirm(`Apakah Anda yakin ingin ${approve ? 'menyetujui' : 'menolak'} pendaftaran ini?`)) {
       setLoading(true);
       try {
-        if (approve) {
-          await sheetService.updateResident({
-            ...resident,
-            status: 'Aktif'
-          });
-        } else {
-          // If rejected, we might want to delete the resident and the user
-          // For now, just delete the resident
-          await sheetService.deleteResident(resident.id);
-          // Ideally also find and delete the associated user
-          const users = await sheetService.getUsers();
-          const user = users.find(u => u.residentId === resident.id);
-          if (user) {
-            await sheetService.deleteUser(user.id);
-          }
-        }
+        await sheetService.verifyResident(resident.id, approve);
         await fetchResidents();
       } catch (error) {
         console.error('Error verifying resident:', error);
+        alert((error as Error).message || 'Gagal memverifikasi warga');
       } finally {
         setLoading(false);
       }
@@ -359,6 +484,101 @@ const ResidentList: React.FC = () => {
     setAdditionalMembers([]);
     setCustomPekerjaanHead('');
     setIsModalOpen(true);
+  };
+
+  const copyInviteLink = async () => {
+    try {
+      const result = await platformService.createInvite();
+      const url = `${window.location.origin}/undang/${result.token}`;
+      const copied = await copyToClipboard(url);
+      if (copied) {
+        setInviteInfo(`Link undangan disalin: ${url}`);
+      } else {
+        setInviteInfo(`Link undangan berhasil dibuat: ${url}`);
+      }
+    } catch (error: any) {
+      setInviteInfo(error.message || 'Gagal membuat link undangan');
+    }
+  };
+
+  const applyOcrResult = (result: OcrResult, type: OcrDocType) => {
+    const headJobs = ['Karyawan Swasta', 'PNS', 'Wiraswasta', 'Buruh', 'Pedagang'];
+    const pickJob = (job: string) => {
+      if (headJobs.includes(job)) return { pekerjaan: job, custom: '' };
+      if (!job) return { pekerjaan: 'Karyawan Swasta', custom: '' };
+      return { pekerjaan: 'Lainnya', custom: job };
+    };
+
+    setResidentData((prev) => ({
+      ...prev,
+      noKK: result.noKK || prev.noKK,
+      alamat: result.alamat || prev.alamat,
+      blok: result.blok || prev.blok,
+      noRumah: result.noRumah || prev.noRumah,
+      rt: result.rt || prev.rt,
+      rw: result.rw || prev.rw,
+      kelurahan: result.kelurahan || prev.kelurahan,
+      kecamatan: result.kecamatan || prev.kecamatan,
+      kota: result.kota || prev.kota,
+      provinsi: result.provinsi || prev.provinsi,
+      status: 'Aktif',
+    }));
+
+    if (type === 'kk' && result.members.length > 0) {
+      const head = result.members.find((m) => m.peran === 'Kepala Keluarga') || result.members[0];
+      const job = pickJob(head.pekerjaan);
+      setHeadData({
+        nik: head.nik,
+        nama: head.nama || result.kepalaKeluarga,
+        peran: 'Kepala Keluarga',
+        jenisKelamin: head.jenisKelamin,
+        agama: head.agama || 'Islam',
+        tempatLahir: head.tempatLahir,
+        tanggalLahir: head.tanggalLahir,
+        pendidikan: head.pendidikan || 'SLTA',
+        pekerjaan: job.pekerjaan,
+        statusPerkawinan: head.statusPerkawinan || 'Kawin',
+        noWhatsapp: '',
+        status: 'Aktif',
+      });
+      setCustomPekerjaanHead(job.custom);
+      setAdditionalMembers(
+        result.members
+          .filter((m) => m !== head)
+          .map((m) => ({
+            nik: m.nik,
+            nama: m.nama,
+            peran: m.peran === 'Kepala Keluarga' ? 'Anggota' : m.peran,
+            jenisKelamin: m.jenisKelamin,
+            agama: m.agama || 'Islam',
+            tempatLahir: m.tempatLahir,
+            tanggalLahir: m.tanggalLahir,
+            pendidikan: m.pendidikan || 'SD',
+            pekerjaan: m.pekerjaan || 'Belum/Tidak Bekerja',
+            statusPerkawinan: m.statusPerkawinan || 'Belum Kawin',
+            noWhatsapp: '',
+            status: 'Aktif' as const,
+          }))
+      );
+      return;
+    }
+
+    const job = pickJob(result.pekerjaan);
+    setHeadData((prev) => ({
+      ...prev,
+      nik: result.nik || prev.nik,
+      nama: result.nama || result.kepalaKeluarga || prev.nama,
+      peran: 'Kepala Keluarga',
+      jenisKelamin: result.jenisKelamin || prev.jenisKelamin,
+      agama: result.agama || prev.agama,
+      tempatLahir: result.tempatLahir || prev.tempatLahir,
+      tanggalLahir: result.tanggalLahir || prev.tanggalLahir,
+      pendidikan: result.pendidikan || prev.pendidikan,
+      pekerjaan: job.pekerjaan,
+      statusPerkawinan: result.statusPerkawinan || prev.statusPerkawinan,
+      status: 'Aktif',
+    }));
+    setCustomPekerjaanHead(job.custom);
   };
 
   const openEditModal = (resident: Resident) => {
@@ -593,6 +813,67 @@ const ResidentList: React.FC = () => {
     return age;
   };
 
+  const showTable = viewMode === 'table';
+
+  const statusLabel = (ind: (typeof displayedIndividuals)[number]) => {
+    if (['requested', '0', 'Menunggu Verifikasi'].includes(String(ind.familyStatus || ''))) return 'Requested';
+    if (ind.familyStatus === 'rejected') return 'Ditolak';
+    return ind.status || ind.familyStatus || 'Aktif';
+  };
+
+  const statusClass = (ind: (typeof displayedIndividuals)[number]) =>
+    ['requested', '0', 'Menunggu Verifikasi'].includes(String(ind.familyStatus || '')) ? 'bg-amber-100 text-amber-700' :
+    ind.familyStatus === 'rejected' ? 'bg-rose-100 text-rose-600' :
+    ind.status === 'Meninggal' || ind.familyStatus === 'Meninggal' ? 'bg-slate-100 text-slate-600' :
+    ind.status === 'Pindah' || ind.familyStatus === 'Pindah' ? 'bg-rose-100 text-rose-600' :
+    'bg-emerald-100 text-emerald-600';
+
+  const renderActions = (ind: (typeof displayedIndividuals)[number]) => (
+    <div className="flex gap-1">
+      {['requested', '0', 'Menunggu Verifikasi'].includes(String(ind.familyStatus || '')) && (profile.role === 'admin' || profile.role === 'petugas') && canSelfRegistrasi && (
+        <>
+          <button onClick={() => handleVerify(ind.fullResident, true)} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Setujui">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </button>
+          <button onClick={() => handleVerify(ind.fullResident, false)} className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Tolak">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </>
+      )}
+      <button
+        onClick={() => {
+          setSelectedResident(ind.fullResident);
+          setIsDetailModalOpen(true);
+        }}
+        className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+        title="Lihat Detail"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+      </button>
+      {canModifyResident(ind.fullResident) && (
+        <button onClick={() => openEditModal(ind.fullResident)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Edit">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </button>
+      )}
+      {canDeleteResident() && (
+        <button onClick={() => handleDelete(ind.residentId)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Hapus">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -601,64 +882,111 @@ const ResidentList: React.FC = () => {
     );
   }
 
+  if (!filterAccess.allowed) {
+    const permDef = activeFilterKey ? PERMISSION_REGISTRY[activeFilterKey] : undefined;
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-100 shadow-xl text-center space-y-4">
+          <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center mx-auto">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h2 className="text-lg font-extrabold text-slate-900">Akses Dibatasi</h2>
+          <p className="text-sm text-slate-500">
+            Akun Anda tidak memiliki akses untuk membuka <b>{permDef?.name || 'halaman ini'}</b>
+            {filterAccess.reason === 'plan' ? ' — fitur ini belum termasuk di paket RT Anda.' : '.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Data Warga</h1>
-          <p className="text-slate-500 text-sm">Kelola data keluarga, alamat, dan kontak warga.</p>
+          <p className="text-slate-500 text-sm hidden sm:block">Kelola data keluarga, alamat, dan kontak warga.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {canAddFamily && (
+        {canAddFamily && filterParam !== 'dashboard' && (
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
             <button 
               onClick={openAddModal}
-              className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
+              className="inline-flex items-center justify-center w-full sm:w-auto px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-md"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
               </svg>
               Tambah Keluarga
             </button>
-          )}
-        </div>
+            {canSelfRegistrasi && (
+              <button
+                onClick={copyInviteLink}
+                className="inline-flex items-center justify-center w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-200 text-slate-800 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all"
+              >
+                <Link2 className="w-5 h-5 mr-2" />
+                Link undangan
+              </button>
+            )}
+            <button
+              onClick={openAddModal}
+              className="inline-flex items-center justify-center w-full sm:w-auto px-4 py-2.5 bg-amber-500 text-slate-950 rounded-xl text-sm font-semibold hover:bg-amber-400 transition-all"
+            >
+              <ScanLine className="w-5 h-5 mr-2" />
+              Scan KTP / KK
+            </button>
+          </div>
+        )}
       </div>
+      {inviteInfo && (
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-800 break-all">{inviteInfo}</div>
+      )}
+      {filterParam === 'verifikasi' && (
+        <div className="p-4 rounded-2xl bg-white border border-slate-100 text-sm text-slate-600">
+          Menampilkan warga berstatus <b>requested</b>. Setujui atau tolak; notifikasi dikirim via WhatsApp (jika ada) dan email.
+        </div>
+      )}
 
+      {filterParam === 'dashboard' ? (
+        <WargaDashboard residents={residents} />
+      ) : (
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="relative flex-1 w-full max-w-md">
+        <div className="p-3 sm:p-4 border-b border-slate-100 space-y-3">
+          <div className="relative w-full">
             <input 
               type="text" 
-              placeholder="Cari Nama, NIK, No KK, Blok, atau Gang..." 
-              className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all"
+              placeholder="Cari nama, NIK, KK, blok..." 
+              className="w-full pl-10 pr-4 py-2.5 sm:py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            {selectedIds.length > 0 && (
-              <div className="flex items-center gap-3 animate-fadeIn mr-2">
-                <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
-                  {selectedIds.length} Terpilih
-                </span>
-                {profile.role === 'admin' && (
-                  <button 
-                    onClick={handleBulkDelete}
-                    className="inline-flex items-center justify-center px-4 py-2.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-all shadow-sm"
-                  >
-                    Hapus
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Peran:</span>
+
+          {selectedIds.length > 0 && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+                {selectedIds.length} terpilih
+              </span>
+              {profile.role === 'admin' && (
+                <button 
+                  onClick={handleBulkDelete}
+                  className="px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-sm font-semibold hover:bg-rose-100"
+                >
+                  Hapus
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-end">
+            <label className="block min-w-0">
+              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Peran</span>
               <select 
                 value={filterPeran}
                 onChange={(e) => setFilterPeran(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="w-full md:w-auto px-3 py-2.5 md:py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
               >
                 <option value="">Semua</option>
                 <option value="Kepala Keluarga">Kepala Keluarga</option>
@@ -666,35 +994,35 @@ const ResidentList: React.FC = () => {
                 <option value="Anak">Anak</option>
                 <option value="Anggota">Anggota</option>
               </select>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Gang:</span>
+            </label>
+            <label className="block min-w-0">
+              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gang</span>
               <select 
                 value={filterGang}
                 onChange={(e) => setFilterGang(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="w-full md:w-auto px-3 py-2.5 md:py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
               >
                 <option value="">Semua</option>
                 {gangs.map(g => <option key={g} value={g}>{g}</option>)}
               </select>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Blok:</span>
+            </label>
+            <label className="block min-w-0">
+              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Blok</span>
               <select 
                 value={filterBlok}
                 onChange={(e) => setFilterBlok(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="w-full md:w-auto px-3 py-2.5 md:py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
               >
                 <option value="">Semua</option>
                 {bloks.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Tampilkan:</span>
+            </label>
+            <label className="block min-w-0">
+              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tampilkan</span>
               <select 
                 value={displayLimit}
                 onChange={(e) => setDisplayLimit(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="w-full md:w-auto px-3 py-2.5 md:py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"
               >
                 <option value={10}>10</option>
                 <option value={50}>50</option>
@@ -702,18 +1030,33 @@ const ResidentList: React.FC = () => {
                 <option value={500}>500</option>
                 <option value="all">Semua</option>
               </select>
-            </div>
-            <div className="flex items-center gap-2 ml-auto md:ml-0">
-              {/* Status filter is now handled via navigation */}
+            </label>
+            <div className="hidden md:flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-end">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`p-2 rounded-lg transition-all ${viewMode === 'table' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}
+                title="Tampilan tabel"
+              >
+                <Table2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('card')}
+                className={`p-2 rounded-lg transition-all ${viewMode === 'card' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}
+                title="Tampilan kartu"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className={showTable ? 'hidden md:block overflow-x-auto' : 'hidden'}>
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50/50 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <th className="px-6 py-4 w-10">
+                <th className="px-5 py-4 w-10">
                   <input 
                     type="checkbox" 
                     onChange={handleSelectAll}
@@ -721,23 +1064,18 @@ const ResidentList: React.FC = () => {
                     className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                   />
                 </th>
-                <th className="px-6 py-4">No KK</th>
-                <th className="px-6 py-4">NIK</th>
-                <th className="px-6 py-4">Nama</th>
-                <th className="px-6 py-4">Peran</th>
-                <th className="px-6 py-4">L/P</th>
-                <th className="px-6 py-4">Tempat, Tgl Lahir</th>
-                <th className="px-6 py-4">Pekerjaan</th>
-                <th className="px-6 py-4">Alamat & Blok</th>
-                <th className="px-6 py-4">WhatsApp</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Aksi</th>
+                <th className="px-5 py-4">Warga</th>
+                <th className="px-5 py-4">KK / NIK</th>
+                <th className="px-5 py-4">Rumah</th>
+                <th className="px-5 py-4">Kontak</th>
+                <th className="px-5 py-4">Status</th>
+                <th className="px-5 py-4">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {displayedIndividuals.map((ind) => (
                 <tr key={ind.uid} className={`hover:bg-slate-50/50 transition-colors ${selectedIds.includes(ind.residentId) ? 'bg-slate-50' : ''}`}>
-                  <td className="px-6 py-4">
+                  <td className="px-5 py-3.5">
                     <input 
                       type="checkbox" 
                       checked={selectedIds.includes(ind.residentId)}
@@ -745,134 +1083,94 @@ const ResidentList: React.FC = () => {
                       className="rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                     />
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="text-xs text-slate-400 font-mono">{ind.noKK}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-xs text-slate-400 font-mono">
-                      {ind.nik}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
+                  <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <div className="font-semibold text-slate-900 text-sm">{ind.nama}</div>
+                      <div>
+                        <p className="font-semibold text-slate-900 text-sm leading-tight">{ind.nama}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {ind.peran} · {ind.jenisKelamin === 'Laki-Laki' ? 'L' : 'P'}
+                        </p>
+                      </div>
                       {ind.isPetugas && (
-                        <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded flex items-center gap-1">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                          </svg>
-                          PETUGAS
-                        </span>
+                        <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded">PETUGAS</span>
                       )}
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="text-xs text-slate-600 font-medium">{ind.peran}</div>
+                  <td className="px-5 py-3.5">
+                    <p className="text-[11px] font-mono text-slate-700">KK {ind.noKK || '-'}</p>
+                    <p className="text-[11px] font-mono text-slate-400 mt-0.5">NIK {ind.nik || '-'}</p>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="text-xs text-slate-600">
-                      {ind.jenisKelamin === 'Laki-Laki' ? 'L' : 'P'}
-                    </div>
+                  <td className="px-5 py-3.5">
+                    <p className="text-sm text-slate-800">Blok {ind.blok || '-'} / {ind.noRumah || '-'}</p>
+                    <p className="text-[11px] text-slate-400">{ind.gang || '-'}</p>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="text-xs text-slate-600">
-                      {ind.tempatLahir}, {ind.tanggalLahir}
-                    </div>
+                  <td className="px-5 py-3.5">
+                    {ind.noWhatsapp ? (
+                      <a href={`https://wa.me/${ind.noWhatsapp}`} className="text-sm font-medium text-emerald-600 hover:text-emerald-700">
+                        {ind.noWhatsapp}
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-400">-</span>
+                    )}
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="text-xs text-slate-600 truncate max-w-[120px]">
-                      {ind.pekerjaan}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-slate-700">{ind.alamat}</div>
-                    <div className="text-xs text-slate-400">{ind.gang} • Blok {ind.blok} No {ind.noRumah} • RT {ind.rt}/RW {ind.rw}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <a href={`https://wa.me/${ind.noWhatsapp}`} className="inline-flex items-center text-emerald-600 hover:text-emerald-700 text-sm font-medium">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.246 2.248 3.484 5.232 3.484 8.412-.003 6.557-5.338 11.892-11.893 11.892-1.997-.001-3.951-.5-5.688-1.448l-6.309 1.656zm6.224-3.92s.149.088.407.234c1.562.884 3.35 1.352 5.182 1.353 5.817 0 10.547-4.728 10.55-10.547.002-2.82-1.1-5.47-3.098-7.468-1.999-1.999-4.648-3.099-7.464-3.1-5.821 0-10.548 4.732-10.551 10.549 0 2.052.54 4.053 1.562 5.8l-.234-.408-1.082 3.951 4.052-1.064h.268z" />
-                      </svg>
-                      {ind.noWhatsapp}
-                    </a>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      ind.familyStatus === 'Menunggu Verifikasi' ? 'bg-amber-100 text-amber-700' :
-                      ind.status === 'Meninggal' || ind.familyStatus === 'Meninggal' ? 'bg-slate-100 text-slate-600' : 
-                      ind.status === 'Pindah' || ind.familyStatus === 'Pindah' ? 'bg-rose-100 text-rose-600' : 
-                      'bg-emerald-100 text-emerald-600'
-                    }`}>
-                      {ind.familyStatus === 'Menunggu Verifikasi' ? 'Menunggu Verifikasi' : (ind.status || ind.familyStatus || 'Aktif')}
+                  <td className="px-5 py-3.5">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${statusClass(ind)}`}>
+                      {statusLabel(ind)}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="flex gap-2">
-                      {ind.familyStatus === 'Menunggu Verifikasi' && (profile.role === 'admin' || profile.role === 'petugas') && (
-                        <>
-                          <button 
-                            onClick={() => handleVerify(ind.fullResident, true)}
-                            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                            title="Setujui"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                          </button>
-                          <button 
-                            onClick={() => handleVerify(ind.fullResident, false)}
-                            className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                            title="Tolak"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </>
-                      )}
-                      <button 
-                        onClick={() => {
-                          setSelectedResident(ind.fullResident);
-                          setIsDetailModalOpen(true);
-                        }}
-                        className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                        title="Lihat Detail"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                      {canModifyResident(ind.fullResident) && (
-                        <button 
-                          onClick={() => openEditModal(ind.fullResident)}
-                          className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                          title="Edit"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                      )}
-                      {canDeleteResident() && (
-                        <button 
-                          onClick={() => handleDelete(ind.residentId)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                          title="Hapus"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
+                  <td className="px-5 py-3.5">
+                    {renderActions(ind)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        <div className={showTable ? 'grid md:hidden grid-cols-1 gap-3 p-4' : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 p-4'}>
+          {displayedIndividuals.length === 0 && (
+            <div className="col-span-full py-10 text-center text-sm text-slate-400">Tidak ada data warga.</div>
+          )}
+          {displayedIndividuals.map((ind) => (
+            <div key={ind.uid} className={`rounded-2xl border p-4 ${selectedIds.includes(ind.residentId) ? 'border-amber-300 bg-amber-50/40' : 'border-slate-100 bg-white'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <label className="flex items-start gap-3 min-w-0">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(ind.residentId)}
+                    onChange={() => handleSelectRow(ind.residentId)}
+                    className="mt-1 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 leading-tight truncate">{ind.nama}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {ind.peran} · {ind.jenisKelamin === 'Laki-Laki' ? 'L' : 'P'}
+                      {ind.isPetugas ? ' · Petugas' : ''}
+                    </p>
+                  </div>
+                </label>
+                <span className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${statusClass(ind)}`}>
+                  {statusLabel(ind)}
+                </span>
+              </div>
+              <div className="mt-3 space-y-1 text-xs">
+                <p className="font-mono text-slate-600">KK {ind.noKK || '-'}</p>
+                <p className="font-mono text-slate-400">NIK {ind.nik || '-'}</p>
+                <p className="text-slate-600">Blok {ind.blok || '-'} / {ind.noRumah || '-'}{ind.gang ? ` · ${ind.gang}` : ''}</p>
+                {ind.noWhatsapp && (
+                  <a href={`https://wa.me/${ind.noWhatsapp}`} className="inline-block text-emerald-600 font-semibold">
+                    WA {ind.noWhatsapp}
+                  </a>
+                )}
+              </div>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex justify-end">
+                {renderActions(ind)}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
+      )}
 
       {/* Detail Modal */}
       {isDetailModalOpen && selectedResident && (
@@ -913,8 +1211,16 @@ const ResidentList: React.FC = () => {
                   <p className="text-sm text-slate-900 font-medium">{selectedResident.statusRumah}</p>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Warga</label>
-                  <p className={`text-sm font-bold ${selectedResident.status === 'Pindah' ? 'text-rose-600' : 'text-emerald-600'}`}>{selectedResident.status || 'Aktif'}</p>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">WhatsApp</label>
+                  <p className="text-sm text-slate-900 font-medium">{selectedResident.noWhatsapp || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email</label>
+                  <p className="text-sm text-slate-900 font-medium">{selectedResident.email || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status</label>
+                  <p className="text-sm font-bold text-amber-700">{selectedResident.status || 'Aktif'}</p>
                 </div>
               </section>
 
@@ -961,6 +1267,22 @@ const ResidentList: React.FC = () => {
                 </div>
               </section>
             </div>
+            {['requested', '0', 'Menunggu Verifikasi'].includes(String(selectedResident.status || '')) && (profile.role === 'admin' || profile.role === 'petugas') && (
+              <div className="p-4 border-t border-slate-100 flex gap-2 shrink-0">
+                <button
+                  onClick={() => { setIsDetailModalOpen(false); handleVerify(selectedResident, true); }}
+                  className="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-bold"
+                >
+                  Setujui
+                </button>
+                <button
+                  onClick={() => { setIsDetailModalOpen(false); handleVerify(selectedResident, false); }}
+                  className="flex-1 py-3 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 font-bold"
+                >
+                  Tolak
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -983,6 +1305,8 @@ const ResidentList: React.FC = () => {
             
             <div className="overflow-y-auto p-6">
             <form onSubmit={handleSubmit} className="space-y-8">
+              {!editingId && <IdentityOcrPanel onResult={applyOcrResult} />}
+
               {/* Data Kartu Keluarga */}
               <section>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 pb-2 border-b border-slate-100">Data Kartu Keluarga</h3>

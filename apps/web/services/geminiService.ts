@@ -1,16 +1,30 @@
+const API_URL = import.meta.env.DEV ? '/api' : (import.meta.env.VITE_API_URL || '/api');
+const TOKEN_KEY = 'ewarga_token';
 
-import { GoogleGenAI } from "@google/genai";
+function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
 
 export const generateAnnouncement = async (topic: string): Promise<string> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
-      contents: `Buatkan pengumuman resmi dan sopan untuk warga lingkungan RT tentang: ${topic}. Gunakan gaya bahasa Indonesia yang ramah namun berwibawa. Sertakan salam pembuka dan penutup.`,
+    const token = getToken();
+    const response = await fetch(`${API_URL}/ai/generate-announcement`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ topic }),
     });
-    return response.text || "Gagal membuat pengumuman secara otomatis.";
-  } catch (error) {
-    console.error("Gemini Error:", error);
-    return "Terjadi kesalahan saat menghubungi asisten AI.";
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Gagal membuat pengumuman secara otomatis.');
+    }
+
+    return data.text || 'Gagal membuat pengumuman secara otomatis.';
+  } catch (error: any) {
+    console.error('Gemini Error:', error);
+    return error?.message || 'Terjadi kesalahan saat menghubungi asisten AI.';
   }
 };

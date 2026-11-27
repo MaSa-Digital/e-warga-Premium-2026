@@ -1,4 +1,4 @@
-import { Resident, DueRecord, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate, WAMessageLog } from '../types';
+import { Resident, DueRecord, DueTemplate, RumahDuesBatch, RumahDuesItem, Announcement, Activity, TrashSchedule, Transaction, KasGangRecord, WasteDeposit, GarbageSchedule, Letter, Suggestion, OrganizationMember, AppUser, MudikRecord, SecurityGuard, GuestBookEntry, Package, SocialFundRecord, Asset, AssetLoan, ActivityLog, WAGatewayConfig, WAMessageTemplate, WAMessageLog, AiConfig, AiModelOption, SuratTemplate, PanicAlert } from '../types';
 
 const API_URL = import.meta.env.DEV ? '/api' : (import.meta.env.VITE_API_URL || '/api');
 const TOKEN_KEY = 'ewarga_token';
@@ -96,7 +96,7 @@ export const sheetService = {
   },
 
   completeOtpLogin: async (slug: string, phone: string) => {
-    const result = await request<{ token: string; user: AppUser }>('/auth/otp/complete', {
+    const result = await request<{ token: string; user: AppUser; tenant?: any }>('/auth/otp/complete', {
       method: 'POST',
       body: JSON.stringify({ slug, phone }),
     });
@@ -142,11 +142,35 @@ export const sheetService = {
   addResident: async (resident: Resident) => sheetService.addToCollection('residents', resident),
   updateResident: async (resident: Resident) => sheetService.updateInCollection('residents', resident),
   deleteResident: async (id: string) => sheetService.deleteFromCollection('residents', id),
+  verifyResident: async (id: string, approve: boolean) =>
+    request<{ success: boolean; status: string; notify?: any }>(`/residents/${id}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ approve }),
+    }),
 
   getDues: async (): Promise<DueRecord[]> => sheetService.fetchCollection<DueRecord>('dues'),
   addDue: async (due: DueRecord) => sheetService.addToCollection('dues', due),
   updateDue: async (due: DueRecord) => sheetService.updateInCollection('dues', due),
   deleteDue: async (id: string) => sheetService.deleteFromCollection('dues', id),
+
+  generateDues: async (): Promise<{ created: number; skipped: number; details: string[] }> =>
+    request('/dues/generate', { method: 'POST' }),
+
+  getDueTemplates: async (): Promise<DueTemplate[]> => sheetService.fetchCollection<DueTemplate>('dueTemplates'),
+  addDueTemplate: async (template: DueTemplate) => sheetService.addToCollection('dueTemplates', template),
+  updateDueTemplate: async (template: DueTemplate) => sheetService.updateInCollection('dueTemplates', template),
+  deleteDueTemplate: async (id: string) => sheetService.deleteFromCollection('dueTemplates', id),
+
+  getRumahDuesBatches: async (): Promise<RumahDuesBatch[]> => sheetService.fetchCollection<RumahDuesBatch>('rumahDuesBatches'),
+  addRumahDuesBatch: async (batch: RumahDuesBatch) => sheetService.addToCollection('rumahDuesBatches', batch),
+  updateRumahDuesBatch: async (batch: RumahDuesBatch) => sheetService.updateInCollection('rumahDuesBatches', batch),
+  deleteRumahDuesBatch: async (id: string) => sheetService.deleteFromCollection('rumahDuesBatches', id),
+
+  getRumahDuesItems: async (): Promise<RumahDuesItem[]> => sheetService.fetchCollection<RumahDuesItem>('rumahDuesItems'),
+  addRumahDuesItem: async (item: RumahDuesItem) => sheetService.addToCollection('rumahDuesItems', item),
+  updateRumahDuesItem: async (item: RumahDuesItem) => sheetService.updateInCollection('rumahDuesItems', item),
+  deleteRumahDuesItem: async (id: string) => sheetService.deleteFromCollection('rumahDuesItems', id),
+  bulkAddRumahDuesItems: async (items: RumahDuesItem[]) => sheetService.bulkAddToCollection<RumahDuesItem>('rumahDuesItems', items),
 
   getAnnouncements: async (): Promise<Announcement[]> => sheetService.fetchCollection<Announcement>('announcements'),
   addAnnouncement: async (ann: Announcement) => sheetService.addToCollection('announcements', ann),
@@ -184,6 +208,11 @@ export const sheetService = {
   },
   updateLetter: async (letter: Letter) => sheetService.updateInCollection('letters', letter),
   deleteLetter: async (id: string) => sheetService.deleteFromCollection('letters', id),
+
+  getSuratTemplates: async (): Promise<SuratTemplate[]> => sheetService.fetchCollection<SuratTemplate>('suratTemplates'),
+  addSuratTemplate: async (template: SuratTemplate) => sheetService.addToCollection('suratTemplates', template),
+  updateSuratTemplate: async (template: SuratTemplate) => sheetService.updateInCollection('suratTemplates', template),
+  deleteSuratTemplate: async (id: string) => sheetService.deleteFromCollection('suratTemplates', id),
 
   getSuggestions: async (): Promise<Suggestion[]> => sheetService.fetchCollection<Suggestion>('suggestions'),
   addSuggestion: async (suggestion: Suggestion): Promise<void> => {
@@ -268,6 +297,17 @@ export const sheetService = {
     return sheetService.fetchCollection<TrashSchedule>('trashSchedules');
   },
 
+  getTenantProfile: async (): Promise<any> => {
+    return request<any>('/settings/tenant-profile');
+  },
+
+  saveTenantProfile: async (data: any): Promise<any> => {
+    return request<any>('/settings/tenant-profile', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
   getWAConfig: async (): Promise<WAGatewayConfig> => {
     return request<WAGatewayConfig>('/settings/wa-config');
   },
@@ -310,6 +350,57 @@ export const sheetService = {
     await request(`/settings/system-flags/${key}`, {
       method: 'PUT',
       body: JSON.stringify({ value }),
+    });
+  },
+
+  getAiConfig: async (): Promise<AiConfig> => {
+    return request<AiConfig>('/settings/ai-config');
+  },
+
+  saveAiConfig: async (config: AiConfig): Promise<AiConfig> => {
+    return request<AiConfig>('/settings/ai-config', {
+      method: 'PUT',
+      body: JSON.stringify(config),
+    });
+  },
+
+  testAiConfig: async (config?: Partial<AiConfig>): Promise<{ success: boolean; message: string }> => {
+    return request<{ success: boolean; message: string }>('/settings/ai-config/test', {
+      method: 'POST',
+      body: JSON.stringify(config || {}),
+    });
+  },
+
+  getAiModels: async (): Promise<AiModelOption[]> => {
+    return request<AiModelOption[]>('/settings/ai-models');
+  },
+
+  triggerPanic: async (payload: {
+    latitude?: number | null;
+    longitude?: number | null;
+    accuracy?: number | null;
+    phone?: string;
+    message?: string;
+  }): Promise<PanicAlert> => {
+    return request<PanicAlert>('/panic', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPanicAlerts: async (status?: string): Promise<PanicAlert[]> => {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    return request<PanicAlert[]>(`/panic${query}`);
+  },
+
+  acknowledgePanic: async (id: string): Promise<PanicAlert> => {
+    return request<PanicAlert>(`/panic/${id}/acknowledge`, { method: 'POST' });
+  },
+
+  resolvePanic: async (id: string, notes?: string): Promise<PanicAlert> => {
+    return request<PanicAlert>(`/panic/${id}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify({ notes: notes || '' }),
     });
   },
 };

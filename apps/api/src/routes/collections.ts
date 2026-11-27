@@ -17,6 +17,9 @@ type Delegate = {
 const COLLECTION_MAP: Record<string, Delegate> = {
   residents: prisma.resident,
   dues: prisma.due,
+  dueTemplates: prisma.dueTemplate,
+  rumahDuesBatches: prisma.rumahDuesBatch,
+  rumahDuesItems: prisma.rumahDuesItem,
   announcements: prisma.announcement,
   activities: prisma.activity,
   kasRT: prisma.kasRT,
@@ -38,7 +41,111 @@ const COLLECTION_MAP: Record<string, Delegate> = {
   waLogs: prisma.waLog,
   waTemplates: prisma.waTemplate,
   trashSchedules: prisma.trashSchedule,
+  suratTemplates: prisma.suratTemplate,
 };
+
+// Migrasi dari 8 jenis surat yang dulu hardcode di LetterManagementPage/LetterPreview — dipakai
+// untuk mengisi otomatis surat_templates milik tenant baru yang belum punya template sama sekali,
+// supaya fitur Kelola Surat tetap langsung bisa dipakai tanpa admin harus input ulang dari nol.
+const DEFAULT_SURAT_TEMPLATES: Array<{ nama: string; fields: any[]; bodyTemplate: string; urutan: number }> = [
+  {
+    nama: 'Surat Pengantar KTP',
+    urutan: 1,
+    fields: [],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama Lengkap : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Tempat, Tgl Lahir : [TTL]</p>' +
+      '<p>Jenis Kelamin : [JENIS_KELAMIN]</p><p>Pekerjaan : [PEKERJAAN]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Orang tersebut di atas adalah benar warga kami yang bertempat tinggal di alamat tersebut dan memiliki kelakuan baik dalam kehidupan bermasyarakat.</p>' +
+      '<p>Keperluan : <strong><em>[KEPERLUAN]</em></strong></p>' +
+      '<p>Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Pengantar KK',
+    urutan: 2,
+    fields: [],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama Lengkap : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Tempat, Tgl Lahir : [TTL]</p>' +
+      '<p>Jenis Kelamin : [JENIS_KELAMIN]</p><p>Pekerjaan : [PEKERJAAN]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Orang tersebut di atas adalah benar warga kami yang bertempat tinggal di alamat tersebut dan memiliki kelakuan baik dalam kehidupan bermasyarakat.</p>' +
+      '<p>Keperluan : <strong><em>[KEPERLUAN]</em></strong></p>' +
+      '<p>Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Keterangan Domisili',
+    urutan: 3,
+    fields: [],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama Lengkap : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Tempat, Tgl Lahir : [TTL]</p>' +
+      '<p>Jenis Kelamin : [JENIS_KELAMIN]</p><p>Pekerjaan : [PEKERJAAN]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Adalah benar berdomisili/bertempat tinggal di alamat tersebut di atas.</p>' +
+      '<p>Keperluan : <strong><em>[KEPERLUAN]</em></strong></p>' +
+      '<p>Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Keterangan Tidak Mampu',
+    urutan: 4,
+    fields: [],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama Lengkap : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Tempat, Tgl Lahir : [TTL]</p>' +
+      '<p>Jenis Kelamin : [JENIS_KELAMIN]</p><p>Pekerjaan : [PEKERJAAN]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Adalah benar warga kami yang termasuk dalam kategori keluarga kurang/tidak mampu.</p>' +
+      '<p>Keperluan : <strong><em>[KEPERLUAN]</em></strong></p>' +
+      '<p>Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Keterangan Banjir',
+    urutan: 5,
+    fields: [],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama Lengkap : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Adalah benar rumah/tempat tinggal warga tersebut termasuk dalam wilayah yang terdampak banjir.</p>' +
+      '<p>Keperluan : <strong><em>[KEPERLUAN]</em></strong></p>' +
+      '<p>Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Pengantar Nikah',
+    urutan: 6,
+    fields: [],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama Lengkap : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Tempat, Tgl Lahir : [TTL]</p>' +
+      '<p>Jenis Kelamin : [JENIS_KELAMIN]</p><p>Pekerjaan : [PEKERJAAN]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Adalah benar warga kami dan bermaksud untuk melangsungkan pernikahan.</p>' +
+      '<p>Keperluan : <strong><em>[KEPERLUAN]</em></strong></p>' +
+      '<p>Demikian surat pengantar ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Keterangan Kematian',
+    urutan: 7,
+    fields: [
+      { key: 'TANGGAL_MENINGGAL', label: 'Hari / Tanggal Meninggal', type: 'date', required: true },
+      { key: 'TEMPAT_MENINGGAL', label: 'Tempat Meninggal', type: 'text', required: true },
+      { key: 'PENYEBAB', label: 'Penyebab', type: 'text', required: false },
+    ],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Jenis Kelamin : [JENIS_KELAMIN]</p><p>Alamat : [ALAMAT]</p>' +
+      '<p>Telah meninggal dunia pada:</p>' +
+      '<p>Hari / Tanggal : [TANGGAL_MENINGGAL]</p><p>Tempat : [TEMPAT_MENINGGAL]</p><p>Penyebab : [PENYEBAB]</p>' +
+      '<p>Demikian surat keterangan ini dibuat untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+  {
+    nama: 'Surat Keterangan Pindah',
+    urutan: 8,
+    fields: [{ key: 'ALAMAT_TUJUAN', label: 'Alamat Tujuan', type: 'textarea', required: true }],
+    bodyTemplate:
+      '<p>Yang bertanda tangan di bawah ini, Ketua RT.011 Kelurahan/Desa [KELURAHAN], Kecamatan [KECAMATAN], dengan ini menerangkan bahwa:</p>' +
+      '<p>Nama : <strong>[NAMA]</strong></p><p>NIK : [NIK]</p><p>Alamat Asal : [ALAMAT]</p>' +
+      '<p>Akan pindah ke alamat:</p>' +
+      '<p>Alamat Tujuan : [ALAMAT_TUJUAN]</p><p>Alasan Pindah : [KEPERLUAN]</p>' +
+      '<p>Demikian surat keterangan ini dibuat untuk dapat dipergunakan sebagaimana mestinya.</p>',
+  },
+];
 
 const SYSTEM_FIELDS = [
   'createdAt',
@@ -125,7 +232,22 @@ function prepareData(collection: string, item: Record<string, any>) {
     }
   }
 
-  const intFields = ['month', 'year', 'amount', 'quantity', 'unitPrice', 'purchasePrice', 'pricePerKg', 'totalValue', 'order'];
+  if (collection === 'suratTemplates' && typeof data.fields === 'string') {
+    try {
+      data.fields = JSON.parse(data.fields);
+    } catch {
+      data.fields = [];
+    }
+  }
+  if (collection === 'letters' && typeof data.fieldData === 'string') {
+    try {
+      data.fieldData = JSON.parse(data.fieldData);
+    } catch {
+      data.fieldData = {};
+    }
+  }
+
+  const intFields = ['month', 'year', 'amount', 'quantity', 'unitPrice', 'purchasePrice', 'pricePerKg', 'totalValue', 'order', 'nominal', 'tanggalPenagihan', 'bulanPenagihan', 'urutan'];
   for (const field of intFields) {
     if (data[field] !== undefined && data[field] !== null && data[field] !== '') {
       data[field] = Math.round(Number(data[field]));
@@ -136,6 +258,14 @@ function prepareData(collection: string, item: Record<string, any>) {
   }
 
   return data;
+}
+
+const STAFF_ROLES = new Set(['admin', 'sekretaris', 'sekertaris', 'bendahara', 'humas', 'petugas', 'staff', 'satpam']);
+const FINANCE_ROLES = new Set(['admin', 'bendahara']);
+const LETTER_STAFF_ROLES = new Set(['admin', 'sekretaris', 'sekertaris', 'staff']);
+
+function isStaff(role?: string): boolean {
+  return STAFF_ROLES.has(role || '');
 }
 
 router.use(optionalAuth);
@@ -159,10 +289,28 @@ router.get('/:collection', requireAuth, async (req, res) => {
   const tenantId = requireTenant(req, res);
   if (!tenantId) return;
   try {
-    const rows = await delegate.findMany({
+    let rows = await delegate.findMany({
       where: { tenantId },
       orderBy: collection === 'activityLogs' ? { timestamp: 'desc' } : { createdAt: 'desc' },
     });
+    if (collection === 'suratTemplates' && rows.length === 0) {
+      await prisma.suratTemplate.createMany({
+        data: DEFAULT_SURAT_TEMPLATES.map((t) => ({ ...t, tenantId })),
+      });
+      rows = await delegate.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
+    }
+
+    // IDOR / Data exposure prevention for sensitive collections
+    if (collection === 'users' && req.user?.role !== 'admin' && !isStaff(req.user?.role)) {
+      // Non-staff residents can only view their own user account
+      rows = rows.filter((r) => r.id === req.user?.id);
+    } else if (collection === 'letters' && req.user?.role === 'warga') {
+      // Residents can only view their own letters
+      rows = rows.filter(
+        (r) => r.nik === req.user?.username || (req.user?.residentId && r.residentId === req.user.residentId)
+      );
+    }
+
     res.json(rows.map((row) => toClient(collection, row)));
   } catch (error) {
     console.error(`Fetch ${collection} error`, error);
@@ -179,6 +327,17 @@ router.post('/:collection/bulk', requireAuth, async (req, res) => {
   }
   const tenantId = requireTenant(req, res);
   if (!tenantId) return;
+
+  // BFLA: Only staff/admin may perform bulk operations
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: 'Akses ditolak: Operasi bulk hanya diperbolehkan untuk pengurus RT.' });
+    return;
+  }
+  if (collection === 'users' && req.user?.role !== 'admin') {
+    res.status(403).json({ error: 'Hanya Admin yang dapat membuat banyak user sekaligus.' });
+    return;
+  }
+
   try {
     const items = Array.isArray(req.body) ? req.body : [];
     const created = [];
@@ -209,10 +368,37 @@ router.post('/:collection', requireAuth, async (req, res) => {
   }
   const tenantId = requireTenant(req, res);
   if (!tenantId) return;
+
+  const userRole = req.user?.role || '';
+
+  // BFLA Access Control per collection
+  if (collection === 'users') {
+    if (userRole !== 'admin') {
+      res.status(403).json({ error: 'Hanya Admin yang berwenang membuat user baru.' });
+      return;
+    }
+  } else if (['kasRT', 'kasGang', 'socialFund', 'dueTemplates', 'dues', 'rumahDuesBatches', 'rumahDuesItems', 'bankSampah'].includes(collection)) {
+    if (!FINANCE_ROLES.has(userRole)) {
+      res.status(403).json({ error: 'Hanya Admin dan Bendahara yang berwenang mencatat transaksi atau tagihan keuangan.' });
+      return;
+    }
+  } else if (['suratTemplates', 'waTemplates', 'waLogs', 'trashSchedules', 'garbageSchedules', 'organization', 'assets'].includes(collection)) {
+    if (!isStaff(userRole)) {
+      res.status(403).json({ error: 'Hanya pengurus RT yang berwenang mengelola data ini.' });
+      return;
+    }
+  } else if (['announcements', 'activities', 'residents'].includes(collection)) {
+    if (!isStaff(userRole)) {
+      res.status(403).json({ error: 'Hanya pengurus RT yang berwenang menambahkan pengumuman, kegiatan, atau data warga.' });
+      return;
+    }
+  }
+
   try {
     const item = req.body || {};
     const data = prepareData(collection, item);
     data.tenantId = tenantId;
+
     if (collection === 'users') {
       if (!item.password) {
         res.status(400).json({ error: 'Password wajib diisi.' });
@@ -220,6 +406,16 @@ router.post('/:collection', requireAuth, async (req, res) => {
       }
       data.passwordHash = await hashPassword(item.password);
     }
+
+    if (collection === 'letters') {
+      if (userRole === 'warga') {
+        // Enforce safe status and identity ownership for resident requests
+        data.status = 'Menunggu Persetujuan';
+        if (req.user?.residentId) data.residentId = req.user.residentId;
+        if (req.user?.username) data.nik = req.user.username;
+      }
+    }
+
     const row = await delegate.create({
       data: item.id ? { id: String(item.id), ...data } : data,
     });
@@ -240,19 +436,70 @@ router.put('/:collection/:id', requireAuth, async (req, res) => {
   }
   const tenantId = requireTenant(req, res);
   if (!tenantId) return;
+
+  const userRole = req.user?.role || '';
+
   try {
     const existing = await delegate.findUnique({ where: { id } });
     if (!existing || existing.tenantId !== tenantId) {
       res.status(404).json({ error: 'Data tidak ditemukan' });
       return;
     }
+
+    // BFLA & BOPLA checks per collection
+    if (collection === 'users') {
+      if (userRole !== 'admin') {
+        if (existing.id !== req.user?.id) {
+          res.status(403).json({ error: 'Anda hanya dapat memperbarui profil akun Anda sendiri.' });
+          return;
+        }
+      }
+    } else if (['kasRT', 'kasGang', 'socialFund', 'dueTemplates', 'dues', 'rumahDuesBatches', 'rumahDuesItems', 'bankSampah'].includes(collection)) {
+      if (!FINANCE_ROLES.has(userRole)) {
+        res.status(403).json({ error: 'Hanya Admin dan Bendahara yang berwenang mengubah transaksi atau tagihan keuangan.' });
+        return;
+      }
+    } else if (collection === 'letters') {
+      if (!LETTER_STAFF_ROLES.has(userRole)) {
+        res.status(403).json({ error: 'Hanya pengurus RT yang berwenang memproses permohonan surat.' });
+        return;
+      }
+    } else if (['suratTemplates', 'waTemplates', 'waLogs', 'trashSchedules', 'garbageSchedules', 'organization', 'assets', 'announcements', 'activities'].includes(collection)) {
+      if (!isStaff(userRole)) {
+        res.status(403).json({ error: 'Hanya pengurus RT yang berwenang mengubah data ini.' });
+        return;
+      }
+    } else if (collection === 'residents') {
+      if (!isStaff(userRole) && existing.id !== req.user?.residentId) {
+        res.status(403).json({ error: 'Akses ditolak.' });
+        return;
+      }
+    }
+
     const item = req.body || {};
     const data = prepareData(collection, item);
+
+    // Prevent privilege escalation / parameter tampering (BOPLA)
     if (collection === 'users') {
+      if (userRole !== 'admin') {
+        delete data.role;
+        delete data.allowedMenus;
+        delete data.tenantId;
+        delete data.username;
+        delete data.residentId;
+        delete data.noKK;
+      }
       if (item.password) {
         data.passwordHash = await hashPassword(item.password);
       }
     }
+
+    if (collection === 'residents' && userRole === 'warga') {
+      // Warga cannot self-approve their verification status
+      delete data.status;
+      delete data.tenantId;
+    }
+
     const row = await delegate.update({
       where: { id },
       data,

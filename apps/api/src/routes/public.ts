@@ -35,4 +35,15 @@ router.get('/site', async (_req, res) => {
   });
 });
 
+// Read by the tenant app on boot (see apps/web/context/MenuCatalogContext.tsx) so a superadmin
+// renaming a menu's label/description in the RBAC catalog reflects live in every tenant's sidebar
+// and RbacGuard lock screens, without needing a code deploy.
+router.get('/menu-permissions', async (_req, res) => {
+  // Superadmin edits must show up immediately in every tenant session — never let a browser (or
+  // an intermediary proxy) cache this response.
+  res.set('Cache-Control', 'no-store');
+  const items = await prisma.menuPermission.findMany({ orderBy: { sortOrder: 'asc' } });
+  res.json({ items });
+});
+
 export default router;

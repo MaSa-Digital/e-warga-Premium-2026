@@ -3,7 +3,14 @@ import React, { useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ICONS, COLORS, NAV_ITEMS } from '../constants';
 import { useProfile } from '../context/ProfileContext';
+import { sheetService } from '../services/sheetService';
 import ChangePasswordModal from './ChangePasswordModal';
+import PanicButton from './PanicButton';
+
+import { canAccessMenu, PLAN_NAMES } from '../utils/rbacPermissions';
+import { useMenuCatalog } from '../context/MenuCatalogContext';
+
+const PANIC_MONITOR_ROLES = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'satpam'];
 
 interface LayoutProps {
   children?: React.ReactNode;
@@ -31,8 +38,34 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     return activeItem ? [activeItem.name] : [];
   });
   const location = useLocation();
+  const { profile, login, sendOTP, verifyOTP, register, logout } = useProfile();
+  const { getName, getOrder, getCategory } = useMenuCatalog();
+  const [activePanicCount, setActivePanicCount] = useState(0);
 
-  // Effect to expand active menu on navigation
+  const userRole = profile.role;
+  const allowedMenus = profile.appUser?.allowedMenus || [];
+  const tenantPlanCode = profile.tenantPlanCode || 'starter';
+  const tenantPlanMenuKeys = profile.tenantPlanMenuKeys || [];
+
+  React.useEffect(() => {
+    if (!PANIC_MONITOR_ROLES.includes(profile.role) || !profile.isLoggedIn) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const rows = await sheetService.getPanicAlerts('active');
+        if (!cancelled) setActivePanicCount(rows.length);
+      } catch {
+        // ignore polling errors
+      }
+    };
+    load();
+    const timer = window.setInterval(load, 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [profile.role, profile.isLoggedIn]);
+
   React.useEffect(() => {
     const activeItem = NAV_ITEMS.find(item => 
       item.subItems?.some(sub => 
@@ -44,23 +77,16 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       setExpandedMenus(prev => prev.includes(activeItem.name) ? prev : [...prev, activeItem.name]);
     }
   }, [location.pathname, location.search]);
-  const [regData, setRegData] = useState({
-    username: '',
-    password: '',
-    name: '',
-    nik: '',
-    noKK: '',
-    noWhatsapp: '',
-    alamat: '',
-    gang: ''
-  });
-  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
-  const { profile, login, sendOTP, verifyOTP, register, logout } = useProfile();
-
-  const filteredNavItems = NAV_ITEMS.filter(item => 
-    item.roles.includes(profile.role)
-  );
+  const filteredNavItems = NAV_ITEMS.filter(item => {
+    if (item.subItems) {
+      const validSubs = item.subItems.filter(sub =>
+        canAccessMenu((sub as any).key || item.key, userRole, allowedMenus, tenantPlanMenuKeys).allowed
+      );
+      return validSubs.length > 0;
+    }
+    return canAccessMenu(item.key, userRole, allowedMenus, tenantPlanMenuKeys).allowed;
+  }).slice().sort((a, b) => getOrder(a.key) - getOrder(b.key));
 
   const toggleSubMenu = (name: string) => {
     setExpandedMenus(prev => 
@@ -213,7 +239,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     >
                       <div className="flex items-center gap-3">
                         <item.icon />
-                        <span className="text-sm">{item.name}</span>
+                        <span className="text-sm">{getCategory(item.key)}</span>
+                        {item.key === 'mudik' && activePanicCount > 0 && (
+                          <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center">
+                            {activePanicCount}
+                          </span>
+                        )}
                       </div>
                       <svg 
                         xmlns="http://www.w3.org/2000/svg" 
@@ -228,7 +259,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     
                     {isExpanded && (
                       <div className="mt-1 ml-4 pl-4 border-l border-slate-700 space-y-1">
-                        {item.subItems.filter(sub => !sub.roles || sub.roles.includes(profile.role)).map((sub) => {
+                        {item.subItems
+                          .filter(sub => canAccessMenu((sub as any).key || item.key, userRole, allowedMenus, tenantPlanMenuKeys).allowed)
+                          .slice()
+                          .sort((a, b) => getOrder((a as any).key || item.key) - getOrder((b as any).key || item.key))
+                          .map((sub) => {
                           const isExternalSOP = sub.path === 'EXTERNAL_SOP';
                           const subPath = isExternalSOP ? profile.sopLink : sub.path;
                           const isSubItemActive = !isExternalSOP && (location.pathname + location.search === sub.path || 
@@ -254,13 +289,18 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                               to={subPath}
                               onClick={() => setIsSidebarOpen(false)}
                               className={`
-                                block px-4 py-2 rounded-lg text-sm transition-all duration-200
+                                flex items-center justify-between gap-2 px-4 py-2 rounded-lg text-sm transition-all duration-200
                                 ${isSubItemActive 
                                   ? 'text-amber-500 font-semibold bg-slate-800' 
                                   : 'text-slate-400 hover:text-white hover:bg-slate-800'}
                               `}
                             >
-                              {sub.name}
+                              <span>{getName((sub as any).key || item.key)}</span>
+                              {sub.path === '/app/mudik/panic' && activePanicCount > 0 && (
+                                <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center">
+                                  {activePanicCount}
+                                </span>
+                              )}
                             </Link>
                           );
                         })}
@@ -283,15 +323,21 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   `}
                 >
                   <item.icon />
-                  <span className="text-sm">{item.name}</span>
+                  <span className="text-sm">{getName(item.key)}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="p-4 border-t border-slate-800">
+          <div className="p-4 border-t border-slate-800 space-y-3">
+            <PanicButton />
             <div className="bg-slate-800/50 rounded-xl p-4">
-              <p className="text-xs text-slate-400 font-medium mb-1">Status Sistem</p>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-slate-400 font-medium">Status Sistem</p>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 uppercase">
+                  {PLAN_NAMES[tenantPlanCode] || tenantPlanCode}
+                </span>
+              </div>
               <div className="flex items-center gap-2 text-xs text-emerald-400">
                 <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
                 Terhubung ke Cloud

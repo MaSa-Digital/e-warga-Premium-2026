@@ -8,18 +8,28 @@ interface Profile {
   name: string;
   email: string;
   phone: string;
-  role: 'warga' | 'admin' | 'petugas';
+  role: 'warga' | 'admin' | 'petugas' | 'staff' | 'bendahara' | 'sekertaris' | 'satpam';
   photo: string;
   systemName: string;
   perumahan: string;
   rt: string;
   rw: string;
+  kelurahan?: string;
+  kecamatan?: string;
+  kota?: string;
+  provinsi?: string;
   gangs: string[];
   sopLink: string;
   appUser?: AppUser;
   isLoggedIn: boolean;
   tenantSlug?: string;
   tenantName?: string;
+  tenantPlanId?: string;
+  tenantPlanCode?: 'starter' | 'premium' | 'bisnis';
+  tenantPlanName?: string;
+  tenantPlanMenuKeys?: string[];
+  latitude?: number;
+  longitude?: number;
 }
 
 interface ProfileContextType {
@@ -43,9 +53,17 @@ const defaultProfile: Profile = {
   perumahan: 'Perum. Puri Nirwana Residence',
   rt: '011',
   rw: '008',
+  kelurahan: 'Sukatani',
+  kecamatan: 'Karang Bahagia',
+  kota: 'Kabupaten Bekasi',
+  provinsi: 'Jawa Barat',
+  latitude: -6.229722,
+  longitude: 106.860556,
   gangs: ['Gang 1', 'Gang 2', 'Gang 3', 'Gang 4', 'Gang Li', 'Gang Li Rusa'],
   sopLink: 'https://drive.google.com/file/d/1zlzSKfGmtsCdoTD2EdqJEsU_9x63p-yn/view?usp=drive_link',
-  isLoggedIn: false
+  isLoggedIn: false,
+  tenantPlanCode: 'premium',
+  tenantPlanName: 'Premium',
 };
 
 const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
@@ -93,10 +111,20 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isLoggedIn: true,
         tenantSlug: tenant?.slug || slug,
         tenantName: tenant?.name || user.name,
+        tenantPlanId: tenant?.planId || user.tenantPlanId,
+        tenantPlanCode: (tenant?.planCode || user.tenantPlanCode || 'starter') as any,
+        tenantPlanName: tenant?.planName || user.tenantPlanName || 'Starter',
+        tenantPlanMenuKeys: tenant?.menuKeys || user.tenantPlanMenuKeys || [],
         perumahan: tenant?.perumahan || profile.perumahan,
         rt: tenant?.rt || profile.rt,
         rw: tenant?.rw || profile.rw,
+        kelurahan: tenant?.kelurahan || profile.kelurahan,
+        kecamatan: tenant?.kecamatan || profile.kecamatan,
+        kota: tenant?.kota || profile.kota,
+        provinsi: tenant?.provinsi || profile.provinsi,
         systemName: tenant?.name || profile.systemName,
+        latitude: tenant?.latitude ?? profile.latitude,
+        longitude: tenant?.longitude ?? profile.longitude,
       };
       setProfile(userProfile);
       localStorage.setItem('user_profile', JSON.stringify(userProfile));
@@ -124,25 +152,32 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: body.error || 'Nomor WhatsApp tidak terdaftar sebagai warga.' };
       }
 
-      const normalizedInput = waService.normalizePhoneNumber(phone);
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
       const expiry = Date.now() + 5 * 60 * 1000;
-      setOtpData(prev => ({ ...prev, [normalizedInput]: { code, expiry } }));
-      console.log(`[DEMO MODE] OTP for ${phone}: ${code}`);
-      return { success: true, message: `Kode OTP (demo): ${code}` };
-    } catch (error) {
+
+      const waRes = await waService.sendOtp(phone, otp);
+      if (!waRes.success) {
+        return { success: false, message: waRes.message || 'Gagal mengirim OTP via WhatsApp.' };
+      }
+
+      setOtpData(prev => ({
+        ...prev,
+        [phone]: { code: otp, expiry }
+      }));
+
+      return { success: true };
+    } catch (error: any) {
       console.error('Send OTP error', error);
-      return { success: false, message: 'Terjadi kesalahan sistem.' };
+      return { success: false, message: error?.message || 'Terjadi kesalahan saat mengirim OTP.' };
     }
   };
 
   const verifyOTP = async (slug: string, phone: string, code: string) => {
     try {
-      const normalizedPhone = waService.normalizePhoneNumber(phone);
+      const normalizedPhone = phone.trim();
       const stored = otpData[normalizedPhone];
-
       if (!stored) {
-        return { success: false, message: 'Silakan minta kode OTP terlebih dahulu.' };
+        return { success: false, message: 'Permintaan OTP tidak ditemukan. Silakan kirim ulang.' };
       }
       if (Date.now() > stored.expiry) {
         return { success: false, message: 'Kode OTP sudah kadaluarsa.' };
@@ -151,7 +186,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: 'Kode OTP salah.' };
       }
 
-      const { user } = await sheetService.completeOtpLogin(slug, normalizedPhone);
+      const { user, tenant } = await sheetService.completeOtpLogin(slug, normalizedPhone);
 
       const userProfile: Profile = {
         ...profile,
@@ -162,6 +197,19 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         appUser: user,
         isLoggedIn: true,
         tenantSlug: slug,
+        tenantPlanId: tenant?.planId || user.tenantPlanId,
+        tenantPlanCode: (tenant?.planCode || user.tenantPlanCode || 'starter') as any,
+        tenantPlanName: tenant?.planName || user.tenantPlanName || 'Starter',
+        tenantPlanMenuKeys: tenant?.menuKeys || user.tenantPlanMenuKeys || [],
+        perumahan: tenant?.perumahan || profile.perumahan,
+        rt: tenant?.rt || profile.rt,
+        rw: tenant?.rw || profile.rw,
+        kelurahan: tenant?.kelurahan || profile.kelurahan,
+        kecamatan: tenant?.kecamatan || profile.kecamatan,
+        kota: tenant?.kota || profile.kota,
+        provinsi: tenant?.provinsi || profile.provinsi,
+        latitude: tenant?.latitude ?? profile.latitude,
+        longitude: tenant?.longitude ?? profile.longitude,
       };
 
       setProfile(userProfile);

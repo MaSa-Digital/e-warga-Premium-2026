@@ -86,6 +86,11 @@ export const ICONS = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
     </svg>
   ),
+  Shield: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+    </svg>
+  ),
   Mudik: () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -121,6 +126,11 @@ export const ICONS = {
       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.414 0 .018 5.396.015 12.03a11.811 11.811 0 001.592 5.918L0 24l6.108-1.604a11.82 11.82 0 005.937 1.587h.005c6.634 0 12.032-5.396 12.035-12.031a11.85 11.85 0 00-3.527-8.503z"/>
     </svg>
   ),
+  Panic: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+    </svg>
+  ),
 };
 
 const ALL_ROLES = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'satpam', 'warga'];
@@ -129,105 +139,128 @@ const WARGA_ACCESS = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'w
 const SATPAM_ACCESS = ['admin', 'petugas', 'staff', 'bendahara', 'sekertaris', 'satpam'];
 const ADMIN_ONLY = ['admin'];
 
+// Grouped to mirror PERMISSION_REGISTRY's `category` field 1:1 (apps/web/utils/rbacPermissions.ts) —
+// each group below = one RBAC category, and every item's `name`/`key` is a distinct, dedicated
+// PERMISSION_REGISTRY entry (one menu = one RBAC key, no two items sharing a key within a group).
 export const NAV_ITEMS = [
-  { name: 'Dashboard', path: '/app', icon: ICONS.Dashboard, roles: ALL_ROLES },
-  { 
-    name: 'Data Warga', 
-    path: '/app/warga', 
-    icon: ICONS.Users, 
+  { name: 'Dashboard Utama', key: 'dashboard', path: '/app', icon: ICONS.Dashboard, roles: ALL_ROLES },
+  {
+    // Category: Kewargaan
+    name: 'Kewargaan',
+    key: 'warga',
+    path: '/app/warga',
+    icon: ICONS.Users,
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Semua warga', path: '/app/warga', roles: WARGA_ACCESS },
-      { name: 'Import/Export Data', path: '/app/import-export', roles: ALL_STAFF },
-      { name: 'Verifikasi Baru', path: '/app/warga?filter=verifikasi', roles: ALL_STAFF },
-      { name: 'Pindah', path: '/app/warga?filter=pindah', roles: ALL_STAFF },
-      { name: 'Meninggal', path: '/app/warga?filter=meninggal', roles: ALL_STAFF },
-      { name: 'Janda & Duda', path: '/app/warga?filter=janda-duda', roles: ALL_STAFF }
-    ]
-  },
-  { name: 'Kartu Pindah', path: '/app/warga?filter=pindah', icon: ICONS.Move, roles: ALL_STAFF },
-  { 
-    name: 'Warga Mudik', 
-    path: '/app/mudik', 
-    icon: ICONS.Mudik, 
-    roles: ALL_ROLES,
-    subItems: [
-      { name: 'Data Mudik', path: '/app/mudik', roles: WARGA_ACCESS },
-      { name: 'Document SOP', path: 'EXTERNAL_SOP', roles: ALL_STAFF },
-      { name: 'Satpam Jaga', path: '/app/mudik/jaga', roles: SATPAM_ACCESS },
-      { name: 'Buku Tamu', path: '/app/mudik/tamu', roles: WARGA_ACCESS },
-      { name: 'Paket', path: '/app/mudik/paket', roles: WARGA_ACCESS }
+      { name: 'Dashboard Warga', key: 'warga_dashboard', path: '/app/warga?filter=dashboard', roles: ALL_STAFF },
+      { name: 'Data Warga & KK', key: 'warga', path: '/app/warga', roles: WARGA_ACCESS },
+      { name: 'Self Registration Warga', key: 'warga_self_registrasi', path: '/app/warga?filter=verifikasi', roles: ALL_STAFF },
+      { name: 'Warga Pindah', key: 'warga_pindah', path: '/app/warga?filter=pindah', roles: ALL_STAFF },
+      { name: 'Warga Meninggal', key: 'warga_meninggal', path: '/app/warga?filter=meninggal', roles: ALL_STAFF },
+      { name: 'Janda & Duda', key: 'warga_janda_duda', path: '/app/warga?filter=janda-duda', roles: ALL_STAFF },
+      { name: 'Peta Leaflet Warga', key: 'denah', path: '/app/denah', roles: WARGA_ACCESS },
+      { name: 'Denah Matriks Warga', key: 'denah_matriks', path: '/app/denah-old', roles: WARGA_ACCESS },
     ]
   },
   {
-    name: 'Denah Warga',
-    path: '/app/denah',
-    icon: ICONS.Map,
-    roles: WARGA_ACCESS,
+    // Category: Keamanan & Ketertiban
+    name: 'Keamanan & Ketertiban',
+    key: 'mudik',
+    path: '/app/mudik',
+    icon: ICONS.Shield,
+    roles: ALL_ROLES,
     subItems: [
-      { name: 'Denah RT', path: '/app/denah', roles: WARGA_ACCESS },
-      { name: 'Denah Mudik', path: '/app/mudik/denah', roles: WARGA_ACCESS },
+      { name: 'Data Mudik Warga', key: 'mudik', path: '/app/mudik', roles: WARGA_ACCESS },
+      { name: 'Peta Mudik Warga', key: 'mudik_peta', path: '/app/mudik/denah', roles: WARGA_ACCESS },
+      { name: 'Satpam & Jadwal Jaga', key: 'satpam', path: '/app/mudik/jaga', roles: SATPAM_ACCESS },
+      { name: 'Buku Tamu Digital', key: 'tamu', path: '/app/mudik/tamu', roles: WARGA_ACCESS },
+      { name: 'Penerimaan Paket Kurir', key: 'paket', path: '/app/mudik/paket', roles: WARGA_ACCESS },
+      { name: 'Tombol Panic / Darurat', key: 'panic', path: '/app/mudik/panic', roles: SATPAM_ACCESS }
     ]
   },
-  { 
-    name: 'Keuangan', 
-    path: '/app/iuran', 
-    icon: ICONS.Wallet, 
+  {
+    // Category: Keuangan RT
+    name: 'Keuangan RT',
+    key: 'iuran',
+    path: '/app/iuran',
+    icon: ICONS.Wallet,
     roles: WARGA_ACCESS,
     subItems: [
-      { name: 'Iuran Warga', path: '/app/iuran', roles: WARGA_ACCESS },
-      { name: 'Kas RT', path: '/app/kas-rt', roles: ALL_STAFF },
-      { name: 'Kas Gang', path: '/app/kas-gang', roles: ALL_STAFF },
-      { name: 'Dana Sosial', path: '/app/dana-sosial', roles: ALL_STAFF },
+      { name: 'Iuran Warga', key: 'iuran', path: '/app/iuran', roles: WARGA_ACCESS },
+      { name: 'Master Iuran', key: 'iuran_master', path: '/app/iuran/master', roles: ALL_STAFF },
+      { name: 'Iuran per Rumah', key: 'iuran_rumah', path: '/app/iuran/rumah', roles: ALL_STAFF },
+      { name: 'Kas RT (Pemasukan/Pengeluaran)', key: 'kas_rt', path: '/app/kas-rt', roles: ALL_STAFF },
+      { name: 'Kas Gang / Lorong', key: 'kas_gang', path: '/app/kas-gang', roles: ALL_STAFF },
+      { name: 'Dana Sosial', key: 'dana_sosial', path: '/app/dana-sosial', roles: ALL_STAFF },
     ]
   },
-  { 
-    name: 'Lingkungan & Aset', 
-    path: '/app/bank-sampah', 
-    icon: ICONS.Box, 
+  {
+    // Category: Lingkungan & Aset
+    name: 'Lingkungan & Aset',
+    key: 'bank_sampah',
+    path: '/app/bank-sampah',
+    icon: ICONS.Box,
     roles: ALL_STAFF,
     subItems: [
-      { name: 'Bank Sampah', path: '/app/bank-sampah', roles: ALL_STAFF },
-      { name: 'Jadwal Sampah', path: '/app/sampah', roles: ALL_STAFF },
-      { name: 'Aset RT & Gang', path: '/app/aset', roles: ALL_STAFF },
+      { name: 'Bank Sampah Warga', key: 'bank_sampah', path: '/app/bank-sampah', roles: ALL_STAFF },
+      { name: 'Jadwal Sampah', key: 'sampah', path: '/app/sampah', roles: ALL_STAFF },
+      { name: 'Aset RT & Peminjaman', key: 'aset', path: '/app/aset', roles: ALL_STAFF },
     ]
   },
-  { 
-    name: 'Pusat Informasi', 
-    path: '/app/pengumuman', 
-    icon: ICONS.Bell, 
+  {
+    // Category: Pusat Informasi & Layanan
+    name: 'Pusat Informasi & Layanan',
+    key: 'pengumuman',
+    path: '/app/pengumuman',
+    icon: ICONS.Bell,
+    roles: WARGA_ACCESS,
+    subItems: [
+      { name: 'Pengumuman RT', key: 'pengumuman', path: '/app/pengumuman', roles: ALL_STAFF },
+      { name: 'Jadwal Kegiatan Warga', key: 'kegiatan', path: '/app/kegiatan', roles: ALL_STAFF },
+      { name: 'Kotak Saran & Aspirasi', key: 'saran', path: '/app/saran', roles: ALL_STAFF },
+      { name: 'Struktur Organisasi RT', key: 'organisasi', path: '/app/organisasi', roles: WARGA_ACCESS },
+    ]
+  },
+  {
+    // Category: Persuratan Digital
+    name: 'Persuratan Digital',
+    key: 'surat',
+    path: '/app/surat',
+    icon: ICONS.DocumentText,
+    roles: WARGA_ACCESS,
+    subItems: [
+      { name: 'Permohonan Surat Warga', key: 'surat', path: '/app/surat', roles: WARGA_ACCESS },
+      { name: 'Riwayat Surat', key: 'surat_riwayat', path: '/app/surat?section=history', roles: WARGA_ACCESS },
+      { name: 'Persetujuan Surat', key: 'surat_persetujuan', path: '/app/surat?section=approval', roles: ALL_STAFF },
+      { name: 'Konfigurasi Surat', key: 'surat_konfigurasi', path: '/app/surat?section=config', roles: ADMIN_ONLY },
+      { name: 'Pratinjau Surat (A4)', key: 'surat_pratinjau', path: '/app/surat?section=preview', roles: ADMIN_ONLY },
+      { name: 'Template Surat', key: 'surat_template', path: '/app/surat/template', roles: ADMIN_ONLY },
+    ]
+  },
+  {
+    // Category: Laporan & Analytics
+    name: 'Laporan & Analytics',
+    key: 'grafik',
+    path: '/app/grafik-laporan',
+    icon: ICONS.ChartBar,
+    roles: WARGA_ACCESS,
+    subItems: [
+      { name: 'Grafik & Statistik RT', key: 'grafik', path: '/app/grafik-laporan', roles: WARGA_ACCESS },
+      { name: 'Cetak Laporan Resmi (PDF/Excel)', key: 'laporan', path: '/app/laporan', roles: ADMIN_ONLY },
+      { name: 'Audit Log & Activity System', key: 'log_aktivitas', path: '/app/log-aktivitas', roles: ADMIN_ONLY },
+    ]
+  },
+  {
+    // Category: Integrasi & Sistem
+    name: 'Integrasi & Sistem',
+    key: 'wa_gateway',
+    path: '/app/wa-gateway',
+    icon: ICONS.Cog,
     roles: ALL_STAFF,
     subItems: [
-      { name: 'Pengumuman', path: '/app/pengumuman', roles: ALL_STAFF },
-      { name: 'Kegiatan', path: '/app/kegiatan', roles: ALL_STAFF },
-      { name: 'Kotak Saran', path: '/app/saran', roles: ALL_STAFF },
+      { name: 'WhatsApp Broadcast & Gateway', key: 'wa_gateway', path: '/app/wa-gateway', roles: ALL_STAFF },
+      { name: 'Manajemen User & Hak Akses', key: 'users', path: '/app/users', roles: ALL_STAFF },
+      { name: 'Pengaturan Sistem & AI', key: 'pengaturan', path: '/app/pengaturan', roles: ALL_STAFF },
     ]
   },
-  { 
-    name: 'Laporan', 
-    path: '/app/grafik-laporan', 
-    icon: ICONS.ChartBar, 
-    roles: WARGA_ACCESS,
-    subItems: [
-      { name: 'Grafik Statistik', path: '/app/grafik-laporan', roles: WARGA_ACCESS },
-      { name: 'Cetak Dokumen/Laporan', path: '/app/laporan', roles: ADMIN_ONLY },
-      { name: 'Log Aktivitas', path: '/app/log-aktivitas', roles: ADMIN_ONLY },
-    ]
-  },
-  { 
-    name: 'Kelola Surat', 
-    path: '/app/surat', 
-    icon: ICONS.DocumentText, 
-    roles: WARGA_ACCESS,
-    subItems: [
-      { name: 'Data Pemohon', path: '/app/surat', roles: WARGA_ACCESS },
-      { name: 'Konfigurasi Surat', path: '/app/surat?section=config', roles: ADMIN_ONLY },
-      { name: 'Pratinjau Surat (A4)', path: '/app/surat?section=preview', roles: ADMIN_ONLY },
-      { name: 'Riwayat Surat', path: '/app/surat?section=history', roles: ADMIN_ONLY },
-    ]
-  },
-  { name: 'Struktur Organisasi', path: '/app/organisasi', icon: ICONS.Hierarchy, roles: WARGA_ACCESS },
-  { name: 'WA Gateway', path: '/app/wa-gateway', icon: ICONS.MessageSquare, roles: ALL_STAFF },
-  { name: 'Manajemen User', path: '/app/users', icon: ICONS.UserGroup, roles: ALL_STAFF },
-  { name: 'Pengaturan', path: '/app/pengaturan', icon: ICONS.Cog, roles: ALL_STAFF },
 ];

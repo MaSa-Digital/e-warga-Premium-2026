@@ -18,6 +18,7 @@ dist-ssr
 apps/api/.env
 apps/web/.env
 .doc/credential.md
+graphify-out/
 
 # Prisma
 apps/api/prisma/*.db

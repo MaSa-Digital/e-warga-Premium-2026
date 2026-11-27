@@ -115,7 +115,7 @@ const RegisterTenantPage: React.FC = () => {
           <p className="text-xs font-black uppercase tracking-widest">Ringkasan</p>
           <h2 className="text-2xl font-black mt-2">{selected?.name || 'Pilih paket'}</h2>
           <p className="text-4xl font-black mt-4">{selected ? `Rp ${Number(selected.price).toLocaleString('id-ID')}` : '-'}</p>
-          <p className="text-sm opacity-70 mb-6">pembayaran tahunan via gateway</p>
+          <p className="text-sm opacity-70 mb-6">pembayaran bulanan via gateway</p>
           <ul className="space-y-2 text-sm font-medium">
             {(selected?.features || []).map((f: string) => <li key={f}>✦ {f}</li>)}
           </ul>

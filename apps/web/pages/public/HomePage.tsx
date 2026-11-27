@@ -90,10 +90,8 @@ function packageFeatures(pkg: any): string[] {
   return [];
 }
 
-function periodLabel(period?: string) {
-  if (period === 'monthly') return 'bulan';
-  if (period === 'lifetime') return 'seumur hidup';
-  return 'tahun';
+function periodLabel(_period?: string) {
+  return 'bulan';
 }
 
 function formatPrice(n: number) {
@@ -290,7 +288,7 @@ const HomePage: React.FC = () => {
                     )}
                   </div>
                   <p className="font-display text-4xl font-semibold mt-4">{formatPrice(Number(pkg.price) || 0)}</p>
-                  <p className={`text-sm mb-2 ${highlighted ? 'opacity-70' : 'text-slate-400'}`}>/ {periodLabel(pkg.period)}</p>
+                  <p className={`text-sm mb-2 ${highlighted ? 'opacity-70' : 'text-slate-400'}`}>/ bulan</p>
                   {pkg.description && (
                     <p className={`text-sm mb-5 ${highlighted ? 'opacity-80' : 'text-slate-400'}`}>{pkg.description}</p>
                   )}

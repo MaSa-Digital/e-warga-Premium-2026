@@ -6,7 +6,9 @@ import {
   signToken,
   toPublicUser,
 } from '../lib/auth.js';
+import { isPendingResident } from '../lib/residentStatus.js';
 import { requireAuth } from '../middleware/auth.js';
+import { authLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
@@ -55,7 +57,9 @@ async function findUserByCredentials(tenantId: string, username: string, passwor
     return user;
   }
 
-  if (username === password) {
+  // Insecure legacy login (username === password matching block/house number)
+  // is strictly disabled in production to prevent account hijacking.
+  if (username === password && process.env.ALLOW_INSECURE_LEGACY_LOGIN === 'true') {
     const formatted = username.replace(/\s+/g, '').toLowerCase();
     const resident = residents.find((r) => {
       const blokNo = `${r.blok || ''}${r.noRumah || ''}`.replace(/\s+/g, '').toLowerCase();
@@ -104,7 +108,7 @@ router.get('/tenant/:slug', async (req, res) => {
   });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', authLimiter, async (req, res) => {
   try {
     const { slug, username, password } = req.body as { slug?: string; username?: string; password?: string };
     if (!slug || !username || !password) {
@@ -134,15 +138,32 @@ router.post('/login', async (req, res) => {
 
     if (user.role === 'warga' && user.residentId) {
       const resident = await prisma.resident.findUnique({ where: { id: user.residentId } });
-      if (resident?.status === 'Menunggu Verifikasi') {
+      if (isPendingResident(resident?.status)) {
         res.status(403).json({ error: 'Akun Anda sedang menunggu verifikasi dari Admin.' });
         return;
       }
     }
 
-    const publicUser = toPublicUser(user, tenant);
+    const plan = tenant.planId ? await prisma.plan.findUnique({ where: { id: tenant.planId } }) : null;
+    const publicUser = toPublicUser(user, tenant, plan);
     const token = signToken(publicUser);
-    res.json({ token, user: publicUser, tenant: { slug: tenant.slug, name: tenant.name, perumahan: tenant.perumahan, rt: tenant.rt, rw: tenant.rw } });
+    res.json({
+      token,
+      user: publicUser,
+      tenant: {
+        slug: tenant.slug,
+        name: tenant.name,
+        perumahan: tenant.perumahan,
+        rt: tenant.rt,
+        rw: tenant.rw,
+        latitude: tenant.latitude,
+        longitude: tenant.longitude,
+        planId: tenant.planId,
+        planCode: plan?.code || 'starter',
+        planName: plan?.name || 'Starter',
+        menuKeys: Array.isArray(plan?.menuKeys) ? plan!.menuKeys : [],
+      },
+    });
   } catch (error) {
     console.error('Login error', error);
     res.status(500).json({ error: 'Terjadi kesalahan sistem.' });
@@ -206,7 +227,7 @@ router.post('/register', async (req, res) => {
           nik: residentData.nik || '',
           nama: residentData.name || '',
           noWhatsapp: residentData.noWhatsapp || '',
-          status: 'Menunggu Verifikasi',
+          status: 'requested',
           members: [
             {
               nik: residentData.nik,
@@ -345,8 +366,8 @@ router.post('/otp/complete', async (req, res) => {
       res.status(404).json({ error: 'Data warga tidak ditemukan.' });
       return;
     }
-    if (resident.status === 'Menunggu Verifikasi') {
-      res.status(403).json({ error: 'Akun Anda sedang menunggu verifikasi dari Admin.' });
+    if (isPendingResident(resident.status) || resident.status === 'rejected') {
+      res.status(403).json({ error: resident.status === 'rejected' ? 'Pendaftaran Anda ditolak. Hubungi pengurus.' : 'Akun Anda sedang menunggu verifikasi dari Admin.' });
       return;
     }
 
@@ -369,9 +390,26 @@ router.post('/otp/complete', async (req, res) => {
       });
     }
 
-    const publicUser = toPublicUser(user, tenant);
+    const plan = tenant.planId ? await prisma.plan.findUnique({ where: { id: tenant.planId } }) : null;
+    const publicUser = toPublicUser(user, tenant, plan);
     const token = signToken(publicUser);
-    res.json({ token, user: publicUser, tenant: { slug: tenant.slug, name: tenant.name } });
+    res.json({
+      token,
+      user: publicUser,
+      tenant: {
+        slug: tenant.slug,
+        name: tenant.name,
+        perumahan: tenant.perumahan,
+        rt: tenant.rt,
+        rw: tenant.rw,
+        latitude: tenant.latitude,
+        longitude: tenant.longitude,
+        planId: tenant.planId,
+        planCode: plan?.code || 'starter',
+        planName: plan?.name || 'Starter',
+        menuKeys: Array.isArray(plan?.menuKeys) ? plan!.menuKeys : [],
+      },
+    });
   } catch (error) {
     console.error('OTP complete error', error);
     res.status(500).json({ error: 'Terjadi kesalahan sistem.' });

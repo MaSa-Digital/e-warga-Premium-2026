@@ -15,6 +15,10 @@ export type AuthUser = {
   tenantId: string;
   tenantSlug: string;
   tenantName: string;
+  tenantPlanId?: string;
+  tenantPlanCode?: string;
+  tenantPlanName?: string;
+  tenantPlanMenuKeys: string[];
 };
 
 export function signToken(user: AuthUser): string {
@@ -45,7 +49,8 @@ export function toPublicUser(
     noKK?: string | null;
     tenantId: string;
   },
-  tenant: { slug: string; name: string }
+  tenant: { slug: string; name: string; planId?: string },
+  plan?: { code?: string; name?: string; menuKeys?: unknown } | null
 ): AuthUser {
   return {
     id: user.id,
@@ -59,5 +64,9 @@ export function toPublicUser(
     tenantId: user.tenantId,
     tenantSlug: tenant.slug,
     tenantName: tenant.name,
+    tenantPlanId: tenant.planId,
+    tenantPlanCode: plan?.code || 'starter',
+    tenantPlanName: plan?.name || 'Starter',
+    tenantPlanMenuKeys: Array.isArray(plan?.menuKeys) ? (plan!.menuKeys as string[]) : [],
   };
 }

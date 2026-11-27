@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { sheetService } from '../services/sheetService';
 import { Resident, DueRecord } from '../types';
 import * as XLSX from 'xlsx';
-import { Download, Upload, MessageSquare } from 'lucide-react';
+import { Download, Upload, MessageSquare, Settings2, Home, Zap, RefreshCw } from 'lucide-react';
 import { excelService } from '../services/excelService';
 import AdminPasswordModal from '../components/AdminPasswordModal';
 import { useAdminConfirm } from '../hooks/useAdminConfirm';
@@ -21,6 +21,7 @@ const DuesManagement: React.FC = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const suggestionRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const canEditRecord = (due: DueRecord) => {
@@ -130,6 +131,26 @@ const DuesManagement: React.FC = () => {
         console.error('Error deleting due:', error);
       }
     });
+  };
+
+  const handleGenerateDues = async () => {
+    setIsGenerating(true);
+    try {
+      const result = await sheetService.generateDues();
+      await fetchData();
+      alert(
+        result.created > 0
+          ? `✓ ${result.created} tagihan baru dibuat dari Master Iuran & Iuran per Rumah yang aktif.${
+              result.skipped > 0 ? ` (${result.skipped} sudah pernah dibuat sebelumnya, dilewati.)` : ''
+            }`
+          : `Tidak ada tagihan baru. ${result.skipped > 0 ? `Semua ${result.skipped} tagihan untuk periode ini sudah pernah dibuat.` : 'Belum ada Master Iuran / Iuran per Rumah yang aktif.'}`
+      );
+    } catch (error) {
+      console.error('Error generating dues:', error);
+      alert('Gagal generate tagihan. Silakan coba lagi.');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleExport = () => {
@@ -277,8 +298,37 @@ const DuesManagement: React.FC = () => {
           <p className="text-slate-500 text-sm">Monitor pembayaran bulanan, iuran gang, dan iuran sampah.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role) && (
+            <Link
+              to="/app/iuran/master"
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition-all"
+            >
+              <Settings2 className="w-4 h-4 text-amber-500" />
+              Master Iuran
+            </Link>
+          )}
+          {['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role) && (
+            <Link
+              to="/app/iuran/rumah"
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition-all"
+            >
+              <Home className="w-4 h-4 text-amber-500" />
+              Iuran per Rumah
+            </Link>
+          )}
+          {['admin', 'petugas', 'staff', 'bendahara', 'sekertaris'].includes(profile.role) && (
+            <button
+              onClick={handleGenerateDues}
+              disabled={isGenerating}
+              title="Buat tagihan dari Master Iuran & Iuran per Rumah yang jadwalnya jatuh hari ini"
+              className="flex items-center gap-2 px-4 py-2 bg-amber-500 text-slate-900 text-sm font-bold rounded-xl hover:bg-amber-400 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-60"
+            >
+              {isGenerating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+              Generate Tagihan Sekarang
+            </button>
+          )}
           {['admin', 'bendahara', 'sekertaris'].includes(profile.role) && (
-            <Link 
+            <Link
               to="/app/wa-gateway"
               className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
             >
